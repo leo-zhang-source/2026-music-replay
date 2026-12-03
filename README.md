@@ -1,5 +1,9 @@
 # Replay 2026 — A Year in Sound
 
+**[进入在线展览 · Visit the exhibition](https://leo-zhang-source.github.io/replay-2026-gallery/)**
+
+[独立曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/genres/) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
+
 A year of listening, hung as an exhibition. An interactive 3D site built from one Apple Music Replay: ten artists, sixteen songs, eight albums, eleven months and ten milestones.
 
 ![Replay 2026 exhibition entrance](docs/gallery.jpg)
@@ -19,6 +23,8 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 | Exit | The whole collection pressed into one record |
 
 Drag the entrance orbit, then scroll through the original nine rooms. The room index opens any gallery directly. Select a cover or its title to inspect it. Use Previous and Next, the room markings, or the left and right arrow keys to choose an exhibit. The audio guide is opt-in. A paused preview resumes from the same position.
+
+The entrance identifies this as Leo Zhang’s personal 2026 Apple Music Replay. Genre Studies lives at `genres/` and opens from the listening-time ledger or the room index. Each of the five ranked genres has an original sleeve print and previews from the ranked songs tagged with that genre in the Apple catalogue. The Residents uses solid listening-time columns. The album wall uses focused spotlights, and Certified hangs catalogue sleeves behind the medals. The closing sleeves rotate on a common plane with a separate record surface and tonearm.
 
 ## Run it
 

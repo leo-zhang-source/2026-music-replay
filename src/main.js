@@ -1,7 +1,7 @@
 import './style.css';
 import { OBJECT_BY_ID, PREFIX, ROOMS, COUNTS } from './collection.js';
 import { createStillGallery } from './still-gallery.js';
-import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, STATIONS, GENRES, fmt, dur, hours, amUrl, cover, square } from './data.js';
+import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, STATIONS, fmt, dur, hours, amUrl, cover, square } from './data.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -144,7 +144,6 @@ const dialItems = ARTISTS.map((a, i) => {
 
 PLAYLISTS.forEach((p, i) => $('#list-playlists').append(h('li', { style: `--v:${(p.minutes / PLAYLISTS[0].minutes).toFixed(3)};--i:${i}` }, h('span', {}, pad(p.rank)), h('b', {}, p.name), h('small', {}, `${fmt(p.minutes)} min`))));
 STATIONS.forEach((s) => $('#list-stations').append(h('li', {}, h('span', {}, pad(s.rank)), h('b', {}, s.name), h('small', {}, `${fmt(s.minutes)} min`))));
-GENRES.forEach((g, i) => $('#list-genres').append(h('li', { style: `--i:${i}` }, h('sup', {}, pad(i + 1)), g)));
 new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('is-in')), { threshold: 0.25 }).observe($('.ledger__grid'));
 
 /* ---------- object labels ---------- */

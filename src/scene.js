@@ -84,6 +84,9 @@ export class Gallery {
     this._cp = [new THREE.Vector3(), new THREE.Vector3()]; this._cl = [new THREE.Vector3(), new THREE.Vector3()];
     this.ray = new THREE.Raycaster(); this.ndc = new THREE.Vector2();
 
+    this.pressAngle = 0;
+    this.pressTilt = new THREE.Quaternion();
+    this.pressOrigin = new THREE.Vector3();
     this.time = 0; this.intro = 0; this.started = false; this.snap = true;
     this.k = 0; this.u = 0; this.b = 0;
     this.mx = 0; this.my = 0; this.smx = 0; this.smy = 0;
@@ -128,7 +131,7 @@ export class Gallery {
     order.forEach((o, i) => (o.p.ci = i));
     this.cloudN = cloud.length;
     // the closing image: every plate set in three rings around the record
-    const radii = [1.95, 2.98, 4.01], total = radii.reduce((a, b) => a + b, 0);
+    const radii = [2.04, 3.13, 4.22], total = radii.reduce((a, b) => a + b, 0);
     const counts = radii.map((r) => Math.round((this.cloudN * r) / total));
     counts[2] += this.cloudN - counts.reduce((a, b) => a + b, 0);
     const totalMin = PLAYLISTS.reduce((a, p) => a + p.minutes, 0);
@@ -136,7 +139,13 @@ export class Gallery {
     for (let i = 0; piles.reduce((a, b) => a + b, 0) !== this.cloudN; i++) piles[i % 3] += piles.reduce((a, b) => a + b, 0) < this.cloudN ? 1 : -1;
     this.stacks = []; piles.forEach((n, col) => { for (let j = 0; j < n; j++) this.stacks.push({ col, j }); });
     this.press = [];
-    radii.forEach((r, k) => { for (let j = 0; j < counts[k]; j++) this.press.push({ r, a: (j / counts[k]) * TAU + k * 0.4 }); });
+    radii.forEach((r, k) => {
+      const halfStep = Math.PI / counts[k];
+      // Neighbouring tangent squares stay apart even at maximum hover enlargement.
+      const chordLimit = 2 * r * Math.sin(halfStep) / (Math.cos(halfStep) + Math.sin(halfStep));
+      const size = Math.min(0.91, chordLimit * 0.88);
+      for (let j = 0; j < counts[k]; j++) this.press.push({ r, a: j * TAU / counts[k] + k * 0.4, size });
+    });
   }
 
   buildOrbits() {
@@ -311,14 +320,30 @@ export class Gallery {
   }
 
   buildMeters() {
-    // a ten-band level meter: one column per resident, as tall as their minutes
-    this.meterRows = 17;
-    const geo = new THREE.BoxGeometry(0.12, 0.023, 0.07);
+    // Ten solid columns share a low machined plinth. Height is measured listening time.
+    const group = this.meterGroup = new THREE.Group();
+    group.visible = false;
+    group.rotation.set(0.23, -0.47, -0.025, 'YXZ');
+    this.scene.add(group);
     this.meterMat = this.hard(0xffffff);
-    const im = (this.meters = new THREE.InstancedMesh(geo, this.meterMat, ARTISTS.length * this.meterRows));
-    im.frustumCulled = false; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    const c = new THREE.Color(0x111111); for (let i = 0; i < im.count; i++) im.setColorAt(i, c);
-    this.scene.add(im); this._m4 = new THREE.Matrix4(); this._col = new THREE.Color(); this._one = new THREE.Vector3(1, 1, 1);
+    const instanced = (width, height, depth) => {
+      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(width, height, depth), this.meterMat, ARTISTS.length);
+      mesh.frustumCulled = false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      group.add(mesh);
+      return mesh;
+    };
+    this.meters = instanced(0.178, 1, 0.31);
+    this.meterTops = instanced(0.182, 0.030, 0.314);
+    this.meterBaseMat = this.hard(0x637185);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.39, 0.075, 0.52), this.meterBaseMat);
+    base.position.y = -0.044;
+    group.add(base);
+    this._m4 = new THREE.Matrix4();
+    this._col = new THREE.Color();
+    this._meterWhite = new THREE.Color(0xf3efe7);
+    this._meterScale = new THREE.Vector3(1, 1, 1);
+    this._identity = new THREE.Quaternion();
   }
 
   buildTonearm() {
@@ -327,12 +352,16 @@ export class Gallery {
     const [metal, dark] = this.armMats, add = (geo, mat, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.frustumCulled = false; parent.add(m); return m; };
     const zc = (r, h) => { const c = new THREE.CylinderGeometry(r, r, h, 40); c.rotateX(Math.PI / 2); return c; };
     const xc = (r, h) => { const c = new THREE.CylinderGeometry(r, r, h, 24); c.rotateZ(Math.PI / 2); return c; };
-    const pivot = (this.armPivot = new THREE.Group()); pivot.position.set(4.6, 3.2, 0); g.add(pivot);
-    add(zc(0.34, 0.1), dark, g, 4.6, 3.2, 0.05); add(zc(0.2, 0.34), metal, g, 4.6, 3.2, 0.2);
-    add(xc(0.035, 3.75), metal, pivot, 1.45, 0, 0.34);        // the arm tube
-    add(xc(0.15, 0.42), dark, pivot, -0.5, 0, 0.34);          // counterweight
-    add(new THREE.BoxGeometry(0.42, 0.2, 0.05), metal, pivot, 3.36, 0, 0.3); // headshell
-    add(new THREE.BoxGeometry(0.2, 0.15, 0.18), dark, pivot, 3.4, 0, 0.2);    // cartridge
+    const pivot = this.armPivot = new THREE.Group();
+    pivot.position.set(4.48, 2.90, 0);
+    g.add(pivot);
+    add(zc(0.34, 0.14), dark, g, 4.48, 2.90, 0.08);
+    add(zc(0.21, 0.37), metal, g, 4.48, 2.90, 0.31);
+    add(xc(0.036, 4.35), metal, pivot, 1.91, 0, 0.47);
+    add(xc(0.15, 0.44), dark, pivot, -0.41, 0, 0.47);
+    add(new THREE.BoxGeometry(0.45, 0.20, 0.08), metal, pivot, 4.12, 0, 0.40);
+    add(new THREE.BoxGeometry(0.24, 0.145, 0.17), dark, pivot, 4.22, 0, 0.28);
+    add(zc(0.018, 0.085), metal, pivot, 4.28, 0, 0.152);
   }
 
   /* ---------- loading ---------- */
@@ -462,14 +491,16 @@ export class Gallery {
         }
         return this.amb(pl, o);
       }
-      case 8: { // the pressing: the whole year as one record
+      case 8: { // All sleeves rotate in one plane around the same spindle.
         if (!pl.cloud) return this.hide(pl, o);
-        const sl = this.press[pl.ci], a = sl.a + this.spin + this.time * 0.045, sc = this.pressScale();
-        _v.set(Math.cos(a) * sl.r, Math.sin(a) * sl.r, 0); setEuler(o.q, 0, 0, a - Math.PI / 2);
-        _qg.setFromEuler(_e.set(-0.66 + this.pitch * 0.4, 0, 0, 'XYZ'));
-        _v.applyQuaternion(_qg).multiplyScalar(sc); o.q.premultiply(_qg);
-        o.p.set(_v.x + (tall ? 0 : 2.4 * xk), _v.y + (tall ? 1.9 : 0.35), _v.z);
-        o.s = 0.88 * sc; o.a = 1; o.dim = smooth(1.5, -3.5, _v.z) * 0.35; o.blur = 0; o.round = 0.035; o.dis = 0; o.frame = 0; return;
+        const slot = this.press[pl.ci], angle = slot.a + this.pressAngle, scale = this.pressScale();
+        _v.set(Math.cos(angle) * slot.r, Math.sin(angle) * slot.r, 0);
+        setEuler(o.q, 0, 0, angle - Math.PI / 2);
+        _v.applyQuaternion(this.pressTilt).multiplyScalar(scale);
+        o.q.premultiply(this.pressTilt);
+        o.p.copy(this.pressOrigin).add(_v);
+        o.s = slot.size * scale; o.a = 1; o.dim = smooth(1.5, -3.5, _v.z) * 0.27;
+        o.blur = 0; o.round = 0.035; o.dis = 0; o.frame = 0; return;
       }
       case 6: { // the ledger: ten piles of sleeves, each as tall as a playlist's minutes
         if (!pl.cloud || tall) return this.amb(pl, o);
@@ -478,7 +509,20 @@ export class Gallery {
         setEuler(o.q, -0.16, -0.5 + (pl.r1 - 0.5) * 0.1, (pl.r2 - 0.5) * 0.08);
         o.s = 0.4; o.a = grow > 0.02 ? 1 : 0; o.dim = st.col * 0.035; o.blur = 0; o.round = 0.03; o.dis = 1 - easeOut(grow); o.frame = 0; return;
       }
-      default: return this.amb(pl, o); // milestones: the collection waits in the dark
+      case 5: { // An archive wall behind the medals, hung in three staggered rows.
+        if (!pl.cloud || pl.ci % 2) return this.hide(pl, o);
+        const slot = Math.floor(pl.ci / 2), row = slot % 3, col = Math.floor(slot / 3);
+        const drift = this.F(5, u) * (tall ? 0.25 : 0.36);
+        const x = (col - 3.5) * 2.42 + (row % 2) * 0.94 - drift + 1.2;
+        o.p.set(x, (1 - row) * 2.22 + 0.22, -6.7 - row * 0.34 - Math.abs(x) * 0.075);
+        setEuler(o.q, -0.04, -0.17 + x * 0.012, (pl.r1 - 0.5) * 0.055);
+        o.s = 1.84;
+        o.a = tall ? 0.43 : 0.56;
+        o.dim = 0.51 + row * 0.045;
+        o.blur = 0.85; o.round = 0.012; o.dis = 0; o.frame = 0;
+        return;
+      }
+      default: return this.amb(pl, o);
     }
   }
 
@@ -505,7 +549,13 @@ export class Gallery {
       case 5: o.p.set(0, 0.2, -7); setEuler(o.q, 0, 0, 0); o.s = 3.6; o.a = 0; break;
       case 6: o.p.set(0, -0.2, -6); setEuler(o.q, 0, 0, 0); o.s = 2; o.a = 0; break;
       case 7: o.p.set(0, -0.2, -6); setEuler(o.q, 0, 0, 0); o.s = 2; o.a = 0; break;
-      case 8: { const sc = this.pressScale(); o.p.set(tall ? 0 : 2.4 * xk, tall ? 1.9 : 0.35, 0); setEuler(o.q, -0.66 + this.pitch * 0.4, 0, 0); o.s = 1.42 * sc; break; }
+      case 8: {
+        const scale = this.pressScale();
+        o.p.set(0, 0, 0.095 * scale).applyQuaternion(this.pressTilt).add(this.pressOrigin);
+        o.q.copy(this.pressTilt);
+        o.s = 1.42 * scale;
+        break;
+      }
     }
   }
 
@@ -573,6 +623,11 @@ export class Gallery {
     const fr = Math.exp(-dt * 5.8); this.vyaw *= fr; this.vpitch *= fr; this.vspin *= fr;
     if (k !== 0 && k !== 8) this.pitch *= Math.exp(-dt * 2);
 
+    const assembling = (k === 7 && this.b > 0) || (k === 8 && this.sw[8] < 0.985);
+    if (!assembling || this.snap) this.pressAngle += (this.spin + this.time * 0.045 - this.pressAngle) * damp(12);
+    this.pressTilt.setFromEuler(_e.set(-0.66 + this.pitch * 0.4, 0, 0, 'XYZ'));
+    this.pressOrigin.set(this.tall ? 0 : 2.4 * this.xk, this.tall ? 1.9 : 0.35, 0);
+
     for (let i = 0; i < n; i++) { this.weights[i] = i === k ? 1 - bb : i === k2 && k2 !== k ? bb : 0; this.sw[i] += (this.weights[i] - this.sw[i]) * damp(5); }
     for (const room of ['artists', 'songs', 'albums', 'months', 'milestones']) { const r = ROOMS.indexOf(room); this.focus[room] = r === k ? this.F(r, this.u) : r < k ? COUNTS[room] - 1 : 0; }
 
@@ -614,6 +669,26 @@ export class Gallery {
       const c = pl.cur;
       if (this.snap || !Number.isFinite(c.p.x + c.p.y + c.p.z + c.q.w)) { c.p.copy(t.p); c.q.copy(t.q); }
       if (pl.kind === 'album' && k === 3 && bb < 0.001 && this.sw[3] > 0.97 && sel !== pl) { c.p.copy(t.p); c.q.copy(t.q); }
+      // Interpolating Cartesian positions separately cuts chords through the record on fast turns.
+      // At rest each sleeve follows the shared angle exactly. An inspected sleeve settles from above.
+      if (k === 8 && this.sw[8] > 0.985 && pl.cloud) {
+        if (sel === pl) pl.lifted = true;
+        else {
+          if (pl.lifted) {
+            pl.dockOffset = c.p.clone().sub(t.p);
+            pl.dockFacing = c.q.clone();
+            pl.dockMix = 1;
+            pl.lifted = false;
+          }
+          c.p.copy(t.p);
+          c.q.copy(t.q);
+          if (pl.dockMix > 0.002) {
+            pl.dockMix *= 1 - pr;
+            c.p.addScaledVector(pl.dockOffset, pl.dockMix);
+            c.q.slerp(pl.dockFacing, pl.dockMix);
+          }
+        }
+      } else { pl.lifted = false; pl.dockMix = 0; }
       c.p.lerp(t.p, pr); c.q.slerp(t.q, pr);
       c.s += (t.s - c.s) * pr; c.a += (t.a - c.a) * sr; c.dim += (t.dim - c.dim) * sr; c.blur += (t.blur - c.blur) * sr;
       c.round += (t.round - c.round) * sr; c.dis += (t.dis - c.dis) * sr; c.frame += (t.frame - c.frame) * sr;
@@ -650,14 +725,15 @@ export class Gallery {
     } else { R.tgt.p.copy(R.A.p); R.tgt.q.copy(R.A.q); for (const key of ['s', 'a', 'dim', 'art']) R.tgt[key] = R.A[key]; }
     const rc = R.cur, rr = damp(6);
     if (this.snap || !Number.isFinite(rc.p.x + rc.q.w)) { rc.p.copy(R.tgt.p); rc.q.copy(R.tgt.q); }
+    if (k === 8 && this.sw[8] > 0.985) { rc.p.copy(R.tgt.p); rc.q.copy(R.tgt.q); }
     rc.p.lerp(R.tgt.p, rr); rc.q.slerp(R.tgt.q, rr);
     for (const key of ['s', 'a', 'dim', 'art']) rc[key] += (R.tgt[key] - rc[key]) * rr;
     this.playing += ((this.isPlaying ? 1 : 0) - this.playing) * damp(2);
-    this.recSpin += dt * (this.reduced ? 0 : 0.20 + this.playing * 2.1) + (k === 8 ? this.vspin * 1.2 : 0);
+    this.recSpin += dt * (this.reduced ? 0 : 0.20 + this.playing * 2.1);
     R.mesh.visible = rc.a > 0.012 && rc.s > 0.01;
     R.mesh.position.copy(rc.p); R.mesh.quaternion.copy(rc.q); R.mesh.scale.setScalar(Math.max(rc.s, 0.001));
     const light = 0.85 + this.smx * 0.5 + this.yaw * 0.4 + this.u * 0.6 + this.level * 0.35;
-    R.u.uSpin.value = this.recSpin + (k === 8 ? this.spin + this.time * 0.045 : 0); R.u.uOpacity.value = rc.a; R.u.uDim.value = Math.min(0.95, rc.dim + this.dimAll * 0.8);
+    R.u.uSpin.value = k === 8 ? -this.pressAngle : this.recSpin; R.u.uOpacity.value = rc.a; R.u.uDim.value = Math.min(0.95, rc.dim + this.dimAll * 0.8);
     R.u.uLight.value = light; R.u.uArtMix.value = rc.art;
     R.u.uLabel.value.lerp(R.label, damp(3));
     const fa = this.byId['a' + clamp(Math.round(this.focus.artists), 0, 9)]; if (fa) R.u.uArtMap.value = fa.u.map.value;
@@ -693,34 +769,48 @@ export class Gallery {
       nt.mesh.position.set(sx + nt.side * this.staffW * sw, nt.y, nt.z); nt.mesh.material.opacity = o;
     }
 
-    // level meters in the residents' room
-    const w1 = this.sw[1], im = this.meters; im.visible = w1 > 0.004;
-    if (im.visible) {
-      const f = this.focus.artists, rows = this.meterRows, cx = this.tall ? 0.12 : -1.45 * this.xk, baseY = (this.tall ? 0.72 : -0.03) + 1.2, on = Math.round(f);
-      const tone = this.meterTone || this.defaultTone; let n = 0;
-      for (let i = 0; i < ARTISTS.length; i++) {
-        const x = cx + (i - (ARTISTS.length - 1) / 2) * 0.177, z = -1.35;
-        const lit = (ARTISTS[i].minutes / ARTISTS[0].minutes) * (rows - 3) * easeOut(w1) + this.spec[i + 1] * 3.2;
-        setEuler(_qg, 0, 0, 0);
-        for (let j = 0; j < rows; j++, n++) {
-          _v.set(x, baseY + j * 0.052, z); im.setMatrixAt(n, this._m4.compose(_v, _qg, this._one));
-          const k = clamp(lit - j);
-          if (i === on) this._col.copy(tone).multiplyScalar(0.06 + 1.1 * k); else this._col.setRGB(0.017 + 0.42 * k, 0.018 + 0.44 * k, 0.024 + 0.50 * k);
-          im.setColorAt(n, this._col);
-        }
+    // The small spectral lift sits on top of the measured minutes.
+    const w1 = this.sw[1];
+    this.meterGroup.visible = w1 > 0.004;
+    if (this.meterGroup.visible) {
+      const selectedArtist = Math.round(this.focus.artists);
+      this.meterGroup.position.set(this.tall ? 0.08 : -1.46 * this.xk, this.tall ? 1.81 : 1.02, -1.18);
+      this.meterGroup.scale.setScalar(this.tall ? 0.78 : 1.03);
+      const accent = this.meterTone || this.defaultTone;
+      const opacity = w1 * (1 - this.dimAll * 0.85);
+      this.meterMat.uniforms.uOpacity.value = opacity;
+      this.meterBaseMat.uniforms.uOpacity.value = opacity;
+      ARTISTS.forEach((artist, i) => {
+        const height = 0.045 + easeOut(w1) * (1.10 * artist.minutes / ARTISTS[0].minutes + this.spec[i + 1] * 0.07);
+        const x = (i - (ARTISTS.length - 1) / 2) * 0.224;
+        this._meterScale.set(1, height, 1);
+        _v.set(x, height / 2, 0);
+        this.meters.setMatrixAt(i, this._m4.compose(_v, this._identity, this._meterScale));
+        this._col.setRGB(0.36, 0.42, 0.54);
+        if (i === selectedArtist) this._col.copy(accent).lerp(this.defaultTone, 0.15).multiplyScalar(1.25);
+        this.meters.setColorAt(i, this._col);
+        this._meterScale.set(1, 1, 1);
+        _v.y = height + 0.015;
+        this.meterTops.setMatrixAt(i, this._m4.compose(_v, this._identity, this._meterScale));
+        this._col.lerp(this._meterWhite, 0.48);
+        this.meterTops.setColorAt(i, this._col);
+      });
+      for (const mesh of [this.meters, this.meterTops]) {
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.instanceColor.needsUpdate = true;
       }
-      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
-      this.meterMat.uniforms.uOpacity.value = w1 * (1 - this.dimAll * 0.85);
     }
 
     // the tonearm comes down on the finished pressing
     const w8 = this.sw[8]; this.arm.visible = w8 > 0.004;
     if (this.arm.visible) {
       const sc = this.pressScale();
-      this.arm.position.set(this.tall ? 0 : 2.4 * this.xk, this.tall ? 1.9 : 0.35, 0);
-      this.arm.quaternion.setFromEuler(_e.set(-0.66 + this.pitch * 0.4, 0, 0, 'XYZ')); this.arm.scale.setScalar(sc);
-      const play = lerp(250, 219, easeIO(this.k === 8 ? this.u : 0)) + Math.sin(this.time * 1.7) * 0.25;
-      this.armPivot.rotation.z = (lerp(286, play, easeIO(w8)) * Math.PI) / 180;
+      this.arm.position.copy(this.pressOrigin);
+      this.arm.quaternion.copy(this.pressTilt);
+      this.arm.scale.setScalar(sc);
+      const play = lerp(213, 220, easeIO(this.k === 8 ? this.u : 0));
+      this.armPivot.rotation.z = lerp(272, play, easeIO(w8)) * Math.PI / 180;
+      this.armPivot.position.z = (1 - easeIO(w8)) * 0.42;
       for (const m of this.armMats) m.uniforms.uOpacity.value = w8 * (1 - this.dimAll * 0.85);
     }
     const tw = lerp(0.5, 1, this.xk);

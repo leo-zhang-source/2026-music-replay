@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121116">
+  <meta name="description" content="Five original sleeve prints for Leo Zhang’s top genres in his 2026 Apple Music Replay, with tracks from his personal listening archive.">
+  <title>Genre Studies · Leo Zhang’s Replay 2026</title>
+</head>
+<body>
+  <header class="mast">
+    <a class="wordmark" href="../#room-overture"><i class="mark" aria-hidden="true"></i>Replay <em>2026</em></a>
+    <a class="back" href="../#room-ledger">Return to the exhibition</a>
+  </header>
+  <main>
+    <div class="spread">
+      <div class="catalogue">
+        <p class="owner">Leo Zhang · Apple Music Replay</p>
+        <h1>Genre <em>studies.</em></h1>
+        <p class="lede">My five most-played genres, in order.</p>
+        <nav aria-label="Ranked genres" class="selector" id="genre-nav"></nav>
+      </div>
+      <figure class="edition">
+        <div class="pressing" id="pressing">
+          <div class="jacket-group">
+            <div class="wax" aria-hidden="true"><i></i></div>
+            <div class="jacket">
+              <canvas id="print" width="840" height="840" aria-label="Original sleeve print for Alternative"></canvas>
+              <div class="imprint" aria-hidden="true"><span id="print-name">Alternative</span><span id="print-no">01 / 05</span></div>
+            </div>
+          </div>
+        </div>
+        <figcaption><span id="caption">Alternative</span><span>Original sleeve print · 2026</span></figcaption>
+      </figure>
+    </div>
+    <section class="tracks" aria-labelledby="tracks-heading">
+      <div class="tracks__head"><h2 id="tracks-heading">From my top songs</h2><p id="genre-detail"></p></div>
+      <ul id="track-list"></ul>
+      <p class="status" id="track-status" role="status"></p>
+    </section>
+    <noscript><p>My top genres were Alternative, Electronic, Pop, Hip-Hop and Jazz. Enable JavaScript to browse their sleeve prints and tracks.</p></noscript>
+  </main>
+  <script type="module" src="/src/genres.js"></script>
+</body>
+</html>
