@@ -1,5 +1,9 @@
 # Replay 2026 — A Year in Sound
 
+**[进入在线展览 · Visit the exhibition](https://leo-zhang-source.github.io/replay-2026-gallery/)**
+
+[独立曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/genres/) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
+
 A year of listening, hung as an exhibition. An interactive 3D site built from one Apple Music Replay: ten artists, sixteen songs, eight albums, eleven months and ten milestones.
 
 ## Rooms
