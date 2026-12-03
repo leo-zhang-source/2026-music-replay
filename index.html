@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Replay 2026 · A Year in Sound</title>
-  <meta name="description" content="A year of listening, hung as an exhibition: ten artists, sixteen songs, eight albums, eleven months and ten certified milestones from one Apple Music Replay.">
+  <title>Leo Zhang’s 2026 Apple Music Replay · A Year in Sound</title>
+  <meta name="description" content="Leo Zhang’s personal 2026 Apple Music Replay. Explore the artists, songs, albums and five genres that shaped my year in music.">
   <meta name="theme-color" content="#0b0a09">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230b0a09'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%23f0ece3' stroke-opacity='.35'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='%23e8502e'/%3E%3Ccircle cx='16' cy='16' r='1.2' fill='%230b0a09'/%3E%3C/svg%3E">
   <link rel="preload" href="./type/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./type/bodoni-moda-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <script type="module" crossorigin src="./assets/index-BhXkKAtb.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-B22hVEqC.css">
+  <script type="module" crossorigin src="./assets/exhibition-CB_HJNKS.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/data-BwgKc3Qt.js">
+  <link rel="stylesheet" crossorigin href="./assets/exhibition-YAF6nDi1.css">
 </head>
 <body data-room="overture">
   <a class="skip" href="#room-artists">Skip the entrance</a>
@@ -60,7 +61,8 @@
     <section class="room room--overture" id="room-overture" data-room="overture" style="--len:2.3">
       <div class="stage">
         <div class="lead">
-          <h1 class="statement"><span class="sr">Replay 2026. </span>A year <em>in sound,</em><br>hung as an exhibition.</h1>
+          <p class="listener-credit">Leo Zhang · Apple Music Replay 2026</p>
+          <h1 class="statement"><span class="sr">My 2026 music recap. </span>My year <em>in sound,</em><br>hung as an exhibition.</h1>
           <a class="enter-link" href="#room-artists">Enter the exhibition</a>
         </div>
         <div class="entry">
@@ -120,7 +122,7 @@
       <div class="stage stage--floor">
         <header class="wall wall--bl">
           <h2>The Long Players</h2>
-          <p>Eight albums, hung in the order of the time you gave them.</p>
+          <p>Eight albums, hung in the order of the time I spent with them.</p>
         </header>
         <div class="plaque plaque--br plaque--label" id="plaque-albums" aria-live="polite">
           <p class="plaque__rank" data-f="rank"></p>
@@ -190,10 +192,10 @@
             <h3 id="l-stations">Stations</h3>
             <ol class="rows" id="list-stations"></ol>
           </section>
-          <section class="ledger__col ledger__col--genres" aria-labelledby="l-genres">
-            <h3 id="l-genres">Genres</h3>
-            <ol class="genres" id="list-genres"></ol>
-          </section>
+          <a class="genre-entry" href="./genres/">
+            <span><b>Genre <em>studies.</em></b><small>Five sleeve prints for my five most-played genres.</small></span>
+            <span class="genre-entry__action">Explore genres</span>
+          </a>
         </div>
       </div>
     </section>
@@ -231,12 +233,12 @@
 
   <footer class="colophon">
     <p class="colophon__big" aria-hidden="true">Replay 2026</p>
-    <p class="colophon__line">Data from Apple Music Replay, read 2 December 2026. Artwork belongs to its artists and labels. An independent exhibition.</p>
+    <p class="colophon__line">Leo Zhang’s 2026 Apple Music Replay, recorded on 2 December 2026. Artwork belongs to its artists and labels. An independent exhibition.</p>
   </footer>
 
   <dialog class="index-sheet" id="gallery-index" aria-labelledby="index-title">
     <div class="index-sheet__top"><h2 id="index-title">Room <em>index.</em></h2><button type="button" id="close-index" class="index-close" aria-label="Close room index">Close</button></div>
-    <nav aria-label="Exhibition directory"><ol id="index-rooms"></ol></nav>
+    <nav aria-label="Exhibition directory"><ol id="index-rooms"></ol><a class="index-genre" href="./genres/">Genre Studies · My five top genres</a></nav>
   </dialog>
 
   <!-- Look closer -->

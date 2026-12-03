@@ -1,8 +1,9 @@
 # Replay 2026 · A Year in Sound
 
-An interactive exhibition of a year of listening on Apple Music.
+**[进入在线展览 · Visit the exhibition](https://leo-zhang-source.github.io/replay-2026-gallery/)**
 
-- [Enter the nine-room gallery](https://leo-zhang-source.github.io/replay-2026-gallery/). Drag the orbit of covers, flip through the crate of songs and follow the months through the score.
-- [Open the vinyl-sleeve edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/). Turn the illustrated record sleeve and flip it over to read the tracklist.
+[独立曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/genres/) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
 
-This repository contains the published website. Artwork belongs to its artists and labels. Font licences and photography credits are included with the respective editions. Audio previews stream from Apple. An independent exhibition.
+Leo Zhang 的 2026 Apple Music 音乐回顾。走过九个互动展厅，翻看年度专辑，试听反复播放的歌曲，或在独立的曲风展厅浏览五张原创封套。
+
+This repository hosts the published exhibition. Artwork belongs to its artists and labels. Font licences and photography credits accompany each edition. Audio previews stream from Apple.
