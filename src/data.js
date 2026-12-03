@@ -2,10 +2,12 @@
 // Track details (album, year, length, preview clip) come from the public iTunes catalog.
 import catalog from './catalog.json';
 
-const IMG = 'https://is1-ssl.mzstatic.com/image/thumb/';
-export const cover = (path, size = 600) => `${IMG}${path}/${size}x${size}bb.jpg`;
-export const portrait = (path) => `${IMG}${path}/480x600cc.jpg`;
-export const square = (path, size = 400) => `${IMG}${path}/${size}x${size}cc.jpg`;
+import artwork from './artwork.json';
+
+export function art(path) {
+  const file = artwork[path];
+  return file ? import.meta.env.BASE_URL + file : undefined;
+}
 
 export const OWNER = 'Leo Zhang';
 export const YEAR = 2026;
