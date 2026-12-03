@@ -2,6 +2,8 @@
 
 A year of listening, hung as an exhibition. An interactive 3D site built from one Apple Music Replay: ten artists, sixteen songs, eight albums, eleven months and ten milestones.
 
+![Replay 2026 exhibition entrance](docs/gallery.jpg)
+
 ## Rooms
 
 | Room | What it shows |
