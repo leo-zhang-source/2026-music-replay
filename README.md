@@ -2,9 +2,11 @@
 
 **[进入在线展览 · Visit the exhibition](https://leo-zhang-source.github.io/replay-2026-gallery/)**
 
-[独立曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/genres/) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
+[07 曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/#room-genres) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
 
 A year of listening, hung as an exhibition. An interactive 3D site built from one Apple Music Replay: ten artists, sixteen songs, eight albums, eleven months and ten milestones.
+
+![Replay 2026 exhibition entrance](docs/gallery.jpg)
 
 ## Rooms
 
@@ -16,11 +18,13 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 | The Long Players | Top albums on a lit, curved gallery wall |
 | Month by Month | A corridor of months lined with staves |
 | Certified | Ten milestones as ten different pressings |
-| Where the Minutes Went | Playlists, stations and genres |
-| Since Last Year | 2025 against 2026 |
+| Where the Minutes Went | Listening time by playlist and station |
+| Genre Studies | Five original sleeve prints with songs from my most-played genres |
 | Exit | The whole collection pressed into one record |
 
-Click any cover to look closer. Use the left and right arrow keys to step through a room. Turn on the audio guide to hear each song as you reach it.
+Drag the entrance orbit, then scroll through the original nine rooms. The room index opens any gallery directly. Select a cover or its title to inspect it. Use Previous and Next, the room markings, or the left and right arrow keys to choose an exhibit. The audio guide is opt-in. A paused preview resumes from the same position.
+
+The entrance identifies this as Leo Zhang’s personal 2026 Apple Music Replay. Genre Studies is room 07, between the listening-time ledger and the exit. Scroll into the room or choose it in the index. The ranked choices, arrow keys and Previous/Next controls change the sleeve and its tracks in place. Each of the five ranked genres has an original sleeve print and previews from the ranked songs tagged with that genre in the Apple catalogue. The Residents uses solid listening-time columns. The album wall uses focused spotlights, and Certified hangs catalogue sleeves behind the medals. The closing sleeves rotate on a common plane with a separate record surface and tonearm.
 
 ## Run it
 
@@ -45,4 +49,4 @@ npm run build
 
 ## Notes
 
-Covers and previews load from Apple's servers at run time, so the site needs a connection. Artwork belongs to its artists and labels. This is an unofficial, private project and is not affiliated with Apple.
+Catalogue artwork and the original Mona Sans, Bodoni Moda and Geist Mono typefaces are served with the site. Only audio previews stream from Apple. Visitors without WebGL can browse a lighter gallery with the same rankings and detail panels. Artwork belongs to its artists and labels. Font licences are in public/type. This independent exhibition is not affiliated with Apple.

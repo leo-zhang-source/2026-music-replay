@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111015">
+  <title>Genre Studies · Replay 2026</title>
+  <script>
+    const room = new URL('../', location.href);
+    room.search = location.search;
+    room.hash = 'room-genres' + (location.hash.length > 1 ? '/' + location.hash.slice(1) : '');
+    location.replace(room.href);
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=../#room-genres"></noscript>
+</head>
+<body><a href="../#room-genres">Enter Genre Studies in the exhibition</a></body>
+</html>

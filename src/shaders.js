@@ -34,7 +34,7 @@ void main() {
   if (alpha < 0.004) discard;
 
   // the image sits inside a paper mat when the plate is hung in the lit room
-  float m = 0.06 * uFrame;
+  float m = 0.035 * uFrame;
   vec2 q = (uv - 0.5) * size;
   vec2 ib = hb - m;
   vec2 iuv = q / (2.0 * ib) + 0.5;
@@ -44,7 +44,7 @@ void main() {
   vec3 col = mix(ph, texture2D(map, iuv, uBlur).rgb, uLoaded);
 
   if (uFrame > 0.001) {
-    vec3 mat = vec3(0.905, 0.895, 0.86) * (0.86 + 0.14 * smoothstep(0.0, 0.035, edge));
+    vec3 mat = vec3(0.82, 0.80, 0.75) * (0.86 + 0.14 * smoothstep(0.0, 0.035, edge));
     col = mix(col, mat, smoothstep(-aa, aa, edge));
   }
 
@@ -71,7 +71,7 @@ void main() {
   col *= 1.0 - dim;
   col *= 1.0 + 0.12 * uHover;
   // a hairline of light on the card's edge
-  col += smoothstep(0.016, 0.0, abs(d + 0.010)) * 0.09 * (1.0 - dim) * (1.0 - uFrame);
+  col += (1.0 - smoothstep(0.0, 0.016, abs(d + 0.010))) * 0.09 * (1.0 - dim) * (1.0 - uFrame);
 
   gl_FragColor = vec4(col, alpha * uOpacity);
   #include <colorspace_fragment>
@@ -98,7 +98,8 @@ void main() {
 
   float lr = uLabelR;
   float wax = smoothstep(lr + 0.045, lr + 0.07, r) * (1.0 - smoothstep(0.955, 0.975, r));
-  float fine = mix(1.0, sin(r * 640.0) * 0.5 + 0.5, wax);
+  float grooves = sin(r * 640.0) * (1.0 - smoothstep(1.35, 3.05, 640.0 * aa));
+  float fine = mix(1.0, grooves * 0.5 + 0.5, wax);
   float gap = 1.0 - smoothstep(0.003, 0.010, abs(fract(r * 4.3 + 0.31) - 0.5));
   fine = mix(fine, 0.9, gap * wax);
 
@@ -109,7 +110,9 @@ void main() {
   float gl = (h1 + h2) * (0.3 + 0.7 * fine);
   vec3 irid = 0.5 + 0.5 * cos(6.2831 * (r * 2.4 + ang * 0.16 + vec3(0.0, 0.33, 0.67)));
 
-  vec3 vinyl = vec3(0.010, 0.010, 0.012) + gl * vec3(0.60, 0.58, 0.55) + h1 * irid * 0.06;
+  float broad = pow(abs(cos(ang - uLight + 0.22)), 4.0);
+  vec3 vinyl = vec3(0.012, 0.014, 0.024) + broad * vec3(0.040, 0.046, 0.065) + gl * vec3(0.45, 0.46, 0.54) + h1 * irid * 0.045;
+  vinyl += wax * (0.006 * fine + 0.019 * gap) + vec3(0.075) * smoothstep(0.991, 1.0, r);
   vinyl += (1.0 - wax) * 0.012;
 
   float conic = 0.5 + 0.5 * cos((ang - uLight) * 2.0);
@@ -152,7 +155,11 @@ float sdBox(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
-float lampOn(int i) { return clamp(uOn * 2.6 - float(i) * 0.2, 0.0, 1.0) * mix(0.5, 1.0, 1.0 - clamp(abs(float(i) - uFocus), 0.0, 1.0)); }
+float lampOn(int i) {
+  float distanceToFocus = abs(float(i) - uFocus);
+  float focus = 1.0 - smoothstep(0.0, 1.3, distanceToFocus);
+  return smoothstep(0.06 + 0.028 * float(i), 0.80, uOn) * mix(0.40, 1.0, focus);
+}
 `;
 
 export const WALL_FRAG = WALL_COMMON + /* glsl */ `
@@ -162,12 +169,13 @@ void main() {
   float light = 0.0, shadow = 0.0, card = 0.0, ink = 0.0;
   for (int i = 0; i < COUNT; i++) {
     float dx = (phi - (uShift - float(i) * uStep)) * uRw;
-    // each lamp washes the wall in a tall arch
-    float arch = 1.0 - smoothstep(1.15, 2.05, length(vec2(dx, max(y - 1.15, 0.0) * 1.05)));
-    arch *= mix(0.5, 1.0, smoothstep(-2.4, 0.6, y));
-    light += arch * lampOn(i);
-    vec2 sp = vec2(dx, y - uPlateY + 0.09);
-    shadow += (1.0 - smoothstep(-0.02, 0.26, sdBox(sp, vec2(uPlate * 0.5), 0.0))) * 0.42;
+    // A narrow warm key and its softer bounce leave a visible trough between frames.
+    float breadth = mix(1.36, 0.34, smoothstep(-1.6, 2.94, y));
+    float beam = exp(-dx * dx / (breadth * breadth)) * exp(-0.105 * (y - 1.20) * (y - 1.20));
+    float crown = exp(-dx * dx / 0.27 - (y - 1.92) * (y - 1.92) / 0.55);
+    light += (1.10 * beam + 0.36 * crown) * lampOn(i);
+    vec2 sp = vec2(dx - 0.048, y - uPlateY + 0.12);
+    shadow += (1.0 - smoothstep(-0.01, 0.23, sdBox(sp, vec2(uPlate * 0.5), 0.0))) * 0.60;
     // the object label beside each frame
     vec2 cp = vec2(dx - uPlate * 0.5 - 0.42, y - uPlateY + uPlate * 0.5 - 0.17);
     float c = 1.0 - smoothstep(0.0, 0.012, sdBox(cp, vec2(0.25, 0.17), 0.0));
@@ -175,10 +183,11 @@ void main() {
     float rows = step(0.5, fract((cp.y + 0.17) * 11.0)) * step(abs(cp.x + 0.03), 0.17) * step(abs(cp.y), 0.11);
     ink += c * rows * step(cp.x, 0.1 - 0.12 * step(cp.y, 0.0));
   }
-  light = clamp(light, 0.0, 1.0);
-  vec3 col = mix(vec3(0.115, 0.112, 0.105), vec3(0.89, 0.875, 0.835), light);
-  col *= 1.0 - clamp(shadow, 0.0, 0.5) * light;
-  col = mix(col, vec3(0.97, 0.965, 0.95) * (0.35 + 0.65 * light), clamp(card, 0.0, 1.0));
+  light = clamp(light, 0.0, 1.26);
+  vec3 col = vec3(0.018, 0.022, 0.032) + light * vec3(0.72, 0.59, 0.45);
+  float plaster = fract(sin(dot(floor(vW.xy * 145.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  col *= 1.0 + plaster * 0.017 - min(0.67, shadow) * min(light, 1.0);
+  col = mix(col, vec3(0.88, 0.83, 0.74) * (0.24 + 0.66 * min(light, 1.0)), clamp(card, 0.0, 1.0));
   col = mix(col, vec3(0.2), clamp(ink, 0.0, 1.0) * 0.75);
   // the wall meets floor and ceiling in a soft dark line
   col *= smoothstep(-2.4, -2.05, y) * (1.0 - smoothstep(3.0, 3.4, y) * 0.75);
@@ -195,11 +204,11 @@ void main() {
   float d = max(uRw - rho, 0.0);
   for (int i = 0; i < COUNT; i++) {
     float dx = (phi - (uShift - float(i) * uStep)) * uRw;
-    // each lamp pools on the polished floor; each picture lays a streak of its own colour toward you
-    glow += exp(-dx * dx * 0.42) * lampOn(i) * vec3(0.30, 0.29, 0.27) * exp(-d * 0.5) * 0.6;
-    glow += uTones[i] * exp(-dx * dx * 1.1) * lampOn(i) * exp(-d * 0.34) * smoothstep(0.0, 0.5, d) * 0.34;
+    float lamp = lampOn(i);
+    glow += exp(-dx * dx * 1.45) * lamp * vec3(0.34, 0.25, 0.17) * exp(-d * 0.78);
+    glow += uTones[i] * exp(-dx * dx * 1.7) * lamp * exp(-d * 0.51) * smoothstep(0.0, 0.55, d) * 0.27;
   }
-  vec3 col = vec3(0.022, 0.021, 0.02) + glow;
+  vec3 col = vec3(0.008, 0.010, 0.015) + glow * 0.76;
   float a = smoothstep(0.0, 0.5, uOn) * (1.0 - smoothstep(uRw - 0.02, uRw + 0.02, rho));
   gl_FragColor = vec4(col, a);
   #include <colorspace_fragment>
@@ -229,8 +238,10 @@ uniform float uOpacity;
 varying vec3 vN;
 varying vec3 vC;
 void main() {
-  float l = pow(0.5 + 0.5 * dot(normalize(vN), normalize(vec3(0.3, 0.75, 0.6))), 1.7);
-  gl_FragColor = vec4(vC * (0.22 + 0.9 * l), uOpacity);
+  vec3 normal = normalize(vN);
+  float key = max(0.0, dot(normal, normalize(vec3(-0.43, 0.77, 0.62))));
+  float rim = pow(max(0.0, dot(normal, normalize(vec3(0.64, 0.32, 0.69)))), 9.0);
+  gl_FragColor = vec4(vC * (0.145 + 0.90 * key) + vec3(0.15, 0.17, 0.20) * rim, uOpacity);
   #include <colorspace_fragment>
 }`;
 
