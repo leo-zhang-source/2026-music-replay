@@ -1,4 +1,5 @@
 import './style.css';
+import { studies, mountGenreRoom } from './genres.js';
 import { OBJECT_BY_ID, PREFIX, ROOMS, COUNTS } from './collection.js';
 import { createStillGallery } from './still-gallery.js';
 import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, STATIONS, fmt, dur, hours, amUrl, cover, square } from './data.js';
@@ -22,10 +23,12 @@ function h(tag, props = {}, ...kids) {
   return e;
 }
 
-const ROOM_META = ['Entrance', 'The Residents', 'Heavy Rotation', 'The Long Players', 'Month by Month', 'Certified', 'Where the Minutes Went', 'Since Last Year', 'Exit'];
+const ROOM_META = ['Entrance', 'The Residents', 'Heavy Rotation', 'The Long Players', 'Month by Month', 'Certified', 'Where the Minutes Went', 'Genre Studies', 'Exit'];
 const DISC_TONE = { m: [236, 178, 86], s: [240, 128, 104], a: [130, 222, 180], top: [206, 218, 255] };
 
 const sections = $$('.room');
+const genreRoom = ROOMS.indexOf('genres');
+let genreIndex = 0;
 const canvas = $('#gl');
 const body = document.body;
 
@@ -62,13 +65,19 @@ function go(y) {
 function toRoom(k, recordHistory = true) {
   if (!rooms[k]) return;
   pendingStep = null; pendingRoom = k;
+  if (recordHistory && k === genreRoom) genreIndex = 0;
   const hash = '#' + sections[k].id;
   if (recordHistory && location.hash !== hash) history.pushState(null, '', hash);
   go(rooms[k].top);
 }
 function toItem(k, i) {
   pendingRoom = null; pendingStep = { k, i };
-  scrollTo({ top: Math.round(itemY(k, i)), behavior: 'instant' });
+  if (k === genreRoom) {
+    genreIndex = i;
+    queueFrame();
+  } else {
+    scrollTo({ top: Math.round(itemY(k, i)), behavior: 'instant' });
+  }
 }
 function stepItem(direction) {
   const n = COUNTS[ROOMS[cur.k]];
@@ -77,7 +86,10 @@ function stepItem(direction) {
   toItem(cur.k, clamp(at + direction, 0, n - 1));
 }
 function followLocation() {
-  const k = sections.findIndex((el) => '#' + el.id === location.hash);
+  const [route, slug] = location.hash.split('/');
+  const id = route === '#room-since' ? '#room-genres' : route;
+  const k = sections.findIndex((el) => '#' + el.id === id);
+  if (k === genreRoom) genreIndex = Math.max(0, studies.findIndex((study) => study.slug === slug));
   toRoom(Math.max(0, k), false);
 }
 addEventListener('popstate', followLocation);
@@ -92,7 +104,7 @@ const navButtons = ROOM_META.map((en, i) => {
 });
 
 const indexSheet = $('#gallery-index'), openIndex = $('#open-index');
-const indexArt = [null, 'a0', 's0', 'l0', 'ms2', null, 's3', 'a4', null];
+const indexArt = [null, 'a0', 's0', 'l0', 'ms2', null, 's3', null, null];
 const indexLinks = ROOM_META.map((title, i) => {
   const obj = OBJECT_BY_ID[indexArt[i]];
   const tile = obj ? h('img', { src: obj.url, alt: '', width: 34, height: 34, loading: 'lazy' }) : h('i', { class: 'index-record', 'aria-hidden': true });
@@ -165,6 +177,7 @@ function pace(m, i) {
 const plaques = { artists: $('#plaque-artists'), songs: $('#plaque-songs'), albums: $('#plaque-albums'), months: $('#plaque-months'), milestones: $('#plaque-milestones') };
 function showFocus(room, i) {
   ticks[room]?.forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+  if (room === 'genres') { showGenre(i); return; }
   const P = plaques[room]; if (!P) return;
   if (!reduced) P.animate([{ opacity: 0.58 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
   if (room === 'artists') {
@@ -287,6 +300,7 @@ guideBtn.addEventListener('click', () => {
 function guideSong() {
   const room = ROOMS[cur.k], i = cur.idx;
   if (room === 'songs') return SONGS[i]; if (room === 'months') return MONTHS[i]?.song;
+  if (room === 'genres') return studies[i]?.songs.find((song) => song.preview);
   if (room === 'overture' || room === 'finale') return SONGS[0];
   return null;
 }
@@ -424,7 +438,8 @@ function aimTone(st) {
   const hov = gallery.hover, room = ROOMS[st.k], i = cur.idx, by = gallery.byId;
   if (detailPlate) c = detailPlate.tone; else if (hov) c = hov.tone;
   else if (room === 'artists') c = by['a' + i]?.tone; else if (room === 'songs') c = by['s' + i]?.tone; else if (room === 'albums') c = by['l' + i]?.tone;
-  else if (room === 'months') c = by['ms' + i]?.tone; else if (room === 'since') c = by.a0.tone;
+  else if (room === 'months') c = by['ms' + i]?.tone;
+  else if (room === 'genres') { [toneT[0], toneT[1], toneT[2]] = studies[i].ink; return; }
   else if (room === 'milestones') { const m = MILESTONES[i]; const t = m.n >= 100000 ? DISC_TONE.top : DISC_TONE[m.kind]; toneT[0] = t[0]; toneT[1] = t[1]; toneT[2] = t[2]; return; }
   else c = gallery.defaultTone;
   if (!c) return;
@@ -446,7 +461,7 @@ function paintTone(dt) {
 
 /* ---------- per-frame sync between the scroll, the scene and the page ---------- */
 const cur = { k: 0, idx: -1, key: '' };
-const marquee = $('.marquee'), ruler = $('#ruler'), dial = $('#dial'), tagThen = $('#tag-then'), tagNow = $('#tag-now'), roomNo = $('#room-no');
+const marquee = $('.marquee'), ruler = $('#ruler'), dial = $('#dial'), roomNo = $('#room-no');
 let lastRoom = -1;
 function sync(st, dt) {
   const { k, u, b } = st;
@@ -458,6 +473,7 @@ function sync(st, dt) {
     const t = r.stage || r.el;
     t.style.setProperty('--o', o.toFixed(3));
     if (r.stage) { r.stage.style.setProperty('--y', y.toFixed(1) + 'px'); r.stage.toggleAttribute('data-off', o < 0.01); }
+    else if (i === genreRoom) r.el.inert = i !== k && o < 0.01;
     else r.el.inert = o < 0.01;
   });
   const shown = b > 0.5 ? Math.min(k + 1, rooms.length - 1) : k;
@@ -473,7 +489,10 @@ function sync(st, dt) {
   marquee.style.visibility = k === 0 ? '' : 'hidden';
 
   const fk = shown, room = ROOMS[fk], n = COUNTS[room];
-  const idx = n ? (fk === k ? Math.round(u * (n - 1)) : 0) : -1, key = fk + ':' + idx;
+  let idx = -1;
+  if (room === 'genres') idx = genreIndex;
+  else if (n) idx = fk === k ? Math.round(u * (n - 1)) : 0;
+  const key = fk + ':' + idx;
   cur.k = fk;
   if (key !== cur.key) {
     cur.key = key; cur.idx = idx;
@@ -490,7 +509,9 @@ function sync(st, dt) {
   }
   if (pendingRoom === fk) pendingRoom = null;
   if (pendingStep?.k === fk && pendingStep.i === idx) pendingStep = null;
-  if (pendingRoom === null && location.hash !== '#' + sections[fk].id) history.replaceState(null, '', '#' + sections[fk].id);
+  const slug = room === 'genres' && idx > 0 ? '/' + studies[idx].slug : '';
+  const hash = '#' + sections[fk].id + slug;
+  if (pendingRoom === null && location.hash !== hash) history.replaceState(null, '', hash);
   if (!gallery) {
     if (room === 'milestones') ruler.style.setProperty('--at', (MILESTONES[idx].day / 365).toFixed(4));
     return;
@@ -506,11 +527,6 @@ function sync(st, dt) {
     ruler.style.setProperty('--at', (day / 365).toFixed(4));
     const [cx] = gallery.project(gallery.discX(), 0, 1.3); plaques.milestones.style.setProperty('--cx', cx.toFixed(1) + 'px');
   }
-  if (k >= 6) {
-    const stageTop = rooms[7].stage.getBoundingClientRect().top;
-    [[tagThen, 'a4'], [tagNow, 'a0']].forEach(([el, id]) => { const [x, y] = gallery.below(gallery.byId[id]); el.style.setProperty('--x', x.toFixed(1) + 'px'); el.style.setProperty('--yy', (y - stageTop).toFixed(1) + 'px'); });
-  }
-
   // hover
   if (moved && !dragging && !detailPlate && !indexSheet.open) {
     moved = false;
@@ -559,6 +575,7 @@ new ResizeObserver(() => measure()).observe($('#main'));
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 /* ---------- open the doors ---------- */
+const showGenre = mountGenreRoom(sections[genreRoom], (i) => toItem(genreRoom, i), bindPlay);
 const loader = $('#loader'), loaderCount = $('#loader-count');
 async function boot() {
   measure();

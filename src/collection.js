@@ -1,7 +1,7 @@
-import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, cover, portrait, square } from './data.js';
+import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, GENRES, cover, portrait, square } from './data.js';
 
-export const ROOMS = ['overture', 'artists', 'songs', 'albums', 'months', 'milestones', 'ledger', 'since', 'finale'];
-export const COUNTS = { artists: ARTISTS.length, songs: SONGS.length, albums: ALBUMS.length, months: MONTHS.length, milestones: MILESTONES.length };
+export const ROOMS = ['overture', 'artists', 'songs', 'albums', 'months', 'milestones', 'ledger', 'genres', 'finale'];
+export const COUNTS = { artists: ARTISTS.length, songs: SONGS.length, albums: ALBUMS.length, months: MONTHS.length, milestones: MILESTONES.length, genres: GENRES.length };
 
 const objects = [];
 const seen = new Set();

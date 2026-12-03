@@ -87,8 +87,6 @@ export function createStillGallery(host, inspect) {
         const m = MILESTONES[i];
         label.textContent = fmt(m.n) + ' ' + KIND[m.kind].unit;
         host.append(disc);
-      } else if (room === 'since') {
-        host.append(picture(OBJECT_BY_ID.a4, 'still-then'), picture(OBJECT_BY_ID.a0, 'still-now'));
       }
     }
   };

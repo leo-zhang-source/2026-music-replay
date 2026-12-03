@@ -481,16 +481,7 @@ export class Gallery {
         o.a = smooth(3.2, 6.2, dz) * (1 - smooth(30, 46, dz)); o.dim = (1 - foc) * (0.14 + smooth(12, 40, dz) * 0.6); o.blur = smooth(16, 40, dz) * 1.6;
         o.round = 0.012; o.dis = 0; o.frame = 0; return;
       }
-      case 7: { // since last year: two portraits whose area is the minutes
-        if (pl.id === 'a0' || pl.id === 'a4') {
-          const now = pl.id === 'a0', g = easeIO(smooth(0.08, 0.7, u)), k = tall ? 0.62 : 1;
-          const sNow = 2.75 * k, sThen = sNow * Math.sqrt(1686 / 3725), s = now ? lerp(sThen, sNow, g) : sThen;
-          const x0 = tall ? (now ? 0.95 : -0.9) : (now ? 2.9 : -0.55) * xk;
-          o.p.set(x0 + (now && !tall ? (s - sThen) * 0.2 : 0), -1.3 * k + s / 2 + (tall ? 0.9 : 0), 1.2);
-          setEuler(o.q, 0, now ? -0.12 : 0.12, 0); o.s = s; o.a = 1; o.dim = 0; o.blur = 0; o.round = 0.02; o.dis = 0; o.frame = 0; return;
-        }
-        return this.amb(pl, o);
-      }
+      case 7: return this.hide(pl, o); // The printed sleeves are drawn in the room itself.
       case 8: { // All sleeves rotate in one plane around the same spindle.
         if (!pl.cloud) return this.hide(pl, o);
         const slot = this.press[pl.ci], angle = slot.a + this.pressAngle, scale = this.pressScale();
@@ -598,8 +589,6 @@ export class Gallery {
 
   project(x, y, z) { _v.set(x, y, z).project(this.camera); return [(_v.x * 0.5 + 0.5) * this.w, (-_v.y * 0.5 + 0.5) * this.h]; }
   rgb(color) { const o = {}; color.getRGB(o, THREE.SRGBColorSpace); return [o.r * 255, o.g * 255, o.b * 255]; }
-  // screen position just under a plate, for labels that follow it
-  below(pl, gap = 0.2) { _v.copy(pl.cur.p); _v.y -= pl.cur.s / 2 + gap; _v.project(this.camera); return [(_v.x * 0.5 + 0.5) * this.w, (-_v.y * 0.5 + 0.5) * this.h]; }
   setHover(pl) { this.hover = pl; }
   select(pl) { this.selected = pl; }
   drag(dx, dy) {

@@ -189,27 +189,43 @@
             <h3 id="l-stations">Stations</h3>
             <ol class="rows" id="list-stations"></ol>
           </section>
-          <a class="genre-entry" href="./genres/">
-            <span><b>Genre <em>studies.</em></b><small>Five sleeve prints for my five most-played genres.</small></span>
-            <span class="genre-entry__action">Explore genres</span>
-          </a>
         </div>
+        <a class="room-passage" href="#room-genres"><small>Next room</small> Genre Studies <span aria-hidden="true">→</span></a>
       </div>
     </section>
 
-    <!-- 07 Since last year -->
-    <section class="room" id="room-since" data-room="since" style="--len:3">
-      <div class="stage">
-        <header class="wall wall--tl">
-          <h2>Since <em>Last</em> Year</h2>
-          <p>Last year this wall belonged to FKJ. Radiohead more than doubled the stay.</p>
-        </header>
-        <p class="tag" id="tag-then"><b>2025</b> FKJ <span>1,686 minutes</span></p>
-        <p class="tag" id="tag-now"><b>2026</b> Radiohead <span>3,725 minutes</span></p>
-        <dl class="versus">
-          <div><dt>Top song</dt><dd><span>Brother, 84 plays</span><svg viewBox="0 0 24 10" width="24" height="10" aria-hidden="true"><path d="M0 5h22M18 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><b>Aruarian Dance, 201 plays</b></dd></div>
-          <div><dt>Top album</dt><dd><span>A binaural sleep record, 161 minutes</span><svg viewBox="0 0 24 10" width="24" height="10" aria-hidden="true"><path d="M0 5h22M18 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><b>Blank Project, 34 minutes</b></dd></div>
-        </dl>
+    <!-- 07 Genre Studies -->
+    <section class="room room--genres" id="room-genres" data-room="genres" aria-labelledby="genre-title">
+      <div class="genre-content">
+        <div class="genre-spread">
+          <div class="genre-catalogue">
+            <header>
+              <h2 id="genre-title">Genre <em>studies.</em></h2>
+              <p>My five most-played genres, in order.</p>
+            </header>
+            <div class="genre-choices" id="genre-choices" role="group" aria-label="Ranked genres"></div>
+          </div>
+          <figure class="genre-edition">
+            <div class="genre-pressing">
+              <div class="genre-jacket-group">
+                <div class="genre-wax" aria-hidden="true"><i></i></div>
+                <div class="genre-jacket">
+                  <canvas id="genre-print" width="840" height="840" role="img" aria-label="Original sleeve print for Alternative"></canvas>
+                  <div class="genre-imprint" aria-hidden="true"><span id="genre-print-name">Alternative</span><span id="genre-print-no">01 / 05</span></div>
+                </div>
+              </div>
+            </div>
+            <figcaption>Original sleeve print · 2026</figcaption>
+          </figure>
+        </div>
+        <section class="genre-tracks" aria-labelledby="genre-track-heading">
+          <div class="genre-track-heading"><h3 id="genre-track-heading">From my top songs</h3><p id="genre-selection"></p></div>
+          <div id="genre-track-lists"></div>
+        </section>
+        <nav class="genre-passages" aria-label="Adjacent rooms">
+          <a class="room-passage" href="#room-ledger"><span aria-hidden="true">←</span> Where the Minutes Went</a>
+          <a class="room-passage" href="#room-finale"><small>Next room</small> Exit <span aria-hidden="true">→</span></a>
+        </nav>
       </div>
     </section>
 
@@ -235,7 +251,7 @@
 
   <dialog class="index-sheet" id="gallery-index" aria-labelledby="index-title">
     <div class="index-sheet__top"><h2 id="index-title">Room <em>index.</em></h2><button type="button" id="close-index" class="index-close" aria-label="Close room index">Close</button></div>
-    <nav aria-label="Exhibition directory"><ol id="index-rooms"></ol><a class="index-genre" href="./genres/">Genre Studies · My five top genres</a></nav>
+    <nav aria-label="Exhibition directory"><ol id="index-rooms"></ol></nav>
   </dialog>
 
   <!-- Look closer -->
