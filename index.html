@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Replay 2026 · A Year in Sound</title>
+  <meta name="description" content="A year of listening, hung as an exhibition: ten artists, sixteen songs, eight albums, eleven months and ten certified milestones from one Apple Music Replay.">
+  <meta name="theme-color" content="#0b0a09">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230b0a09'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%23f0ece3' stroke-opacity='.35'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='%23e8502e'/%3E%3Ccircle cx='16' cy='16' r='1.2' fill='%230b0a09'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://is1-ssl.mzstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,400..700&family=Geist+Mono:wght@400;500&family=Mona+Sans:wdth,wght@75..125,200..900&display=swap" rel="stylesheet">
+</head>
+<body data-room="overture">
+  <a class="skip" href="#room-artists">Skip the entrance</a>
+
+  <div class="ground" aria-hidden="true"></div>
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee__set">
+      <span class="marquee__word"><i>R</i><i>E</i><i>P</i><i>L</i><i>A</i><i>Y</i></span>
+      <span class="marquee__year">2026</span>
+    </div>
+  </div>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <nav class="obi" aria-label="Rooms of the exhibition">
+    <a class="obi__mark" href="#room-overture" aria-label="Back to the entrance">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width=".8"/><circle cx="16" cy="16" r="5" fill="currentColor"/></svg>
+    </a>
+    <p class="obi__title" aria-hidden="true"><span>Replay 2026</span><span>A Year in Sound</span></p>
+    <ol class="obi__rooms" id="rooms-nav"></ol>
+    <p class="obi__count" aria-hidden="true"><span id="room-no">00</span><span>08</span></p>
+  </nav>
+
+  <div class="controls">
+    <p class="now" id="now" hidden><span class="now__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="now-title"></span><span id="now-time">0:00</span></p>
+    <button class="pill" id="guide" type="button" aria-pressed="false">
+      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 8v4M6.5 5.5v9M10 3v14M13.5 6.5v7M17 8.5v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Audio guide <b id="guide-state">off</b></span>
+    </button>
+  </div>
+
+  <main id="main">
+    <!-- 00 Entrance -->
+    <section class="room room--overture" id="room-overture" data-room="overture" style="--len:2.3">
+      <div class="stage">
+        <div class="lead">
+          <h1 class="statement"><span class="sr">Replay 2026. </span>A year <em>in sound,</em> hung as an exhibition.</h1>
+        </div>
+        <div class="entry">
+          <p>Past 100,000 minutes, 2,500 songs and 1,000 artists.</p>
+          <p class="hint"><span class="hint__line" aria-hidden="true"></span>Drag to turn · Scroll to enter</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 Artists -->
+    <section class="room" id="room-artists" data-room="artists" style="--len:5.2">
+      <div class="stage">
+        <header class="wall wall--tl">
+          <h2>The Residents</h2>
+          <p>Radiohead held the room for 3,725 minutes, more than twice as long as anyone else.</p>
+        </header>
+        <ol class="dial" id="dial" aria-label="Top artists"></ol>
+        <div class="plaque plaque--bl" id="plaque-artists" aria-live="polite">
+          <p class="plaque__rank" data-f="rank"></p>
+          <div class="plaque__body">
+            <h3 data-f="title"></h3>
+            <p class="plaque__stat"><span data-f="stat"></span><span class="plaque__note" data-f="note"></span></p>
+          </div>
+        </div>
+        <ol class="ticks ticks--plain" id="ticks-artists" aria-label="Top artists"></ol>
+      </div>
+    </section>
+
+    <!-- 02 Songs -->
+    <section class="room" id="room-songs" data-room="songs" style="--len:6.6">
+      <div class="stage">
+        <header class="wall wall--tr">
+          <h2>Heavy Rotation</h2>
+          <p>Sixteen records, pulled from the crate again and again. The first came out 201 times.</p>
+        </header>
+        <div class="plaque plaque--br plaque--song" id="plaque-songs" aria-live="polite">
+          <p class="plaque__rank" data-f="rank"></p>
+          <div class="plaque__body">
+            <h3 data-f="title"></h3>
+            <p class="plaque__sub" data-f="sub"></p>
+            <p class="plaque__stat"><span data-f="stat"></span><span class="plaque__note" data-f="note"></span></p>
+            <p class="plaque__actions">
+              <button class="btn btn--play" type="button" data-act="preview"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z" fill="currentColor"/><path class="i-pause" d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg><span data-f="playlabel">Play 30 seconds</span></button>
+            </p>
+          </div>
+        </div>
+        <ol class="ticks ticks--bars" id="ticks-songs" aria-label="Top songs by plays"></ol>
+      </div>
+    </section>
+
+    <!-- 03 Albums -->
+    <section class="room" id="room-albums" data-room="albums" style="--len:4.6">
+      <div class="stage stage--floor">
+        <header class="wall wall--bl">
+          <h2>The Long Players</h2>
+          <p>Eight albums, hung in the order of the time you gave them.</p>
+        </header>
+        <div class="plaque plaque--br plaque--label" id="plaque-albums" aria-live="polite">
+          <p class="plaque__rank" data-f="rank"></p>
+          <div class="plaque__body">
+            <h3 data-f="title"></h3>
+            <p class="plaque__sub" data-f="sub"></p>
+            <p class="plaque__stat"><span data-f="stat"></span><span class="plaque__note" data-f="note"></span></p>
+          </div>
+        </div>
+        <ol class="ticks ticks--plain" id="ticks-albums" aria-label="Top albums"></ol>
+      </div>
+    </section>
+
+    <!-- 04 Months -->
+    <section class="room" id="room-months" data-room="months" style="--len:6.4">
+      <div class="stage">
+        <header class="wall wall--tl">
+          <h2>Month <em>by</em> Month</h2>
+          <p>Aruarian Dance opened the year, then came back in September and November.</p>
+        </header>
+        <div class="almanac" id="plaque-months" aria-live="polite">
+          <div class="almanac__main">
+            <h3 data-f="month"></h3>
+            <p class="almanac__song"><b data-f="song"></b><span data-f="songby"></span>
+              <button class="btn btn--play btn--small" type="button" data-act="preview" aria-label="Play 30 seconds"><svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z" fill="currentColor"/><path class="i-pause" d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg></button></p>
+          </div>
+          <ul class="almanac__also">
+            <li data-f="artistrow"><img class="is-round" data-f="artistimg" alt="" width="52" height="52"><span><small>Top artist</small><b data-f="artist"></b></span></li>
+            <li data-f="albumrow"><img data-f="albumimg" alt="" width="52" height="52"><span><small>Top album</small><b data-f="album"></b></span></li>
+          </ul>
+        </div>
+        <ol class="ticks ticks--months" id="ticks-months" aria-label="Months"></ol>
+      </div>
+    </section>
+
+    <!-- 05 Milestones -->
+    <section class="room" id="room-milestones" data-room="milestones" style="--len:4.4">
+      <div class="stage">
+        <header class="wall wall--tl">
+          <h2>Certified</h2>
+          <p>Ten milestones. The 100,000th minute arrived on October 8.</p>
+        </header>
+        <div class="cert" id="plaque-milestones" aria-live="polite">
+          <h3><span data-f="n"></span> <span data-f="kind"></span></h3>
+          <p><span data-f="date"></span><span class="plaque__note" data-f="pace"></span></p>
+        </div>
+        <div class="ruler" id="ruler">
+          <div class="ruler__months" aria-hidden="true"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+          <div class="ruler__track"><i class="ruler__fill"></i><i class="ruler__head"></i><ol class="ticks" id="ticks-milestones" aria-label="Milestones"></ol></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 Ledger -->
+    <section class="room room--flow" id="room-ledger" data-room="ledger">
+      <div class="ledger">
+        <header class="wall">
+          <h2>Where the Minutes Went</h2>
+          <p>Most of the year was spent inside ten playlists.</p>
+        </header>
+        <div class="ledger__grid">
+          <section class="ledger__col ledger__col--wide" aria-labelledby="l-playlists">
+            <h3 id="l-playlists">Playlists</h3>
+            <ol class="bars" id="list-playlists"></ol>
+          </section>
+          <section class="ledger__col" aria-labelledby="l-stations">
+            <h3 id="l-stations">Stations</h3>
+            <ol class="rows" id="list-stations"></ol>
+          </section>
+          <section class="ledger__col ledger__col--genres" aria-labelledby="l-genres">
+            <h3 id="l-genres">Genres</h3>
+            <ol class="genres" id="list-genres"></ol>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 Since last year -->
+    <section class="room" id="room-since" data-room="since" style="--len:3">
+      <div class="stage">
+        <header class="wall wall--tl">
+          <h2>Since <em>Last</em> Year</h2>
+          <p>Last year this wall belonged to FKJ. Radiohead more than doubled the stay.</p>
+        </header>
+        <p class="tag" id="tag-then"><b>2025</b> FKJ <span>1,686 minutes</span></p>
+        <p class="tag" id="tag-now"><b>2026</b> Radiohead <span>3,725 minutes</span></p>
+        <dl class="versus">
+          <div><dt>Top song</dt><dd><span>Brother, 84 plays</span><svg viewBox="0 0 24 10" width="24" height="10" aria-hidden="true"><path d="M0 5h22M18 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><b>Aruarian Dance, 201 plays</b></dd></div>
+          <div><dt>Top album</dt><dd><span>A binaural sleep record, 161 minutes</span><svg viewBox="0 0 24 10" width="24" height="10" aria-hidden="true"><path d="M0 5h22M18 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><b>Blank Project, 34 minutes</b></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- 08 Exit -->
+    <section class="room room--finale" id="room-finale" data-room="finale" style="--len:2.4">
+      <div class="stage">
+        <div class="closing">
+          <h2>Thank you <em>for</em> listening.</h2>
+          <p>Every sleeve, pressed into a single record. See you in 2027.</p>
+          <p class="closing__actions">
+            <a class="btn btn--solid" href="#room-overture">Walk it again</a>
+            <a class="link" href="https://music.apple.com/us/replay" target="_blank" rel="noopener">Open Replay in Apple Music<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a>
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <p class="colophon__big" aria-hidden="true">Replay 2026</p>
+    <p class="colophon__line">Data from Apple Music Replay, read 2 December 2026. Artwork belongs to its artists and labels. An unofficial, private exhibition.</p>
+  </footer>
+
+  <!-- Look closer -->
+  <div class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="detail-title" hidden>
+    <button class="detail__scrim" type="button" data-close tabindex="-1" aria-label="Close"></button>
+    <article class="detail__card">
+      <button class="detail__close" type="button" data-close aria-label="Close">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <h3 id="detail-title"></h3>
+      <p class="detail__by" id="detail-by"></p>
+      <dl id="detail-facts"></dl>
+      <p class="detail__actions" id="detail-actions"></p>
+    </article>
+  </div>
+
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <svg class="loader__ring" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="56" /><circle cx="60" cy="60" r="44" /><circle cx="60" cy="60" r="32" />
+      <circle class="loader__arc" cx="60" cy="60" r="56" pathLength="100" />
+      <circle class="loader__label" cx="60" cy="60" r="17" />
+    </svg>
+    <p class="loader__text">Hanging the collection <span id="loader-count">00 / 00</span></p>
+  </div>
+
+  <div class="cursor" id="cursor" aria-hidden="true"><span></span></div>
+  <noscript><p class="noscript">This exhibition is drawn live in the browser and needs JavaScript to open its doors.</p></noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
