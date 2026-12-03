@@ -1,5 +1,6 @@
 import './style.css';
-import { Gallery, ROOMS, COUNTS } from './scene.js';
+import { OBJECT_BY_ID, PREFIX, ROOMS, COUNTS } from './collection.js';
+import { createStillGallery } from './still-gallery.js';
 import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, STATIONS, GENRES, fmt, dur, hours, amUrl, cover, square } from './data.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -7,7 +8,8 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const pad = (n, w = 2) => String(n).padStart(w, '0');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = motionPreference.matches;
 
 // tiny element builder: text goes in as text, never as markup
 function h(tag, props = {}, ...kids) {
@@ -28,8 +30,15 @@ const canvas = $('#gl');
 const body = document.body;
 
 /* ---------- the 3D gallery ---------- */
-let gallery;
-try { gallery = new Gallery(canvas); } catch (err) { console.error(err); body.classList.add('no-gl'); }
+let gallery = null, still = null;
+function useStillGallery() {
+  if (still) return;
+  gallery = null;
+  body.classList.add('no-gl');
+  still = createStillGallery($('#still-gallery'), openDetail);
+  cur.key = '';
+}
+canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); useStillGallery(); });
 
 /* ---------- scroll geometry ---------- */
 let rooms = [], stageH = innerHeight;
@@ -44,20 +53,73 @@ function stateAt(y) {
   return { k, u: clamp((y - r.top) / pin), b: k < rooms.length - 1 ? clamp((y - r.top - pin) / stageH) : 0 };
 }
 const itemY = (k, i) => rooms[k].top + (i / (COUNTS[ROOMS[k]] - 1)) * (rooms[k].h - stageH);
-const go = (y) => scrollTo({ top: Math.round(y), behavior: reduced ? 'auto' : 'smooth' });
+let pendingStep = null, pendingRoom = null;
+function go(y) {
+  const far = Math.abs(scrollY - y) > stageH * 1.5;
+  if (far && gallery) gallery.snap = true;
+  scrollTo({ top: Math.round(y), behavior: reduced || far ? 'instant' : 'smooth' });
+}
+function toRoom(k, recordHistory = true) {
+  if (!rooms[k]) return;
+  pendingStep = null; pendingRoom = k;
+  const hash = '#' + sections[k].id;
+  if (recordHistory && location.hash !== hash) history.pushState(null, '', hash);
+  go(rooms[k].top);
+}
+function toItem(k, i) {
+  pendingRoom = null; pendingStep = { k, i };
+  scrollTo({ top: Math.round(itemY(k, i)), behavior: 'instant' });
+}
+function stepItem(direction) {
+  const n = COUNTS[ROOMS[cur.k]];
+  if (!n) return;
+  const at = pendingStep?.k === cur.k ? pendingStep.i : cur.idx;
+  toItem(cur.k, clamp(at + direction, 0, n - 1));
+}
+function followLocation() {
+  const k = sections.findIndex((el) => '#' + el.id === location.hash);
+  toRoom(Math.max(0, k), false);
+}
+addEventListener('popstate', followLocation);
+for (const name of ['wheel', 'touchstart']) addEventListener(name, () => { pendingStep = null; pendingRoom = null; }, { passive: true });
 
 /* ---------- build the wayfinding and the lists from the data ---------- */
 const navButtons = ROOM_META.map((en, i) => {
-  const b = h('button', { type: 'button', 'aria-label': `Room ${i}: ${en}`, onclick: () => go(rooms[i].top + (i ? 2 : 0)) },
+  const b = h('button', { type: 'button', 'aria-label': `Room ${i}: ${en}`, onclick: () => toRoom(i) },
     h('i'), h('span', { class: 'obi__tip' }, `${pad(i)}  ${en}`));
   $('#rooms-nav').append(h('li', {}, b));
   return b;
 });
 
+const indexSheet = $('#gallery-index'), openIndex = $('#open-index');
+const indexArt = [null, 'a0', 's0', 'l0', 'ms2', null, 's3', 'a4', null];
+const indexLinks = ROOM_META.map((title, i) => {
+  const obj = OBJECT_BY_ID[indexArt[i]];
+  const tile = obj ? h('img', { src: obj.url, alt: '', width: 34, height: 34, loading: 'lazy' }) : h('i', { class: 'index-record', 'aria-hidden': true });
+  const a = h('a', { href: '#' + sections[i].id }, h('span', { class: 'index-number' }, pad(i)), tile, h('span', {}, title));
+  $('#index-rooms').append(h('li', {}, a));
+  return a;
+});
+openIndex.addEventListener('click', () => {
+  const active = Math.max(0, cur.k);
+  indexSheet.showModal(); openIndex.setAttribute('aria-expanded', 'true');
+  indexLinks[active].focus({ preventScroll: true });
+});
+$('#close-index').addEventListener('click', () => indexSheet.close());
+indexSheet.addEventListener('close', () => openIndex.setAttribute('aria-expanded', 'false'));
+indexSheet.addEventListener('click', (e) => {
+  if (e.target === indexSheet) {
+    const rect = indexSheet.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) indexSheet.close();
+  }
+});
+$('#step-prev').addEventListener('click', () => stepItem(-1));
+$('#step-next').addEventListener('click', () => stepItem(1));
+
 function buildTicks(id, k, items, label, extra) {
   const host = $(id);
   return items.map((it, i) => {
-    const b = h('button', { type: 'button', 'aria-label': label(it, i), onclick: () => go(itemY(k, i)), style: extra ? extra(it, i) : null }, extra?.text ? extra.text(it) : h('i'));
+    const b = h('button', { type: 'button', 'aria-label': label(it, i), onclick: () => toItem(k, i), style: extra ? extra(it, i) : null }, extra?.text ? extra.text(it) : h('i'));
     host.append(h('li', {}, b));
     return b;
   });
@@ -67,7 +129,7 @@ const ticks = {
   songs: buildTicks('#ticks-songs', 2, SONGS, (s) => `${s.rank}. ${s.title}, ${s.plays} plays`, (s) => `--v:${((s.plays - 70) / (201 - 70)).toFixed(3)}`),
   albums: buildTicks('#ticks-albums', 3, ALBUMS, (a) => `${a.rank}. ${a.title}`),
   months: MONTHS.map((m, i) => {
-    const b = h('button', { type: 'button', 'aria-label': m.en, onclick: () => go(itemY(4, i)) }, m.short);
+    const b = h('button', { type: 'button', 'aria-label': m.en, onclick: () => toItem(4, i) }, m.short);
     $('#ticks-months').append(h('li', { style: 'flex:1;display:flex' }, b));
     return b;
   }),
@@ -75,13 +137,13 @@ const ticks = {
 };
 
 const dialItems = ARTISTS.map((a, i) => {
-  const li = h('li', {}, h('button', { type: 'button', onclick: () => go(itemY(1, i)) }, a.name));
+  const li = h('li', {}, h('button', { type: 'button', onclick: () => toItem(1, i) }, a.name));
   $('#dial').append(li);
   return li;
 });
 
 PLAYLISTS.forEach((p, i) => $('#list-playlists').append(h('li', { style: `--v:${(p.minutes / PLAYLISTS[0].minutes).toFixed(3)};--i:${i}` }, h('span', {}, pad(p.rank)), h('b', {}, p.name), h('small', {}, `${fmt(p.minutes)} min`))));
-STATIONS.slice(0, 5).forEach((s) => $('#list-stations').append(h('li', {}, h('span', {}, pad(s.rank)), h('b', {}, s.name), h('small', {}, `${fmt(s.minutes)} min`))));
+STATIONS.forEach((s) => $('#list-stations').append(h('li', {}, h('span', {}, pad(s.rank)), h('b', {}, s.name), h('small', {}, `${fmt(s.minutes)} min`))));
 GENRES.forEach((g, i) => $('#list-genres').append(h('li', { style: `--i:${i}` }, h('sup', {}, pad(i + 1)), g)));
 new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('is-in')), { threshold: 0.25 }).observe($('.ledger__grid'));
 
@@ -92,7 +154,7 @@ function setFields(root, map) {
     const text = v ?? '';
     if (n.textContent === text) continue;
     n.textContent = text;
-    if (!reduced) { n.classList.remove('swap'); void n.offsetWidth; n.classList.add('swap'); }
+
   }
 }
 const hm = (min) => `${Math.floor(min / 60)} h ${pad(Math.round(min % 60))} min`;
@@ -105,6 +167,7 @@ const plaques = { artists: $('#plaque-artists'), songs: $('#plaque-songs'), albu
 function showFocus(room, i) {
   ticks[room]?.forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
   const P = plaques[room]; if (!P) return;
+  if (!reduced) P.animate([{ opacity: 0.58 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
   if (room === 'artists') {
     const a = ARTISTS[i];
     setFields(P, { rank: pad(a.rank), title: a.name, stat: `${fmt(a.minutes)} minutes` });
@@ -131,13 +194,13 @@ function showFocus(room, i) {
 /* ---------- thirty seconds of the real thing ---------- */
 const audio = new Audio(); audio.preload = 'none'; audio.crossOrigin = 'anonymous';
 // the previews are served with open CORS, so the page can listen to what it plays
-let actx = null, analyser = null, freq = null;
+let actx = null, analyser = null, gain = null, freq = null;
 function listen() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   try {
-    if (!actx) { actx = new AC(); analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.8; actx.createMediaElementSource(audio).connect(analyser); analyser.connect(actx.destination); freq = new Uint8Array(analyser.frequencyBinCount); }
-    if (actx.state === 'suspended') actx.resume();
+    if (!actx) { actx = new AC(); analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.8; actx.createMediaElementSource(audio).connect(analyser); gain = actx.createGain(); gain.gain.value = 0.82; analyser.connect(gain); gain.connect(actx.destination); freq = new Uint8Array(analyser.frequencyBinCount); }
+    if (actx.state === 'suspended') actx.resume().catch(() => {});
   } catch { analyser = null; }
 }
 const nowEl = $('#now'), nowTitle = $('#now-title'), nowTime = $('#now-time'), nowBars = $$('.now__bars i');
@@ -154,10 +217,11 @@ function hear(dt) {
   }
   gallery.level = low / 5;
   body.style.setProperty('--lv', gallery.level.toFixed(3));
-  if (!nowEl.hidden) { nowBars.forEach((el, i) => el.style.setProperty('--b', spec[1 + i * 3].toFixed(2))); nowTime.textContent = `0:${pad(Math.floor(audio.currentTime))}`; }
+  if (!nowEl.hidden) nowBars.forEach((el, i) => el.style.setProperty('--b', spec[1 + i * 3].toFixed(2)));
 }
-let nowPlaying = null, guideOn = false, guideTimer = 0, fadeTimer = 0;
+let nowPlaying = null, guideOn = false, guideTimer = 0, clipDone = false, playAttempt = 0;
 const playButtons = new Set();
+const message = $('#audio-message');
 function bindPlay(btn, song) {
   if (!btn) return;
   btn._song = song; playButtons.add(btn);
@@ -165,36 +229,61 @@ function bindPlay(btn, song) {
   syncAudio();
 }
 function syncAudio() {
-  const on = !audio.paused && !audio.ended;
+  const on = !audio.paused && !audio.ended && !clipDone;
+  const paused = !on && audio.currentTime > 0.1 && !clipDone && !audio.ended;
   if (gallery) gallery.isPlaying = on;
-  nowEl.hidden = !on; if (on && nowPlaying) nowTitle.textContent = nowPlaying.title;
-  for (const b of playButtons) {
-    const mine = on && b._song === nowPlaying;
-    b.classList.toggle('is-playing', mine); b.setAttribute('aria-pressed', String(mine));
-    const lab = b.querySelector('[data-f="playlabel"]'); if (lab) lab.textContent = b.disabled ? 'No preview on file' : mine ? 'Pause' : 'Play 30 seconds';
+  nowEl.hidden = !nowPlaying || (!on && !paused);
+  if (nowPlaying) {
+    nowTitle.textContent = nowPlaying.title;
+    nowEl.setAttribute('aria-label', (on ? 'Pause ' : 'Resume ') + nowPlaying.title);
+    nowEl.classList.toggle('is-paused', !on);
+  }
+  for (const btn of playButtons) {
+    const same = !!nowPlaying && btn._song?.preview === nowPlaying.preview;
+    btn.classList.toggle('is-playing', same && on);
+    btn.setAttribute('aria-pressed', String(same && on));
+    const label = btn.disabled ? 'Preview unavailable' : same && on ? 'Pause' : same && paused ? 'Resume' : 'Play 30 seconds';
+    btn.setAttribute('aria-label', label + (btn._song ? ' · ' + btn._song.title : ''));
+    const text = btn.querySelector('[data-f="playlabel"]'); if (text) text.textContent = label;
   }
 }
-function fadeTo(v, then) {
-  clearInterval(fadeTimer);
-  fadeTimer = setInterval(() => {
-    const d = v - audio.volume;
-    if (Math.abs(d) < 0.06) { audio.volume = v; clearInterval(fadeTimer); then?.(); } else audio.volume = clamp(audio.volume + Math.sign(d) * 0.06);
-  }, 30);
+function finishClip() {
+  clipDone = true; audio.pause(); syncAudio();
 }
-function play(song, toggle = true) {
+async function play(song, toggle = true) {
   if (!song?.preview) return;
-  if (nowPlaying === song && !audio.paused) { if (toggle) fadeTo(0, () => audio.pause()); return; }
-  listen(); nowPlaying = song; audio.src = song.preview; audio.volume = 0;
-  audio.play().then(() => fadeTo(0.85)).catch(() => syncAudio());
+  const same = nowPlaying?.preview === song.preview;
+  if (same && !audio.paused && !clipDone) { if (toggle) { playAttempt++; audio.pause(); } return; }
+  const attempt = ++playAttempt;
+  listen(); message.hidden = true;
+  if (!same || audio.error) { audio.src = song.preview; nowPlaying = song; }
+  else if (clipDone || audio.ended) audio.currentTime = 0;
+  clipDone = false;
+  if (gain) {
+    gain.gain.cancelScheduledValues(actx.currentTime);
+    gain.gain.setValueAtTime(0.01, actx.currentTime);
+    gain.gain.setTargetAtTime(0.84, actx.currentTime, 0.038);
+  }
+  try { await audio.play(); }
+  catch (error) {
+    if (attempt !== playAttempt || error.name === 'AbortError') return;
+    message.textContent = 'Preview unavailable. Try again or open the track in Apple Music.'; message.hidden = false;
+  }
+  syncAudio();
 }
-const stop = () => { if (!audio.paused) fadeTo(0, () => audio.pause()); };
-['play', 'pause', 'ended', 'error'].forEach((ev) => audio.addEventListener(ev, syncAudio));
+const stop = () => { playAttempt++; audio.pause(); };
+audio.addEventListener('timeupdate', () => {
+  nowTime.textContent = '0:' + pad(Math.min(30, Math.floor(audio.currentTime)));
+  if (!audio.paused && audio.currentTime >= 30) finishClip();
+});
+audio.addEventListener('ended', finishClip);
+['play', 'pause', 'error'].forEach((event) => audio.addEventListener(event, syncAudio));
+nowEl.addEventListener('click', () => play(nowPlaying));
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="preview"]'); if (b && b._song) play(b._song); });
-
 const guideBtn = $('#guide');
 guideBtn.addEventListener('click', () => {
   guideOn = !guideOn; guideBtn.setAttribute('aria-pressed', String(guideOn)); $('#guide-state').textContent = guideOn ? 'on' : 'off';
-  if (guideOn) { listen(); guide(true); } else stop();
+  if (guideOn) { listen(); guide(true); } else { clearTimeout(guideTimer); stop(); }
 });
 function guideSong() {
   const room = ROOMS[cur.k], i = cur.idx;
@@ -204,7 +293,8 @@ function guideSong() {
 }
 function guide(now = false) {
   clearTimeout(guideTimer); if (!guideOn) return;
-  guideTimer = setTimeout(() => { const s = guideSong(); if (s?.preview) play(s, false); else if (!s) stop(); }, now ? 0 : 520);
+  const cue = () => { const s = guideSong(); if (s?.preview) play(s, false); else stop(); };
+  if (now) cue(); else guideTimer = setTimeout(cue, 360);
 }
 
 /* ---------- look closer ---------- */
@@ -249,22 +339,32 @@ function describe(pl) {
 }
 function openDetail(pl) {
   if (detailPlate === pl) return;
-  detailPlate = pl; gallery.select(pl); gallery.setHover(null);
+  detailPlate = pl; gallery?.select(pl); gallery?.setHover(null);
+  if (still) { const preview = $('#detail-image'); preview.src = pl.url; preview.hidden = false; }
   const d = describe(pl);
   $('#detail-title').textContent = d.title; $('#detail-by').textContent = d.by;
   $('#detail-facts').replaceChildren(...d.facts); $('#detail-actions').replaceChildren(...d.actions);
-  lastFocus = document.activeElement;
-  detail.hidden = false; document.documentElement.style.overflow = 'hidden'; body.classList.add('is-detail');
+  lastFocus = document.activeElement === document.body ? $('#open-index') : document.activeElement;
+  detailBackground(true);
+  detail.inert = false; detail.hidden = false; document.documentElement.style.overflow = 'hidden'; body.classList.add('is-detail');
   requestAnimationFrame(() => { detail.classList.add('is-open'); $('.detail__close').focus({ preventScroll: true }); });
   setCursor('');
 }
 function closeDetail() {
   if (!detailPlate) return;
-  detailPlate = null; gallery.select(null); detail.classList.remove('is-open'); document.documentElement.style.overflow = ''; body.classList.remove('is-detail');
+  detailPlate = null; gallery?.select(null); detailBackground(false); detail.inert = true; detail.classList.remove('is-open'); document.documentElement.style.overflow = ''; body.classList.remove('is-detail');
   for (const b of [...playButtons]) if (!b.isConnected) playButtons.delete(b);
   setTimeout(() => { if (!detailPlate) detail.hidden = true; }, 420);
   lastFocus?.focus?.({ preventScroll: true });
 }
+function detailBackground(inert) {
+  for (const el of [$('#main'), $('.obi'), $('.location'), $('#steps'), $('.controls'), $('.colophon'), $('#still-gallery')]) el.inert = inert;
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-act="detail"]')) return;
+  const id = PREFIX[ROOMS[cur.k]] + cur.idx, pl = gallery?.byId[id] || OBJECT_BY_ID[id];
+  if (pl) openDetail(pl);
+});
 detail.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeDetail(); });
 
 /* ---------- pointer ---------- */
@@ -274,15 +374,16 @@ function setCursor(label) { if (label === cursorLabel) return; cursorLabel = lab
 let down = null, dragging = false, over = false, moved = false, movedAt = 0, px = 0, py = 0, hinted = { 0: false, 8: false };
 const freeRoom = () => cur.k === 0 || cur.k === 8;
 canvas.addEventListener('pointerdown', (e) => {
-  if (e.button || detailPlate) return;
+  if (!gallery || e.button || detailPlate || !e.isPrimary) return;
   down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, touch: e.pointerType === 'touch' }; dragging = false;
 });
 addEventListener('pointermove', (e) => {
   px = e.clientX; py = e.clientY; moved = true; movedAt = performance.now(); over = e.target === canvas;
   cursor.style.setProperty('--x', px + 'px'); cursor.style.setProperty('--y', py + 'px');
   gallery?.setPointer(px, py);
-  if (!down) return;
+  if (!down || !gallery) return;
   const dx = e.clientX - down.lx, dy = e.clientY - down.ly; down.lx = e.clientX; down.ly = e.clientY;
+  if (down.touch && !dragging && Math.abs(e.clientY - down.y) > Math.abs(e.clientX - down.x) && Math.abs(e.clientY - down.y) > 7) { down = null; return; }
   if (!dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { dragging = true; body.classList.add('is-grabbing'); gallery.setHover(null); setCursor(''); }
   if (!dragging) return;
   if (freeRoom()) { gallery.drag(dx, down.touch ? 0 : dy); hinted[cur.k] = true; }
@@ -291,29 +392,33 @@ addEventListener('pointermove', (e) => {
 const release = (e) => {
   if (!down) return;
   const wasDrag = dragging; down = null; dragging = false; body.classList.remove('is-grabbing');
-  if (e.type === 'pointerup' && !wasDrag && e.target === canvas && !detailPlate) { const pl = gallery.pick(e.clientX, e.clientY); if (pl) openDetail(pl); }
+  if (e.type === 'pointerup' && !wasDrag && e.target === canvas && !detailPlate) { const pl = gallery?.pick(e.clientX, e.clientY); if (pl) openDetail(pl); }
 };
 addEventListener('pointerup', release); addEventListener('pointercancel', release);
 canvas.addEventListener('pointerleave', () => { over = false; gallery?.setHover(null); setCursor(''); body.classList.remove('is-point'); });
 
 addEventListener('keydown', (e) => {
+  if (indexSheet.open) return;
   if (detailPlate) {
     if (e.key === 'Escape') closeDetail();
     if (e.key === 'Tab') { const f = $$('button:not([tabindex="-1"]), a[href]', detail).filter((n) => !n.disabled && !n.hidden); if (!f.length) return; const a = f[0], z = f.at(-1); if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); } }
     return;
   }
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-  const n = COUNTS[ROOMS[cur.k]]; if (!n || e.metaKey || e.ctrlKey || e.altKey) return;
-  go(itemY(cur.k, clamp(cur.idx + (e.key === 'ArrowRight' ? 1 : -1), 0, n - 1))); e.preventDefault();
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const sign = e.key === 'ArrowRight' ? 1 : -1;
+  if (freeRoom()) { gallery?.drag(32 * sign, 0); still?.turn(sign * 0.2); }
+  else if (COUNTS[ROOMS[cur.k]]) stepItem(sign); else return;
+  e.preventDefault();
 });
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#room-"]'); if (!a) return;
   const i = sections.findIndex((s) => '#' + s.id === a.getAttribute('href')); if (i < 0) return;
-  e.preventDefault(); go(i ? rooms[i].top + 2 : 0);
+  e.preventDefault(); if (indexSheet.open) indexSheet.close(); toRoom(i);
 });
 
 /* ---------- the colour of the room follows the object in front of you ---------- */
-const tone = [232, 80, 46], toneT = [232, 80, 46];
+const tone = [187, 167, 251], toneT = [...tone];
 let toneInk = '';
 function aimTone(st) {
   let c = null;
@@ -322,9 +427,10 @@ function aimTone(st) {
   else if (room === 'artists') c = by['a' + i]?.tone; else if (room === 'songs') c = by['s' + i]?.tone; else if (room === 'albums') c = by['l' + i]?.tone;
   else if (room === 'months') c = by['ms' + i]?.tone; else if (room === 'since') c = by.a0.tone;
   else if (room === 'milestones') { const m = MILESTONES[i]; const t = m.n >= 100000 ? DISC_TONE.top : DISC_TONE[m.kind]; toneT[0] = t[0]; toneT[1] = t[1]; toneT[2] = t[2]; return; }
-  else c = by.s0.tone;
+  else c = gallery.defaultTone;
   if (!c) return;
-  const [r, g, b] = gallery.rgb(c); toneT[0] = r; toneT[1] = g; toneT[2] = b;
+  const [r, g, b] = gallery.rgb(c); const lift = c === gallery.defaultTone ? 0 : 0.20;
+  toneT[0] = r * (1 - lift) + 240 * lift; toneT[1] = g * (1 - lift) + 232 * lift; toneT[2] = b * (1 - lift) + 244 * lift;
   if (!hov && !detailPlate && room !== 'artists') gallery.rec.label.copy(c);
   if (room === 'artists' && !hov && !detailPlate) gallery.meterTone = c;
 }
@@ -353,9 +459,11 @@ function sync(st, dt) {
     const t = r.stage || r.el;
     t.style.setProperty('--o', o.toFixed(3));
     if (r.stage) { r.stage.style.setProperty('--y', y.toFixed(1) + 'px'); r.stage.toggleAttribute('data-off', o < 0.01); }
+    else r.el.inert = o < 0.01;
   });
   const shown = b > 0.5 ? Math.min(k + 1, rooms.length - 1) : k;
   if (shown !== lastRoom) {
+    gallery?.setHover(null); setCursor('');
     lastRoom = shown; body.dataset.room = ROOMS[shown]; roomNo.textContent = pad(shown);
     navButtons.forEach((nb, i) => (i === shown ? nb.setAttribute('aria-current', 'true') : nb.removeAttribute('aria-current')));
     body.classList.toggle('is-grab', shown === 0 || shown === 8);
@@ -365,13 +473,29 @@ function sync(st, dt) {
   marquee.style.setProperty('--ms', (1 + u * 0.05).toFixed(4));
   marquee.style.visibility = k === 0 ? '' : 'hidden';
 
-  if (!gallery) return;
-  // which object is in front of the visitor
-  const fk = b > 0.5 && k < rooms.length - 1 ? k + 1 : k, room = ROOMS[fk], n = COUNTS[room];
-  const idx = n ? (fk === k ? gallery.focusIndex() : 0) : -1, key = fk + ':' + idx;
+  const fk = shown, room = ROOMS[fk], n = COUNTS[room];
+  const idx = n ? (fk === k ? Math.round(u * (n - 1)) : 0) : -1, key = fk + ':' + idx;
   cur.k = fk;
-  if (key !== cur.key) { cur.key = key; cur.idx = idx; if (n) showFocus(room, idx); guide(); }
-
+  if (key !== cur.key) {
+    cur.key = key; cur.idx = idx;
+    $('#location-name').textContent = ROOM_META[fk];
+    indexLinks.forEach((link, i) => i === fk ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current'));
+    $('#steps').hidden = !n;
+    if (n) {
+      showFocus(room, idx);
+      $('#step-prev').disabled = idx === 0; $('#step-next').disabled = idx === n - 1;
+      $('#step-count').textContent = pad(idx + 1) + ' / ' + pad(n);
+    }
+    still?.show(room, idx);
+    guide();
+  }
+  if (pendingRoom === fk) pendingRoom = null;
+  if (pendingStep?.k === fk && pendingStep.i === idx) pendingStep = null;
+  if (pendingRoom === null && location.hash !== '#' + sections[fk].id) history.replaceState(null, '', '#' + sections[fk].id);
+  if (!gallery) {
+    if (room === 'milestones') ruler.style.setProperty('--at', (MILESTONES[idx].day / 365).toFixed(4));
+    return;
+  }
   if (k <= 2) {
     const f = gallery.focus.artists, on = Math.round(f);
     dial.style.setProperty('--turn', (-f * 13).toFixed(2) + 'deg');
@@ -389,7 +513,7 @@ function sync(st, dt) {
   }
 
   // hover
-  if (moved && !dragging && !detailPlate) {
+  if (moved && !dragging && !detailPlate && !indexSheet.open) {
     moved = false;
     const pl = over ? gallery.pick(px, py) : null;
     gallery.setHover(pl); body.classList.toggle('is-point', !!pl);
@@ -401,20 +525,35 @@ function sync(st, dt) {
 }
 
 /* ---------- loop ---------- */
-let ys = scrollY, last = performance.now();
+let last = performance.now(), frameId = 0, inFooter = false;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  const y = scrollY; ys += (y - ys) * (reduced ? 1 : 1 - Math.exp(-dt * 9)); if (Math.abs(y - ys) < 0.05) ys = y;
-  const st = stateAt(ys);
+  frameId = 0;
+  if (document.hidden) return;
+  const dt = Math.min(0.06, (now - last) / 1000); last = now;
+  const st = stateAt(scrollY);
   hear(dt);
-  gallery?.update(dt, st);
+  if (!inFooter) gallery?.update(dt, st);
   sync(st, dt);
-  requestAnimationFrame(frame);
+  if (!inFooter && gallery && !reduced) queueFrame();
+  else if (!audio.paused) queueFrame();
 }
+function queueFrame() {
+  if (!frameId && !document.hidden) frameId = requestAnimationFrame(frame);
+}
+addEventListener('scroll', () => {
+  inFooter = scrollY >= $('.colophon').offsetTop - 4;
+  if (reduced && gallery) gallery.snap = true;
+  queueFrame();
+}, { passive: true });
+addEventListener('pointermove', queueFrame, { passive: true });
+addEventListener('click', queueFrame);
+addEventListener('keydown', queueFrame);
+document.addEventListener('visibilitychange', () => { last = performance.now(); queueFrame(); });
+motionPreference.addEventListener('change', (e) => { reduced = e.matches; if (gallery) { gallery.reduced = reduced; gallery.snap = true; } queueFrame(); });
 
 // one switch for the stacked layout, shared by the 3D scene and the stylesheet
 const setCompact = () => document.documentElement.classList.toggle('is-compact', gallery ? gallery.tall : innerWidth / innerHeight < 1.15 || innerWidth < 860);
-function onResize() { gallery?.resize(); setCompact(); measure(); }
+function onResize() { gallery?.resize(); setCompact(); measure(); queueFrame(); }
 setCompact();
 addEventListener('resize', onResize);
 new ResizeObserver(() => measure()).observe($('#main'));
@@ -424,18 +563,22 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const loader = $('#loader'), loaderCount = $('#loader-count');
 async function boot() {
   measure();
-  if (!gallery) { $('.loader__text').textContent = 'This browser could not start WebGL, so the rooms are shown as text.'; setTimeout(() => { loader.classList.add('is-done'); body.classList.add('is-ready'); }, 1800); requestAnimationFrame(frame); return; }
-  requestAnimationFrame(frame);
-  const t0 = performance.now();
-  await gallery.load((done, total) => { loader.style.setProperty('--p', ((done / total) * 100).toFixed(1)); loaderCount.textContent = `${pad(done)} / ${pad(total)}`; });
-  await new Promise((r) => setTimeout(r, Math.max(0, 700 - (performance.now() - t0))));
-  measure();
-  loader.classList.add('is-done'); body.classList.add('is-ready'); gallery.start();
+  if (location.hash) followLocation();
+  try {
+    const { Gallery } = await import('./scene.js');
+    gallery = new Gallery(canvas);
+  } catch {
+    useStillGallery();
+  }
+  setCompact(); measure();
+  loader.classList.add('is-done'); body.classList.add('is-ready');
+  gallery?.start(); queueFrame();
+  if (gallery) {
+    try {
+      await gallery.load((done, total) => { loaderCount.textContent = pad(done) + ' / ' + pad(total); queueFrame(); });
+    } catch { useStillGallery(); }
+  }
+  if (reduced && gallery) gallery.snap = true;
+  queueFrame();
 }
 boot();
-
-// development aid: advance the scene a fixed number of frames, independent of the display's frame rate
-if (import.meta.env?.DEV) {
-  window.__exhibit = { gallery, go, itemY, rooms: () => rooms, cur, audio, playing: () => nowPlaying?.title,
-    step(n = 90, y = null) { if (y != null) scrollTo(0, y); ys = scrollY; for (let i = 0; i < n; i++) { const st = stateAt(ys); gallery.update(1 / 30, st); sync(st, 1 / 30); } return stateAt(ys); } };
-}

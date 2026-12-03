@@ -2,10 +2,14 @@
 // Track details (album, year, length, preview clip) come from the public iTunes catalog.
 import catalog from './catalog.json';
 
-const IMG = 'https://is1-ssl.mzstatic.com/image/thumb/';
-export const cover = (path, size = 600) => `${IMG}${path}/${size}x${size}bb.jpg`;
-export const portrait = (path) => `${IMG}${path}/480x600cc.jpg`;
-export const square = (path, size = 400) => `${IMG}${path}/${size}x${size}cc.jpg`;
+import artwork from './artwork.json';
+import portraits from './portraits.json';
+
+// The same catalogue photographs are bundled with the exhibition in their original crops.
+const asset = (file) => import.meta.env.BASE_URL + file;
+export const cover = (path) => asset(artwork[path]);
+export const square = cover;
+export const portrait = (path) => asset(portraits[path] || artwork[path]);
 
 export const OWNER = 'Leo Zhang';
 export const YEAR = 2026;

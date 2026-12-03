@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { OBJECTS, ROOMS, COUNTS } from './collection.js';
 import { PLATE_VERT, PLATE_FRAG, DISC_VERT, DISC_FRAG, WALL_VERT, WALL_FRAG, FLOOR_FRAG, HARD_VERT, HARD_FRAG, STAFF_VERT, STAFF_FRAG } from './shaders.js';
-import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, PLAYLISTS, KIND, OWNER, cover, portrait, square, fmt } from './data.js';
+import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, PLAYLISTS, KIND, OWNER, fmt } from './data.js';
 
 const TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -11,8 +12,6 @@ const easeIO = (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.
 // Rests on whole numbers so every object gets a held beat while scrolling.
 const plateau = (f) => { const i = Math.floor(f); return i + smooth(0.2, 0.8, f - i); };
 
-export const ROOMS = ['overture', 'artists', 'songs', 'albums', 'months', 'milestones', 'ledger', 'since', 'finale'];
-export const COUNTS = { artists: ARTISTS.length, songs: SONGS.length, albums: ALBUMS.length, months: MONTHS.length, milestones: MILESTONES.length };
 const D = 6; // corridor spacing between months
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _e = new THREE.Euler(), _qg = new THREE.Quaternion();
@@ -94,11 +93,11 @@ export class Gallery {
     this.weights = new Array(ROOMS.length).fill(0); this.weights[0] = 1;
     this.sw = this.weights.slice();
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.defaultTone = new THREE.Color(0xe8502e);
+    this.defaultTone = new THREE.Color(0xbba7fb);
 
     this.wall = { cx: 0, cz: 2, R: 9, step: 0.37, phi0: 0.2, y: 0.2, plate: 2.35 };
     this.spec = new Float32Array(16); this.level = 0; // live spectrum of whatever is playing
-    this.buildPlates(); this.buildRecord(); this.buildDiscs(); this.buildRoom(); this.buildCorridor(); this.buildMeters(); this.buildTonearm();
+    this.buildPlates(); this.buildOrbits(); this.buildRecord(); this.buildDiscs(); this.buildRoom(); this.buildCorridor(); this.buildMeters(); this.buildTonearm();
     this.resize();
   }
 
@@ -110,10 +109,7 @@ export class Gallery {
     this.clear = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); this.clear.needsUpdate = true;
     const geo = new THREE.PlaneGeometry(1, 1);
     this.plates = []; this.byId = {}; this.meshes = [];
-    const seen = new Set();
-    const add = (o, path) => {
-      const fresh = path && !seen.has(path); if (path) seen.add(path);
-      const cloud = o.cloud !== false && fresh;
+    for (const o of OBJECTS) {
       const uniforms = {
         map: { value: this.blank }, uAspect: { value: o.aspect }, uRound: { value: 0.035 }, uOpacity: { value: 0 }, uDim: { value: 0 },
         uBlur: { value: 0 }, uDis: { value: 1 }, uFrame: { value: 0 }, uHover: { value: 0 }, uLoaded: { value: 0 },
@@ -121,19 +117,11 @@ export class Gallery {
       };
       const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: PLATE_VERT, fragmentShader: PLATE_FRAG, transparent: true, side: THREE.DoubleSide });
       const mesh = new THREE.Mesh(geo, mat); mesh.visible = false; mesh.frustumCulled = false;
-      const pl = { ...o, cloud, mesh, u: uniforms, cur: mkState(), tgt: mkState(), A: mkState(), B: mkState(), tone: this.defaultTone, hov: 0,
+      const pl = { ...o, mesh, u: uniforms, cur: mkState(), tgt: mkState(), A: mkState(), B: mkState(), tone: this.defaultTone, hov: 0,
         r1: rnd(), r2: rnd(), r3: rnd(), r4: rnd() };
       mesh.userData.plate = pl; this.scene.add(mesh);
       this.plates.push(pl); this.byId[pl.id] = pl; this.meshes.push(mesh);
-    };
-    ARTISTS.forEach((a, i) => add({ id: 'a' + i, kind: 'artist', idx: i, url: portrait(a.img), aspect: 0.8, title: a.name }, a.img));
-    SONGS.forEach((s, i) => add({ id: 's' + i, kind: 'song', idx: i, url: cover(s.img), aspect: 1, title: s.title }, s.img));
-    ALBUMS.forEach((l, i) => add({ id: 'l' + i, kind: 'album', idx: i, url: cover(l.img), aspect: 1, title: l.title }, l.img));
-    MONTHS.forEach((m, i) => {
-      add({ id: 'ms' + i, kind: 'msong', idx: i, url: cover(m.song.img), aspect: 1, title: m.song.title }, m.song.img);
-      if (m.artist) add({ id: 'ma' + i, kind: 'martist', idx: i, url: square(m.artist[1]), aspect: 1, title: m.artist[0] }, m.artist[1]);
-      if (m.album) add({ id: 'ml' + i, kind: 'malbum', idx: i, url: cover(m.album[2]), aspect: 1, title: m.album[0] }, m.album[2]);
-    });
+    }
     const cloud = this.plates.filter((p) => p.cloud);
     // spread kinds evenly through the cloud so no side of it is all portraits
     const order = cloud.map((p, i) => ({ p, k: (i * 0.6180339887) % 1 })).sort((a, b) => a.k - b.k);
@@ -149,6 +137,32 @@ export class Gallery {
     this.stacks = []; piles.forEach((n, col) => { for (let j = 0; j < n; j++) this.stacks.push({ col, j }); });
     this.press = [];
     radii.forEach((r, k) => { for (let j = 0; j < counts[k]; j++) this.press.push({ r, a: (j / counts[k]) * TAU + k * 0.4 }); });
+  }
+
+  buildOrbits() {
+    this.orbits = [0, 1].map((lane) => {
+      const points = Array.from({ length: 144 }, (_, i) => {
+        const a = i * TAU / 144;
+        return new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+      });
+      const geometry = new THREE.BufferGeometry().setFromPoints(points);
+      const material = new THREE.LineBasicMaterial({ color: lane ? 0xa696c7 : 0xd5c7fb, transparent: true, depthWrite: false });
+      const ring = new THREE.LineLoop(geometry, material);
+      ring.matrixAutoUpdate = false;
+      this.scene.add(ring);
+      return ring;
+    });
+  }
+
+  // Both the sleeves and their hanging rails use this elliptical orbit.
+  orbitBasis(lane) {
+    const halfWidth = 11 * Math.tan(35 * Math.PI / 360) * this.aspect * this.fit;
+    const wide = Math.min(6.05, halfWidth * (this.tall ? 0.79 : 0.82));
+    return {
+      x: wide * (lane ? 0.84 : 1), tilt: this.tall ? 0.28 : 0.33,
+      drop: (this.tall ? 0.87 : 0.72) * (lane ? 0.68 : 1),
+      z: lane ? 1.35 : 2.03, y: lane ? 0.20 : -0.08, depth: lane ? -0.82 : 0
+    };
   }
 
   makeLabel(draw) {
@@ -287,13 +301,19 @@ export class Gallery {
     this.staffU = { uOpacity: { value: 0 } }; this.staffW = W;
     this.staff = new THREE.LineSegments(g, new THREE.ShaderMaterial({ uniforms: this.staffU, vertexShader: STAFF_VERT, fragmentShader: STAFF_FRAG, transparent: true, depthWrite: false }));
     this.staff.visible = false; this.staff.frustumCulled = false; this.scene.add(this.staff);
-    this.monthText = [];
+    const signShape = new THREE.PlaneGeometry(2.55, 1.275);
+    this.monthText = MONTHS.map((m, i) => {
+      const material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+      const mesh = new THREE.Mesh(signShape, material);
+      mesh.visible = false; this.scene.add(mesh);
+      return { m, i, mesh };
+    });
   }
 
   buildMeters() {
     // a ten-band level meter: one column per resident, as tall as their minutes
     this.meterRows = 17;
-    const geo = new THREE.BoxGeometry(0.3, 0.062, 0.3);
+    const geo = new THREE.BoxGeometry(0.12, 0.023, 0.07);
     this.meterMat = this.hard(0xffffff);
     const im = (this.meters = new THREE.InstancedMesh(geo, this.meterMat, ARTISTS.length * this.meterRows));
     im.frustumCulled = false; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -320,7 +340,9 @@ export class Gallery {
   async load(onProgress) {
     const groups = new Map();
     this.plates.forEach((p) => { if (!groups.has(p.url)) groups.set(p.url, []); groups.get(p.url).push(p); });
-    const jobs = [...groups.entries()]; let done = 0; const total = jobs.length;
+    const first = ['s0','a0','l0','s3','s5','a2','l5','s1','l1','s4','a1','s7'];
+    const priority = new Map(first.map((id, i) => [this.byId[id].url, i]));
+    const jobs = [...groups.entries()].sort((a, b) => (priority.get(a[0]) ?? 99) - (priority.get(b[0]) ?? 99)); let done = 0; const total = jobs.length;
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const run = async ([url, plates], n) => {
       let img, ok = true;
@@ -334,10 +356,9 @@ export class Gallery {
     };
     let cursor = 0;
     const worker = async () => { while (cursor < jobs.length) { const n = cursor++; await run(jobs[n], n); } };
-    await Promise.all(Array.from({ length: 8 }, worker));
-    await document.fonts.ready.catch(() => {});
-    this.paintLabels();
-    this.rec.label.copy(this.byId.s0.tone);
+    const labels = document.fonts.ready.then(() => this.paintLabels());
+    await Promise.all([...Array.from({ length: 6 }, worker), labels]);
+    this.rec.label.copy(this.defaultTone);
     ALBUMS.forEach((_, i) => this.roomU.uTones.value[i].copy(this.byId['l' + i].tone));
   }
 
@@ -353,7 +374,8 @@ export class Gallery {
     this.camera.aspect = this.aspect; this.camera.updateProjectionMatrix();
     this.xk = clamp(this.aspect / 1.6, 0.4, 1);         // how much horizontal room the layouts get
     this.tall = this.aspect < 1.15 || w < 860;
-    this.fit = Math.max(1, 1.02 / Math.max(this.aspect, 0.4)) ** 0.55; // pull the camera back on tall screens
+    this.fit = Math.max(1, 1.02 / Math.max(this.aspect, 0.4)) ** 0.55;
+    this.orbitLanes = [this.orbitBasis(0), this.orbitBasis(1)]; // pull the camera back on tall screens
   }
 
   /* ---------- per-room focus ---------- */
@@ -367,7 +389,7 @@ export class Gallery {
     const a = pl.r1 * TAU + this.time * 0.012 * (pl.r2 > 0.5 ? 1 : -1);
     o.p.set(Math.cos(a) * (4.5 + pl.r3 * 9) * lerp(0.6, 1, this.xk), (pl.r4 - 0.5) * 9, -8.5 - pl.r2 * 9 + Math.sin(a) * 1.5);
     setEuler(o.q, (pl.r3 - 0.5) * 0.5, (pl.r4 - 0.5) * 0.9, (pl.r1 - 0.5) * 0.35);
-    o.s = 1.3; o.a = pl.cloud ? 0.5 : 0; o.dim = 0.8; o.blur = 4.4; o.round = 0.035; o.dis = pl.cloud ? 0 : 1; o.frame = 0;
+    o.s = 0.90; o.a = pl.cloud && pl.ci % 3 === 0 ? 0.24 : 0; o.dim = 0.87; o.blur = 4.4; o.round = 0.035; o.dis = pl.cloud ? 0 : 1; o.frame = 0;
   }
   hide(pl, o) { this.amb(pl, o); o.a = 0; o.dis = 1; o.s = 0.7; }
 
@@ -376,22 +398,25 @@ export class Gallery {
     switch (room) {
       case 0: { // the cloud: everything at once, turning around the record
         if (!pl.cloud) return this.hide(pl, o);
-        const N = this.cloudN, j = pl.ci, y = 1 - (2 * (j + 0.5)) / N, rad = Math.sqrt(1 - y * y), phi = j * 2.39996323;
-        const grow = 1 + u * 0.3;
-        _v.set(Math.cos(phi) * rad * 4.9 * lerp(0.6, 1, xk), y * (tall ? 3.0 : 1.95), Math.sin(phi) * rad * 3.3).multiplyScalar(grow);
-        setEuler(o.q, -y * 0.5, Math.atan2(_v.x, _v.z), (pl.r1 - 0.5) * 0.22);
-        _qg.setFromEuler(_e.set(this.pitch, this.yaw + this.time * 0.035 + u * 1.2, 0, 'XYZ'));
-        _v.applyQuaternion(_qg); o.q.premultiply(_qg);
-        const it = easeOut(clamp(this.intro * 1.7 - pl.r2 * 0.7));
-        o.p.copy(_v).multiplyScalar(0.12 + 0.88 * it); o.p.y += this.cloudY();
-        const back = smooth(1.4, -3.2, _v.z);
-        o.s = lerp(0.4, pl.aspect < 1 ? 1.14 : 0.98, it) * (1 + this.level * 0.05 * (0.5 + pl.r4)); o.a = it > 0.01 ? 1 : 0; o.dim = back * 0.6; o.blur = back * 2.4;
-        o.round = 0.035; o.dis = 1 - it; o.frame = 0; return;
+        const lane = pl.ci % 2, place = Math.floor(pl.ci / 2);
+        const count = Math.ceil((this.cloudN - lane) / 2), rail = this.orbitLanes[lane];
+        const angle = place * TAU / count + lane * 0.16 + this.yaw + this.time * 0.048 + u * 0.72;
+        const cs = Math.cos(angle), sn = Math.sin(angle), grow = 1 + u * 0.14;
+        const intro = easeOut(clamp(this.intro * 1.5 - pl.r2 * 0.36)), zoom = (0.82 + intro * 0.18) * grow;
+        const skew = this.pitch * 0.66;
+        o.p.set(cs * rail.x * zoom + this.cloudX(), (cs * rail.tilt - sn * (rail.drop + skew) + rail.y) * zoom + this.cloudY(), (sn * rail.z + rail.depth) * zoom);
+        setEuler(o.q, -0.10 + sn * 0.16 + skew * 0.23, cs * 0.98 + (pl.r2 - 0.5) * 0.15, cs * 0.10 + (pl.r1 - 0.5) * 0.12);
+        const near = (sn + 1) / 2, size = tall ? 0.72 : 1;
+        o.s = (lane ? 0.63 : 0.85) * size * (0.77 + near * 0.26) * (pl.aspect < 1 ? 1.09 : 1) * (1 + this.level * 0.04);
+        o.a = intro * (lane ? 0.73 : 1);
+        o.dim = (1 - near) * 0.48 + (lane ? 0.25 : 0);
+        o.blur = (1 - near) * (lane ? 1.65 : 0.85);
+        o.round = 0.035; o.dis = 1 - intro; o.frame = 0; return;
       }
       case 1: { // residents: ten portraits on a turning ring
         if (pl.kind !== 'artist') return this.amb(pl, o);
         const f = this.F(1, u), th = (pl.idx - f) * (TAU / 10), R = 3.0 * lerp(0.74, 1, xk);
-        const cx = tall ? 0 : -1.45 * xk, cy = tall ? 0.6 : -0.3, cz = -1.3;
+        const cx = tall ? 0 : -1.45 * xk, cy = tall ? 0.72 : -0.03, cz = -1.3;
         o.p.set(cx + Math.sin(th) * R, cy, cz + Math.cos(th) * R); setEuler(o.q, 0, th, 0);
         const near = (Math.cos(th) + 1) / 2, foc = Math.max(0, 1 - Math.abs(pl.idx - f));
         o.s = (1.3 + 0.2 * near + 0.55 * foc) * (tall ? 0.86 : 1); o.a = 1; o.dim = (1 - near) * 0.62 + (1 - foc) * near * 0.16; o.blur = (1 - near) * 2.2;
@@ -460,7 +485,8 @@ export class Gallery {
   phi0() { return this.tall ? 0 : this.wall.phi0; }
   discX() { return this.tall ? 0 : 1.15 * this.xk; }
   corrX() { return this.tall ? 0 : -0.9 * this.xk; }
-  cloudY() { return this.tall ? 0.15 : -0.42; }
+  cloudX() { return this.orbitLanes[0].x * (this.tall ? 0.10 : 0.048); }
+  cloudY() { return this.tall ? -0.04 : -0.28; }
   crate() { return this.tall ? { x: -0.6, y: -0.55, z: 0.4, s: 2.0 } : { x: -2.3 * this.xk, y: -0.55, z: 1.2, s: 2.4 }; }
   pressScale() { return this.tall ? lerp(0.5, 0.66, clamp((this.aspect - 0.46) / 0.7)) : lerp(0.64, 0.86, this.xk); }
 
@@ -468,7 +494,7 @@ export class Gallery {
     const xk = this.xk, tall = this.tall;
     o.dim = 0; o.art = 0; o.a = 1;
     switch (room) {
-      case 0: o.p.set(0, this.cloudY(), 0); setEuler(o.q, -0.5 + this.smy * 0.12, 0.5 + this.smx * 0.25, 0); o.s = 1.22 * easeOut(this.intro * 1.4) * (tall ? 0.85 : 1); break;
+      case 0: o.p.set(this.cloudX(), this.cloudY() + 0.10, 0); setEuler(o.q, -0.26 + this.smy * 0.07, -0.34 + this.smx * 0.12, -0.12); o.s = (tall ? 1.06 : 1.21) * (0.90 + easeOut(this.intro) * 0.10); break;
       case 1: o.p.set(0, 2.4, -4); setEuler(o.q, -0.9, 0.2, 0); o.s = 0.9; o.a = 0; break;
       case 2: {
         const f = this.F(2, u), F = this.crate(), fr = Math.abs(f - Math.round(f)), out = 1 - smooth(0.02, 0.32, fr);
@@ -527,22 +553,24 @@ export class Gallery {
   setHover(pl) { this.hover = pl; }
   select(pl) { this.selected = pl; }
   drag(dx, dy) {
-    if (this.k === 8 || (this.k === 7 && this.b > 0.5)) this.vspin += dx * 0.0009;
-    else { this.vyaw += dx * 0.0007; this.vpitch += dy * 0.0005; }
+    if (this.k === 8 || (this.k === 7 && this.b > 0.5)) { this.spin += dx * 0.006; this.vspin = this.reduced ? 0 : clamp(dx * 0.001, -0.06, 0.06); }
+    else { this.yaw += dx * 0.005; this.pitch = clamp(this.pitch + dy * 0.003, -0.5, 0.5); this.vyaw = this.reduced ? 0 : clamp(dx * 0.0008, -0.045, 0.045); }
   }
 
   /* ---------- frame ---------- */
 
   update(dt, st) {
-    dt = Math.min(dt, 0.05); this.time += dt;
+    if (this.reduced) this.snap = true;
+    dt = Math.min(dt, 0.06); if (!this.reduced) this.time += dt;
     this.k = st.k; this.u = st.u; this.b = st.b;
-    if (this.started && this.intro < 1) this.intro = Math.min(1, this.intro + dt / 2.6);
+    if (this.started && this.intro < 1) this.intro = Math.min(1, this.intro + dt / 1.0);
     const k = this.k, n = ROOMS.length, bb = easeIO(this.b), k2 = Math.min(k + 1, n - 1);
     const damp = (rate) => (this.snap ? 1 : 1 - Math.exp(-dt * rate));
 
     this.smx += (this.mx - this.smx) * damp(4); this.smy += (this.my - this.smy) * damp(4);
-    this.yaw += this.vyaw; this.pitch = clamp(this.pitch + this.vpitch, -0.5, 0.5); this.spin += this.vspin;
-    const fr = Math.exp(-dt * 3.2); this.vyaw *= fr; this.vpitch *= fr; this.vspin *= fr;
+    const motion = dt * 60;
+    this.yaw += this.vyaw * motion; this.pitch = clamp(this.pitch + this.vpitch * motion, -0.50, 0.50); this.spin += this.vspin * motion;
+    const fr = Math.exp(-dt * 5.8); this.vyaw *= fr; this.vpitch *= fr; this.vspin *= fr;
     if (k !== 0 && k !== 8) this.pitch *= Math.exp(-dt * 2);
 
     for (let i = 0; i < n; i++) { this.weights[i] = i === k ? 1 - bb : i === k2 && k2 !== k ? bb : 0; this.sw[i] += (this.weights[i] - this.sw[i]) * damp(5); }
@@ -597,6 +625,19 @@ export class Gallery {
       const U = pl.u; U.uOpacity.value = c.a; U.uDim.value = c.dim; U.uBlur.value = c.blur; U.uRound.value = c.round; U.uDis.value = c.dis; U.uFrame.value = c.frame; U.uHover.value = pl.hov;
     }
 
+    // Rails share the orbit projection and tilt with the sleeves above them.
+    this.orbits.forEach((ring, lane) => {
+      const visibility = this.sw[0] * (1 - this.dimAll);
+      ring.visible = visibility > 0.008;
+      if (!ring.visible) return;
+      const rail = this.orbitLanes[lane], grow = (0.82 + easeOut(this.intro) * 0.18) * (1 + (k === 0 ? this.u : 0) * 0.14);
+      ring.material.opacity = (lane ? 0.14 : 0.29) * visibility * this.intro;
+      ring.matrix.set(rail.x * grow, 0, 0, this.cloudX(),
+        rail.tilt * grow, 1, -(rail.drop + this.pitch * 0.66) * grow, this.cloudY() + rail.y * grow,
+        0, 0, rail.z * grow, rail.depth * grow, 0, 0, 0, 1);
+      ring.matrixWorldNeedsUpdate = true;
+    });
+
     // the record
     const R = this.rec;
     this.recLayout(k, this.u, R.A);
@@ -612,7 +653,7 @@ export class Gallery {
     rc.p.lerp(R.tgt.p, rr); rc.q.slerp(R.tgt.q, rr);
     for (const key of ['s', 'a', 'dim', 'art']) rc[key] += (R.tgt[key] - rc[key]) * rr;
     this.playing += ((this.isPlaying ? 1 : 0) - this.playing) * damp(2);
-    this.recSpin += dt * (0.5 + this.playing * 3.0) + (k === 8 ? this.vspin * 1.2 : 0);
+    this.recSpin += dt * (this.reduced ? 0 : 0.20 + this.playing * 2.1) + (k === 8 ? this.vspin * 1.2 : 0);
     R.mesh.visible = rc.a > 0.012 && rc.s > 0.01;
     R.mesh.position.copy(rc.p); R.mesh.quaternion.copy(rc.q); R.mesh.scale.setScalar(Math.max(rc.s, 0.001));
     const light = 0.85 + this.smx * 0.5 + this.yaw * 0.4 + this.u * 0.6 + this.level * 0.35;
@@ -655,16 +696,16 @@ export class Gallery {
     // level meters in the residents' room
     const w1 = this.sw[1], im = this.meters; im.visible = w1 > 0.004;
     if (im.visible) {
-      const f = this.focus.artists, rows = this.meterRows, cx = this.tall ? 0.95 : -1.45 * this.xk + 0.55, baseY = (this.tall ? 0.6 : -0.3) + 1.2, on = Math.round(f);
+      const f = this.focus.artists, rows = this.meterRows, cx = this.tall ? 0.12 : -1.45 * this.xk, baseY = (this.tall ? 0.72 : -0.03) + 1.2, on = Math.round(f);
       const tone = this.meterTone || this.defaultTone; let n = 0;
       for (let i = 0; i < ARTISTS.length; i++) {
-        const th = (i - f) * (TAU / 10), x = cx + Math.sin(th) * 0.86, z = -1.3 + Math.cos(th) * 0.86;
+        const x = cx + (i - (ARTISTS.length - 1) / 2) * 0.177, z = -1.35;
         const lit = (ARTISTS[i].minutes / ARTISTS[0].minutes) * (rows - 3) * easeOut(w1) + this.spec[i + 1] * 3.2;
-        setEuler(_qg, 0, th, 0);
+        setEuler(_qg, 0, 0, 0);
         for (let j = 0; j < rows; j++, n++) {
-          _v.set(x, baseY + j * 0.1, z); im.setMatrixAt(n, this._m4.compose(_v, _qg, this._one));
+          _v.set(x, baseY + j * 0.052, z); im.setMatrixAt(n, this._m4.compose(_v, _qg, this._one));
           const k = clamp(lit - j);
-          if (i === on) this._col.copy(tone).multiplyScalar(0.06 + 1.1 * k); else this._col.setRGB(0.05 + 0.62 * k, 0.05 + 0.6 * k, 0.05 + 0.56 * k);
+          if (i === on) this._col.copy(tone).multiplyScalar(0.06 + 1.1 * k); else this._col.setRGB(0.017 + 0.42 * k, 0.018 + 0.44 * k, 0.024 + 0.50 * k);
           im.setColorAt(n, this._col);
         }
       }
@@ -689,7 +730,7 @@ export class Gallery {
       t.mesh.visible = o > 0.004 && !!t.mesh.material.map; if (!t.mesh.visible) continue;
       if (this.tall) { t.mesh.position.set(0.25, 1.72, z - 0.5); t.mesh.rotation.set(0, 0, 0); t.mesh.scale.setScalar(0.56); }
       else { t.mesh.position.set(2.0 * tw, 1.95, z - 1.1); t.mesh.rotation.set(0, 0, 0); t.mesh.scale.setScalar(lerp(0.7, 0.96, this.xk)); }
-      t.mesh.material.opacity = o * (1 - this.dimAll * 0.8);
+      t.mesh.material.opacity = o * 0.54 * (1 - this.dimAll * 0.8);
     }
 
     this.snap = false;

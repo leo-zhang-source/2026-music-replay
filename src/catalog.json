@@ -187,9 +187,15 @@
   "genre": "Electronic"
  },
  "m3": {
-  "exact": false,
+  "exact": true,
   "title": "i walk this earth all by myself",
-  "artist": "EKKSTACY"
+  "artist": "EKKSTACY",
+  "album": "NEGATIVE",
+  "year": "2021",
+  "ms": 145634,
+  "genre": "Alternative",
+  "url": "https://music.apple.com/us/album/i-walk-this-earth-all-by-myself/1587197605?i=1587197606",
+  "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/27/54/bc/2754bc4a-3526-451f-df63-34ee6f9dba57/mzaf_10574535621503591296.plus.aac.p.m4a"
  },
  "m4": {
   "exact": true,

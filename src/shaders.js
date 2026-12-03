@@ -34,7 +34,7 @@ void main() {
   if (alpha < 0.004) discard;
 
   // the image sits inside a paper mat when the plate is hung in the lit room
-  float m = 0.06 * uFrame;
+  float m = 0.035 * uFrame;
   vec2 q = (uv - 0.5) * size;
   vec2 ib = hb - m;
   vec2 iuv = q / (2.0 * ib) + 0.5;
@@ -44,7 +44,7 @@ void main() {
   vec3 col = mix(ph, texture2D(map, iuv, uBlur).rgb, uLoaded);
 
   if (uFrame > 0.001) {
-    vec3 mat = vec3(0.905, 0.895, 0.86) * (0.86 + 0.14 * smoothstep(0.0, 0.035, edge));
+    vec3 mat = vec3(0.82, 0.80, 0.75) * (0.86 + 0.14 * smoothstep(0.0, 0.035, edge));
     col = mix(col, mat, smoothstep(-aa, aa, edge));
   }
 
@@ -98,7 +98,8 @@ void main() {
 
   float lr = uLabelR;
   float wax = smoothstep(lr + 0.045, lr + 0.07, r) * (1.0 - smoothstep(0.955, 0.975, r));
-  float fine = mix(1.0, sin(r * 640.0) * 0.5 + 0.5, wax);
+  float grooves = sin(r * 640.0) * (1.0 - smoothstep(0.002, 0.012, fwidth(r)));
+  float fine = mix(1.0, grooves * 0.5 + 0.5, wax);
   float gap = 1.0 - smoothstep(0.003, 0.010, abs(fract(r * 4.3 + 0.31) - 0.5));
   fine = mix(fine, 0.9, gap * wax);
 
@@ -109,7 +110,9 @@ void main() {
   float gl = (h1 + h2) * (0.3 + 0.7 * fine);
   vec3 irid = 0.5 + 0.5 * cos(6.2831 * (r * 2.4 + ang * 0.16 + vec3(0.0, 0.33, 0.67)));
 
-  vec3 vinyl = vec3(0.010, 0.010, 0.012) + gl * vec3(0.60, 0.58, 0.55) + h1 * irid * 0.06;
+  float broad = pow(abs(cos(ang - uLight + 0.22)), 4.0);
+  vec3 vinyl = vec3(0.012, 0.014, 0.024) + broad * vec3(0.040, 0.046, 0.065) + gl * vec3(0.45, 0.46, 0.54) + h1 * irid * 0.045;
+  vinyl += wax * (0.006 * fine + 0.019 * gap) + vec3(0.075) * smoothstep(0.991, 1.0, r);
   vinyl += (1.0 - wax) * 0.012;
 
   float conic = 0.5 + 0.5 * cos((ang - uLight) * 2.0);
@@ -163,8 +166,8 @@ void main() {
   for (int i = 0; i < COUNT; i++) {
     float dx = (phi - (uShift - float(i) * uStep)) * uRw;
     // each lamp washes the wall in a tall arch
-    float arch = 1.0 - smoothstep(1.15, 2.05, length(vec2(dx, max(y - 1.15, 0.0) * 1.05)));
-    arch *= mix(0.5, 1.0, smoothstep(-2.4, 0.6, y));
+    float breadth = mix(1.9, 0.63, smoothstep(-1.8, 2.95, y));
+    float arch = exp(-dx * dx / (breadth * breadth)) * exp(-0.13 * (y - 0.85) * (y - 0.85));
     light += arch * lampOn(i);
     vec2 sp = vec2(dx, y - uPlateY + 0.09);
     shadow += (1.0 - smoothstep(-0.02, 0.26, sdBox(sp, vec2(uPlate * 0.5), 0.0))) * 0.42;
@@ -176,8 +179,9 @@ void main() {
     ink += c * rows * step(cp.x, 0.1 - 0.12 * step(cp.y, 0.0));
   }
   light = clamp(light, 0.0, 1.0);
-  vec3 col = mix(vec3(0.115, 0.112, 0.105), vec3(0.89, 0.875, 0.835), light);
-  col *= 1.0 - clamp(shadow, 0.0, 0.5) * light;
+  vec3 col = mix(vec3(0.063, 0.062, 0.072), vec3(0.62, 0.55, 0.47), light);
+  float plaster = fract(sin(dot(floor(vW.xy * 145.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  col *= 1.0 + plaster * 0.025 - clamp(shadow, 0.0, 0.5) * light;
   col = mix(col, vec3(0.97, 0.965, 0.95) * (0.35 + 0.65 * light), clamp(card, 0.0, 1.0));
   col = mix(col, vec3(0.2), clamp(ink, 0.0, 1.0) * 0.75);
   // the wall meets floor and ceiling in a soft dark line
@@ -199,7 +203,7 @@ void main() {
     glow += exp(-dx * dx * 0.42) * lampOn(i) * vec3(0.30, 0.29, 0.27) * exp(-d * 0.5) * 0.6;
     glow += uTones[i] * exp(-dx * dx * 1.1) * lampOn(i) * exp(-d * 0.34) * smoothstep(0.0, 0.5, d) * 0.34;
   }
-  vec3 col = vec3(0.022, 0.021, 0.02) + glow;
+  vec3 col = vec3(0.015, 0.016, 0.020) + glow * 0.62;
   float a = smoothstep(0.0, 0.5, uOn) * (1.0 - smoothstep(uRw - 0.02, uRw + 0.02, rho));
   gl_FragColor = vec4(col, a);
   #include <colorspace_fragment>

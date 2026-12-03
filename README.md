@@ -16,7 +16,7 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 | Since Last Year | 2025 against 2026 |
 | Exit | The whole collection pressed into one record |
 
-Click any cover to look closer. Use the left and right arrow keys to step through a room. Turn on the audio guide to hear each song as you reach it.
+Drag the entrance orbit, then scroll through the original nine rooms. The room index opens any gallery directly. Select a cover or its title to inspect it. Use Previous and Next, the room markings, or the left and right arrow keys to choose an exhibit. The audio guide is opt-in. A paused preview resumes from the same position.
 
 ## Run it
 
@@ -41,4 +41,4 @@ npm run build
 
 ## Notes
 
-Covers and previews load from Apple's servers at run time, so the site needs a connection. Artwork belongs to its artists and labels. This is an unofficial, private project and is not affiliated with Apple.
+Catalogue artwork and the original Mona Sans, Bodoni Moda and Geist Mono typefaces are served with the site. Only audio previews stream from Apple. Visitors without WebGL can browse a lighter gallery with the same rankings and detail panels. Artwork belongs to its artists and labels. Font licences are in public/type. This independent exhibition is not affiliated with Apple.
