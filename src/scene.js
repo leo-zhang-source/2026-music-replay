@@ -100,7 +100,7 @@ export class Gallery {
 
     this.wall = { cx: 0, cz: 2, R: 9, step: 0.37, phi0: 0.2, y: 0.2, plate: 2.35 };
     this.spec = new Float32Array(16); this.level = 0; // live spectrum of whatever is playing
-    this.buildPlates(); this.buildOrbits(); this.buildRecord(); this.buildDiscs(); this.buildRoom(); this.buildCorridor(); this.buildMeters(); this.buildTonearm();
+    this.buildPlates(); this.buildRecord(); this.buildDiscs(); this.buildRoom(); this.buildCorridor(); this.buildMeters(); this.buildTonearm();
     this.resize();
   }
 
@@ -148,28 +148,20 @@ export class Gallery {
     });
   }
 
-  buildOrbits() {
-    this.orbits = [0, 1].map((lane) => {
-      const points = Array.from({ length: 144 }, (_, i) => {
-        const a = i * TAU / 144;
-        return new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-      });
-      const geometry = new THREE.BufferGeometry().setFromPoints(points);
-      const material = new THREE.LineBasicMaterial({ color: lane ? 0xa696c7 : 0xd5c7fb, transparent: true, depthWrite: false });
-      const ring = new THREE.LineLoop(geometry, material);
-      ring.matrixAutoUpdate = false;
-      this.scene.add(ring);
-      return ring;
-    });
-  }
-
-  // Both the sleeves and their hanging rails use this elliptical orbit.
   orbitBasis(lane) {
     const halfWidth = 11 * Math.tan(35 * Math.PI / 360) * this.aspect * this.fit;
-    const wide = Math.min(6.05, halfWidth * (this.tall ? 0.79 : 0.82));
+    if (this.w > this.h) {
+      const radius = Math.min(3.85, halfWidth * 0.51);
+      return {
+        x: radius * (lane ? 0.77 : 1), tilt: lane ? -0.10 : 0.23,
+        drop: lane ? 0.40 : 0.74, z: lane ? 0.84 : 1.38,
+        y: lane ? 0.31 : -0.06, depth: lane ? -0.92 : 0
+      };
+    }
+    const radius = Math.min(6.05, halfWidth * 0.79);
     return {
-      x: wide * (lane ? 0.84 : 1), tilt: this.tall ? 0.28 : 0.33,
-      drop: (this.tall ? 0.87 : 0.72) * (lane ? 0.68 : 1),
+      x: radius * (lane ? 0.84 : 1), tilt: 0.28,
+      drop: 0.87 * (lane ? 0.68 : 1),
       z: lane ? 1.35 : 2.03, y: lane ? 0.20 : -0.08, depth: lane ? -0.82 : 0
     };
   }
@@ -404,7 +396,7 @@ export class Gallery {
     this.xk = clamp(this.aspect / 1.6, 0.4, 1);         // how much horizontal room the layouts get
     this.tall = this.aspect < 1.15 || w < 860;
     this.fit = Math.max(1, 1.02 / Math.max(this.aspect, 0.4)) ** 0.55;
-    this.orbitLanes = [this.orbitBasis(0), this.orbitBasis(1)]; // pull the camera back on tall screens
+    this.orbitLanes = [this.orbitBasis(0), this.orbitBasis(1)];
   }
 
   /* ---------- per-room focus ---------- */
@@ -430,7 +422,7 @@ export class Gallery {
         const lane = pl.ci % 2, place = Math.floor(pl.ci / 2);
         const count = Math.ceil((this.cloudN - lane) / 2), rail = this.orbitLanes[lane];
         const angle = place * TAU / count + lane * 0.16 + this.yaw + this.time * 0.048 + u * 0.72;
-        const cs = Math.cos(angle), sn = Math.sin(angle), grow = 1 + u * 0.14;
+        const cs = Math.cos(angle), sn = Math.sin(angle), grow = 1 + u * (this.aspect > 1 ? 0.045 : 0.14);
         const intro = easeOut(clamp(this.intro * 1.5 - pl.r2 * 0.36)), zoom = (0.82 + intro * 0.18) * grow;
         const skew = this.pitch * 0.66;
         o.p.set(cs * rail.x * zoom + this.cloudX(), (cs * rail.tilt - sn * (rail.drop + skew) + rail.y) * zoom + this.cloudY(), (sn * rail.z + rail.depth) * zoom);
@@ -688,19 +680,6 @@ export class Gallery {
       m.position.copy(c.p); m.quaternion.copy(c.q); m.scale.set(s * pl.aspect, s, 1);
       const U = pl.u; U.uOpacity.value = c.a; U.uDim.value = c.dim; U.uBlur.value = c.blur; U.uRound.value = c.round; U.uDis.value = c.dis; U.uFrame.value = c.frame; U.uHover.value = pl.hov;
     }
-
-    // Rails share the orbit projection and tilt with the sleeves above them.
-    this.orbits.forEach((ring, lane) => {
-      const visibility = this.sw[0] * (1 - this.dimAll);
-      ring.visible = visibility > 0.008;
-      if (!ring.visible) return;
-      const rail = this.orbitLanes[lane], grow = (0.82 + easeOut(this.intro) * 0.18) * (1 + (k === 0 ? this.u : 0) * 0.14);
-      ring.material.opacity = (lane ? 0.14 : 0.29) * visibility * this.intro;
-      ring.matrix.set(rail.x * grow, 0, 0, this.cloudX(),
-        rail.tilt * grow, 1, -(rail.drop + this.pitch * 0.66) * grow, this.cloudY() + rail.y * grow,
-        0, 0, rail.z * grow, rail.depth * grow, 0, 0, 0, 1);
-      ring.matrixWorldNeedsUpdate = true;
-    });
 
     // the record
     const R = this.rec;

@@ -1,101 +1,117 @@
 import './genres.css';
 import { GENRES, SONGS, cover } from './data.js';
-import { drawGenrePrint } from './genre-print.js';
 
-const inks = [[198, 167, 248], [143, 229, 214], [255, 150, 138], [234, 189, 113], [168, 187, 236]];
-export const studies = GENRES.map((name, i) => ({
+const inks = [[234, 146, 118], [151, 169, 247], [238, 153, 168], [224, 177, 97], [155, 197, 166]];
+export const studies = GENRES.map((name, index) => ({
   name,
   slug: name.toLowerCase(),
-  ink: inks[i],
+  ink: inks[index],
   songs: SONGS.filter((song) => song.genre === (name === 'Hip-Hop' ? 'Hip-Hop/Rap' : name)),
 }));
 
-export function mountGenreRoom(root, select, bindPreview) {
-  const choices = root.querySelector('#genre-choices');
-  const lists = root.querySelector('#genre-track-lists');
-  const print = root.querySelector('#genre-print');
-  const pressing = root.querySelector('.genre-pressing');
-  const rank = (i) => String(i + 1).padStart(2, '0');
-
-  function element(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-  function track(song) {
-    const row = element('li', 'genre-track');
-    const link = element('a', 'genre-song');
-    link.href = song.url;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.setAttribute('aria-label', song.title + ' by ' + song.artist + ' in Apple Music');
-    const img = element('img');
-    img.src = cover(song.img);
-    img.alt = '';
-    img.width = img.height = 40;
-    img.loading = 'lazy';
-    const info = element('span');
-    info.append(element('strong', '', song.title), element('small', '', song.artist + ' · ' + song.plays + ' plays'));
-    link.append(img, info);
-    row.append(link);
-    if (song.preview) {
-      const button = element('button', 'genre-listen');
-      button.type = 'button';
-      button.dataset.act = 'preview';
-      bindPreview(button, song);
-      row.append(button);
-    }
-    return row;
-  }
-  const entries = studies.map(({ name, songs }, i) => {
-    const button = element('button', 'genre-choice');
+function trackRow(song, bindPreview) {
+  const row = document.createElement('li');
+  const link = document.createElement('a');
+  link.className = 'genre-song';
+  link.href = song.url;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.setAttribute('aria-label', song.title + ' by ' + song.artist + ' in Apple Music');
+  const img = new Image(36, 36);
+  img.src = cover(song.img);
+  img.alt = '';
+  img.loading = 'lazy';
+  const info = document.createElement('span');
+  const title = document.createElement('strong');
+  title.textContent = song.title;
+  const by = document.createElement('small');
+  by.textContent = song.artist + ' · ' + song.plays + ' plays';
+  info.append(title, by);
+  link.append(img, info);
+  row.append(link);
+  if (song.preview) {
+    const button = document.createElement('button');
+    button.className = 'genre-listen';
     button.type = 'button';
-    const dot = element('i');
-    dot.setAttribute('aria-hidden', 'true');
-    button.append(element('span', '', rank(i)), element('b', '', name), dot);
-    button.setAttribute('aria-label', rank(i) + ' ' + name);
+    button.dataset.act = 'preview';
+    bindPreview(button, song);
+    row.append(button);
+  }
+  return row;
+}
+
+export function mountGenreRoom(root, select, bindPreview) {
+  const pages = root.querySelector('#genre-pages');
+  const stops = root.querySelector('#genre-stops');
+  const cue = root.querySelector('#genre-cue-text');
+  const template = document.getElementById('genre-leaf');
+  const desktop = matchMedia('(min-width: 820px) and (min-height: 540px)');
+  const entries = studies.map((study, i) => {
+    const leaf = template.content.firstElementChild.cloneNode(true);
+    const rank = String(i + 1).padStart(2, '0');
+    leaf.id = 'sleeve-' + study.slug;
+    leaf.setAttribute('aria-label', rank + ' ' + study.name);
+    leaf.style.setProperty('--genre-ink', study.ink.join(' '));
+    leaf.querySelectorAll('[data-rank]').forEach((el) => { el.textContent = rank; });
+    leaf.querySelectorAll('[data-name]').forEach((el) => { el.textContent = study.name; });
+    const image = leaf.querySelector('.genre-print');
+    image.src = import.meta.env.BASE_URL + 'genre-art/' + study.slug + '.webp';
+    image.alt = study.name + ' · original sleeve print';
+    const tracks = leaf.querySelector('.genre-track-list');
+    tracks.setAttribute('aria-label', study.name + ' tracks');
+    tracks.append(...study.songs.map((song) => trackRow(song, bindPreview)));
+    pages.append(leaf);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-controls', leaf.id);
+    button.setAttribute('aria-label', 'Show ' + study.name);
+    button.textContent = study.name;
     button.addEventListener('click', () => select(i));
-    choices.append(button);
-    const group = element('ul', 'genre-track-list');
-    group.id = 'genre-tracks-' + studies[i].slug;
-    group.setAttribute('aria-label', name + ' tracks');
-    button.setAttribute('aria-controls', group.id);
-    group.inert = true;
-    group.append(...songs.map(track));
-    lists.append(group);
-    return { button, group };
+    stops.append(button);
+    return { leaf, button };
   });
 
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  pressing.addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'mouse' || reduced.matches) return;
-    const box = pressing.getBoundingClientRect();
-    pressing.style.setProperty('--ry', (-15 + ((event.clientX - box.left) / box.width - 0.5) * 16) + 'deg');
-    pressing.style.setProperty('--rx', (9 - ((event.clientY - box.top) / box.height - 0.5) * 10) + 'deg');
-  });
-  pressing.addEventListener('pointerleave', () => {
-    pressing.style.removeProperty('--rx');
-    pressing.style.removeProperty('--ry');
-  });
-
-  let active = -1;
-  return function show(i) {
-    if (i === active) return;
-    const study = studies[i];
-    if (choices.contains(document.activeElement) || lists.contains(document.activeElement)) {
+  let pinned = false, active = -1, offsets = [];
+  function availability() {
+    entries.forEach(({ leaf, button }, i) => {
+      leaf.inert = pinned && i !== active;
+      leaf.classList.toggle('is-active', i === active);
+      if (i === active) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    });
+  }
+  function measure(height) {
+    const before = pinned;
+    root.classList.toggle('is-pinned', desktop.matches);
+    pinned = desktop.matches && pages.offsetHeight > 0 &&
+      entries.every(({ leaf }) => leaf.querySelector('.genre-sheet').scrollHeight <= pages.clientHeight + 2);
+    root.classList.toggle('is-pinned', pinned);
+    offsets = entries.map(({ leaf }) => leaf.offsetTop);
+    if (before !== pinned) availability();
+  }
+  function offset(index, room, height) {
+    return pinned ? (room.h - height) * index / (entries.length - 1) : offsets[index];
+  }
+  function indexAt(y, room, height) {
+    if (pinned) {
+      return Math.max(0, Math.min(entries.length - 1, Math.round(y * (entries.length - 1) / Math.max(1, room.h - height))));
+    }
+    const readingLine = y + height * .42;
+    return Math.max(0, offsets.findLastIndex((top) => top <= readingLine));
+  }
+  function show(i) {
+    if (active === i) return;
+    const previous = active;
+    active = i;
+    const direction = previous >= 0 && i < previous ? -1 : 1;
+    root.style.setProperty('--turn-direction', direction);
+    root.style.setProperty('--active-ink', studies[i].ink.join(' '));
+    if (pinned && previous >= 0 && entries[previous].leaf.contains(document.activeElement)) {
       entries[i].button.focus({ preventScroll: true });
     }
-    active = i;
-    entries.forEach(({ button, group }, j) => {
-      button.setAttribute('aria-pressed', String(i === j));
-      group.inert = i !== j;
-    });
-    root.style.setProperty('--genre-ink', study.ink.join(' '));
-    print.setAttribute('aria-label', 'Original sleeve print for ' + study.name);
-    drawGenrePrint(print, i);
-    root.querySelector('#genre-print-name').textContent = study.name;
-    root.querySelector('#genre-print-no').textContent = rank(i) + ' / ' + rank(studies.length - 1);
-    root.querySelector('#genre-selection').textContent = study.name;
-  };
+    availability();
+    cue.textContent = i === entries.length - 1 ? 'Scroll to the exit' : 'Scroll to browse';
+  }
+  return { measure, offset, indexAt, show };
 }

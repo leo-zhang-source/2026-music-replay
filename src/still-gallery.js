@@ -1,8 +1,38 @@
-import { OBJECT_BY_ID, OBJECTS, PREFIX } from './collection.js';
+import { OBJECT_BY_ID, OBJECTS, PREFIX, ROOMS } from './collection.js';
 import { MILESTONES, KIND, fmt, ARTISTS } from './data.js';
 
 export function createStillGallery(host, inspect) {
   host.hidden = false;
+  const layers = [0, 1].map(() => {
+    const el = document.createElement('div');
+    el.className = 'still-gallery';
+    host.append(el);
+    return { el, scene: makeStillScene(el, inspect), key: '', weight: -1 };
+  });
+  return {
+    turn(delta) { layers.forEach(({ el, scene }) => { if (!el.inert) scene.turn(delta); }); },
+    render(k, index, blend, shown) {
+      layers.forEach((layer, slot) => {
+        const here = k % 2 === slot, room = here ? k : k + 1;
+        const weight = here ? 1 - blend : blend;
+        if (layer.weight !== weight) {
+          layer.weight = weight;
+          layer.el.style.opacity = weight;
+          layer.el.hidden = weight === 0;
+        }
+        layer.el.inert = room !== shown;
+        if (!weight) return;
+        const i = here ? index : 0, key = room + ':' + i;
+        if (layer.key !== key) {
+          layer.key = key;
+          layer.scene.show(ROOMS[room], i);
+        }
+      });
+    },
+  };
+}
+
+function makeStillScene(host, inspect) {
   const meter = document.createElement('div');
   meter.className = 'still-meter';
   meter.setAttribute('aria-hidden', 'true');

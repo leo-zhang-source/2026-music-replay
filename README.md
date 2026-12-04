@@ -2,7 +2,7 @@
 
 **[进入在线展览 · Visit the exhibition](https://leo-zhang-source.github.io/replay-2026-gallery/)**
 
-[07 曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/#room-genres) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
+[01 艺人厅 · The Residents](https://leo-zhang-source.github.io/replay-2026-gallery/#room-artists) · [07 曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/#room-genres) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
 
 A year of listening, hung as an exhibition. An interactive 3D site built from one Apple Music Replay: ten artists, sixteen songs, eight albums, eleven months and ten milestones.
 
@@ -24,7 +24,7 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 
 Drag the entrance orbit, then scroll through the original nine rooms. The room index opens any gallery directly. Select a cover or its title to inspect it. Use Previous and Next, the room markings, or the left and right arrow keys to choose an exhibit. The audio guide is opt-in. A paused preview resumes from the same position.
 
-The entrance identifies this as Leo Zhang’s personal 2026 Apple Music Replay. Genre Studies is room 07, between the listening-time ledger and the exit. Scroll into the room or choose it in the index. The ranked choices, arrow keys and Previous/Next controls change the sleeve and its tracks in place. Each of the five ranked genres has an original sleeve print and previews from the ranked songs tagged with that genre in the Apple catalogue. The Residents uses solid listening-time columns. The album wall uses focused spotlights, and Certified hangs catalogue sleeves behind the medals. The closing sleeves rotate on a common plane with a separate record surface and tonearm.
+The entrance identifies this as Leo Zhang’s personal 2026 Apple Music Replay. Genre Studies is room 07, between the listening-time ledger and the exit. Scroll into the room or choose it in the index. Scroll through five sleeves in order, or use the ranked choices, arrow keys and Previous/Next controls. Each of the five ranked genres has an original sleeve print and previews from the ranked songs tagged with that genre in the Apple catalogue. The Residents pairs its 3D artist carousel and listening-time columns with a radial index. Select a name to bring the artist forward and select it again to read the listening details. The album wall uses focused spotlights, and Certified hangs catalogue sleeves behind the medals. The closing sleeves rotate on a common plane with a separate record surface and tonearm.
 
 ## Run it
 

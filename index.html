@@ -23,6 +23,7 @@
   <canvas id="gl" aria-hidden="true"></canvas>
   <div class="still-gallery" id="still-gallery" hidden></div>
   <div class="grain" aria-hidden="true"></div>
+  <div class="room-curtain" aria-hidden="true"></div>
 
   <nav class="obi" aria-label="Rooms of the exhibition">
     <a class="obi__mark" href="#room-overture" aria-label="Back to the entrance">
@@ -76,19 +77,19 @@
     <!-- 01 Artists -->
     <section class="room" id="room-artists" data-room="artists" style="--len:5.2">
       <div class="stage">
-        <header class="wall wall--tl">
-          <h2>The Residents</h2>
+        <header class="resident-intro">
+          <h2>The <em>Residents</em></h2>
           <p>Radiohead held the room for 3,725 minutes, more than twice as long as anyone else.</p>
         </header>
-        <ol class="dial" id="dial" aria-label="Top artists"></ol>
-        <div class="plaque plaque--bl" id="plaque-artists" aria-live="polite">
-          <p class="plaque__rank" data-f="rank"></p>
-          <div class="plaque__body">
-            <h3><button class="object-link" data-act="detail" type="button"><span data-f="title"></span><i aria-hidden="true">+</i></button></h3>
-            <p class="plaque__stat"><span data-f="stat"></span><span class="plaque__note" data-f="note"></span></p>
-          </div>
+        <div class="resident-selector" id="plaque-artists">
+          <button class="resident-hub" type="button" data-act="detail" aria-label="View artist details">
+            <img class="resident-label" alt="" width="48" height="48">
+          </button>
+          <p class="resident-count" aria-hidden="true"><span data-f="rank">01</span> / 10</p>
+          <ol class="dial" id="dial" aria-label="Artists ranked by listening time"></ol>
+          <p class="sr" role="status" data-f="announcement"></p>
         </div>
-        <ol class="ticks ticks--plain" id="ticks-artists" aria-label="Top artists"></ol>
+        <ol class="ticks ticks--plain" id="ticks-artists" aria-label="Select a ranked artist"></ol>
       </div>
     </section>
 
@@ -196,38 +197,40 @@
 
     <!-- 07 Genre Studies -->
     <section class="room room--genres" id="room-genres" data-room="genres" aria-labelledby="genre-title">
-      <div class="genre-content">
-        <div class="genre-spread">
-          <div class="genre-catalogue">
-            <header>
-              <h2 id="genre-title">Genre <em>studies.</em></h2>
-              <p>My five most-played genres, in order.</p>
-            </header>
-            <div class="genre-choices" id="genre-choices" role="group" aria-label="Ranked genres"></div>
-          </div>
-          <figure class="genre-edition">
-            <div class="genre-pressing">
-              <div class="genre-jacket-group">
-                <div class="genre-wax" aria-hidden="true"><i></i></div>
-                <div class="genre-jacket">
-                  <canvas id="genre-print" width="840" height="840" role="img" aria-label="Original sleeve print for Alternative"></canvas>
-                  <div class="genre-imprint" aria-hidden="true"><span id="genre-print-name">Alternative</span><span id="genre-print-no">01 / 05</span></div>
-                </div>
-              </div>
-            </div>
-            <figcaption>Original sleeve print · 2026</figcaption>
-          </figure>
+      <h2 class="sr" id="genre-title">Genre Studies</h2>
+      <div class="genre-reel" id="genre-reel">
+        <div class="genre-pages" id="genre-pages"></div>
+        <div class="genre-foot">
+          <p class="genre-cue"><span aria-hidden="true">↓</span> <span id="genre-cue-text">Scroll to browse</span></p>
+          <nav class="genre-stops" id="genre-stops" aria-label="Jump to a genre"></nav>
         </div>
-        <section class="genre-tracks" aria-labelledby="genre-track-heading">
-          <div class="genre-track-heading"><h3 id="genre-track-heading">From my top songs</h3><p id="genre-selection"></p></div>
-          <div id="genre-track-lists"></div>
-        </section>
-        <nav class="genre-passages" aria-label="Adjacent rooms">
-          <a class="room-passage" href="#room-ledger"><span aria-hidden="true">←</span> Where the Minutes Went</a>
-          <a class="room-passage" href="#room-finale"><small>Next room</small> Exit <span aria-hidden="true">→</span></a>
-        </nav>
       </div>
     </section>
+
+    <template id="genre-leaf">
+      <article class="genre-leaf">
+        <div class="genre-sheet">
+          <div class="genre-heading">
+            <p class="genre-series">Genre <em>studies.</em></p>
+            <p class="genre-rank"><span data-rank></span> <span aria-hidden="true">/</span> 05</p>
+            <h3 data-name></h3>
+          </div>
+          <figure class="genre-object" aria-label="Original sleeve artwork">
+            <div class="genre-jacket-group">
+              <i class="genre-wax" aria-hidden="true"></i>
+              <div class="genre-jacket">
+                <img class="genre-print" width="960" height="960" alt="">
+                <div class="genre-imprint" aria-hidden="true"><b data-name></b><span>Replay ’26 <i></i> <span data-rank></span></span></div>
+              </div>
+            </div>
+          </figure>
+          <div class="genre-tracks">
+            <h4>From my top songs</h4>
+            <ul class="genre-track-list"></ul>
+          </div>
+        </div>
+      </article>
+    </template>
 
     <!-- 08 Exit -->
     <section class="room room--finale" id="room-finale" data-room="finale" style="--len:2.4">
