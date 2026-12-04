@@ -11,7 +11,7 @@
   <link rel="preload" href="./type/bodoni-moda-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body data-room="overture">
-  <a class="skip" href="#room-artists">Skip the entrance</a>
+  <a class="skip" href="#room-albums">Skip the entrance</a>
 
   <div class="ground" aria-hidden="true"></div>
   <div class="marquee" aria-hidden="true">
@@ -61,7 +61,7 @@
         <div class="lead">
           <p class="listener-credit">Leo Zhang · Apple Music Replay 2026</p>
           <h1 class="statement"><span class="sr">My 2026 music recap. </span>My year <em>in sound,</em><br>hung as an exhibition.</h1>
-          <a class="enter-link" href="#room-artists">Enter the exhibition</a>
+          <a class="enter-link" href="#room-albums">Enter the exhibition</a>
         </div>
         <div class="entry">
           <dl class="entry__stats" aria-label="Listening milestones reached">
@@ -74,22 +74,22 @@
       </div>
     </section>
 
-    <!-- 01 Artists -->
-    <section class="room" id="room-artists" data-room="artists" style="--len:5.2">
-      <div class="stage">
-        <header class="wall wall--tl">
-          <h2>The Residents</h2>
-          <p>Radiohead held the room for 3,725 minutes, more than twice as long as anyone else.</p>
-        </header>
-        <ol class="dial" id="dial" aria-label="Top artists"></ol>
-        <div class="plaque plaque--bl" id="plaque-artists" aria-live="polite">
-          <p class="plaque__rank" data-f="rank"></p>
-          <div class="plaque__body">
-            <h3><button class="object-link" data-act="detail" type="button"><span data-f="title"></span><i aria-hidden="true">+</i></button></h3>
-            <p class="plaque__stat"><span data-f="stat"></span><span class="plaque__note" data-f="note"></span></p>
+    <!-- 01 Albums -->
+    <section class="room room--helix" id="room-albums" data-room="albums" style="--len:6.2" aria-labelledby="album-heading">
+      <div class="stage stage--helix">
+        <header class="helix-head"><h2 id="album-heading">The Long Players</h2></header>
+        <div class="album-sheet" id="plaque-albums">
+          <div class="album-sheet__index"><span>Album index</span><span data-f="position"></span></div>
+          <button class="album-neighbor" type="button" data-album-step="-1"><span></span><img alt="" width="30" height="30"><b></b></button>
+          <div class="album-selection" aria-live="polite" aria-atomic="true">
+            <small class="album-no" data-f="rank"></small>
+            <h3><button class="album-title" type="button" data-act="detail"><span data-f="line"></span><em data-f="italic"></em></button></h3>
+            <p class="album-subtitle" data-f="edition"></p>
+            <p class="album-by" data-f="artist"></p>
+            <p class="album-duration" data-f="stat"></p>
           </div>
+          <button class="album-neighbor" type="button" data-album-step="1"><span></span><img alt="" width="30" height="30"><b></b></button>
         </div>
-        <ol class="ticks ticks--plain" id="ticks-artists" aria-label="Top artists"></ol>
       </div>
     </section>
 
@@ -115,22 +115,22 @@
       </div>
     </section>
 
-    <!-- 03 Albums -->
-    <section class="room" id="room-albums" data-room="albums" style="--len:4.6">
-      <div class="stage stage--floor">
-        <header class="wall wall--bl">
-          <h2>The Long Players</h2>
-          <p>Eight albums, hung in the order of the time I spent with them.</p>
+    <!-- 03 Artists -->
+    <section class="room" id="room-artists" data-room="artists" style="--len:5.2">
+      <div class="stage">
+        <header class="wall wall--tl">
+          <h2>The Residents</h2>
+          <p>Radiohead held the room for 3,725 minutes, more than twice as long as anyone else.</p>
         </header>
-        <div class="plaque plaque--br plaque--label" id="plaque-albums" aria-live="polite">
+        <ol class="dial" id="dial" aria-label="Top artists"></ol>
+        <div class="plaque plaque--bl" id="plaque-artists" aria-live="polite">
           <p class="plaque__rank" data-f="rank"></p>
           <div class="plaque__body">
             <h3><button class="object-link" data-act="detail" type="button"><span data-f="title"></span><i aria-hidden="true">+</i></button></h3>
-            <p class="plaque__sub" data-f="sub"></p>
             <p class="plaque__stat"><span data-f="stat"></span><span class="plaque__note" data-f="note"></span></p>
           </div>
         </div>
-        <ol class="ticks ticks--plain" id="ticks-albums" aria-label="Top albums"></ol>
+        <ol class="ticks ticks--plain" id="ticks-artists" aria-label="Top artists"></ol>
       </div>
     </section>
 

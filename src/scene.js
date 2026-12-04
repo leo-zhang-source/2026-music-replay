@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { OBJECTS, ROOMS, COUNTS } from './collection.js';
-import { PLATE_VERT, PLATE_FRAG, DISC_VERT, DISC_FRAG, WALL_VERT, WALL_FRAG, FLOOR_FRAG, HARD_VERT, HARD_FRAG, STAFF_VERT, STAFF_FRAG } from './shaders.js';
-import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, PLAYLISTS, KIND, OWNER, fmt } from './data.js';
+import { AlbumHelix } from './album-helix.js';
+import { OBJECTS, ROOMS, COUNTS, ALBUM_ROOM, ARTIST_ROOM } from './collection.js';
+import { PLATE_VERT, PLATE_FRAG, DISC_VERT, DISC_FRAG, HARD_VERT, HARD_FRAG, STAFF_VERT, STAFF_FRAG } from './shaders.js';
+import { ARTISTS, SONGS, MONTHS, MILESTONES, PLAYLISTS, KIND, OWNER, fmt } from './data.js';
 
 const TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -98,9 +99,8 @@ export class Gallery {
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.defaultTone = new THREE.Color(0xbba7fb);
 
-    this.wall = { cx: 0, cz: 2, R: 9, step: 0.37, phi0: 0.2, y: 0.2, plate: 2.35 };
     this.spec = new Float32Array(16); this.level = 0; // live spectrum of whatever is playing
-    this.buildPlates(); this.buildRecord(); this.buildDiscs(); this.buildRoom(); this.buildCorridor(); this.buildMeters(); this.buildTonearm();
+    this.buildPlates(); this.buildRecord(); this.buildDiscs(); this.helix = new AlbumHelix(this); this.buildCorridor(); this.buildMeters(); this.buildTonearm();
     this.resize();
   }
 
@@ -233,23 +233,6 @@ export class Gallery {
       x.fontStretch = 'normal'; x.font = '500 54px "Songti SC", "Noto Serif SC", serif'; x.fillText(t.m.zh, 22, 430);
       const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8; t.mesh.material.map = tex; t.mesh.material.needsUpdate = true;
     });
-    // All eight wall labels share one strip of ink on the existing wall.
-    const sheet = document.createElement('canvas'), rowHeight = 128;
-    sheet.width = 256; sheet.height = ALBUMS.length * rowHeight;
-    const ink = sheet.getContext('2d');
-    ink.fillStyle = '#fff';
-    ALBUMS.forEach(({ rank, minutes }, i) => {
-      const top = i * rowHeight;
-      ink.font = '650 79px "Mona Sans", sans-serif';
-      ink.fillText(String(rank).padStart(2, '0'), 12, top + 90);
-      ink.font = '550 49px "Geist Mono", monospace';
-      ink.fillText(String(minutes), 156, top + 68);
-      ink.font = '500 24px "Geist Mono", monospace';
-      ink.fillText('MIN', 158, top + 102);
-    });
-    const print = new THREE.CanvasTexture(sheet);
-    print.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-    this.roomU.uWallLabels.value = print;
   }
 
   buildDiscs() {
@@ -269,23 +252,6 @@ export class Gallery {
     });
   }
 
-  buildRoom() {
-    const W = this.wall, seg = 120, a0 = -2.2, a1 = 2.4, y0 = -2.4, y1 = 3.4;
-    const pos = [], idx = [];
-    for (let i = 0; i <= seg; i++) {
-      const a = lerp(a0, a1, i / seg), x = W.cx + Math.sin(a) * W.R, z = W.cz - Math.cos(a) * W.R;
-      pos.push(x, y0, z, x, y1, z);
-      if (i < seg) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-    this.roomU = { uOn: { value: 0 }, uShift: { value: W.phi0 }, uStep: { value: W.step }, uRw: { value: W.R }, uPlate: { value: W.plate }, uPlateY: { value: W.y }, uCenter: { value: new THREE.Vector2(W.cx, W.cz) }, uFocus: { value: 0 }, uTones: { value: ALBUMS.map(() => new THREE.Color(0.5, 0.5, 0.5)) } };
-    this.roomU.uWallLabels = { value: this.clear };
-    const mk = (frag) => new THREE.ShaderMaterial({ uniforms: this.roomU, vertexShader: WALL_VERT, fragmentShader: frag, transparent: true, side: THREE.DoubleSide });
-    this.wallMesh = new THREE.Mesh(g, mk(WALL_FRAG)); this.wallMesh.renderOrder = -2; this.wallMesh.frustumCulled = false;
-    const fg = new THREE.PlaneGeometry(W.R * 2.2, W.R * 2.2); fg.rotateX(-Math.PI / 2); fg.translate(W.cx, y0, W.cz);
-    this.floorMesh = new THREE.Mesh(fg, mk(FLOOR_FRAG)); this.floorMesh.renderOrder = -3; this.floorMesh.frustumCulled = false;
-    this.scene.add(this.wallMesh, this.floorMesh);
-  }
 
   hard(color) {
     return new THREE.ShaderMaterial({ uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: 0 } }, vertexShader: HARD_VERT, fragmentShader: HARD_FRAG, transparent: true });
@@ -390,7 +356,6 @@ export class Gallery {
     const labels = document.fonts.ready.then(() => this.paintLabels());
     await Promise.all([...Array.from({ length: 6 }, worker), labels]);
     this.rec.label.copy(this.defaultTone);
-    ALBUMS.forEach((_, i) => this.roomU.uTones.value[i].copy(this.byId['l' + i].tone));
   }
 
   start() { this.started = true; if (this.reduced) this.intro = 1; }
@@ -399,6 +364,7 @@ export class Gallery {
 
   resize() {
     const w = Math.max(2, this.canvas.clientWidth || innerWidth || 2), h = Math.max(2, this.canvas.clientHeight || innerHeight || 2);
+    this.helix.resize(w, h);
     this.w = w; this.h = h; this.aspect = w / h;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 720 ? 1.75 : 2));
     this.renderer.setSize(w, h, false);
@@ -444,9 +410,9 @@ export class Gallery {
         o.blur = (1 - near) * (lane ? 1.65 : 0.85);
         o.round = 0.035; o.dis = 1 - intro; o.frame = 0; return;
       }
-      case 1: { // residents: ten portraits on a turning ring
+      case ARTIST_ROOM: { // residents: ten portraits on a turning ring
         if (pl.kind !== 'artist') return this.amb(pl, o);
-        const f = this.F(1, u), th = (pl.idx - f) * (TAU / 10), R = 3.0 * lerp(0.74, 1, xk);
+        const f = this.F(ARTIST_ROOM, u), th = (pl.idx - f) * (TAU / 10), R = 3.0 * lerp(0.74, 1, xk);
         const cx = tall ? 0 : -1.45 * xk, cy = tall ? 0.72 : -0.03, cz = -1.3;
         o.p.set(cx + Math.sin(th) * R, cy, cz + Math.cos(th) * R); setEuler(o.q, 0, th, 0);
         const near = (Math.cos(th) + 1) / 2, foc = Math.max(0, 1 - Math.abs(pl.idx - f));
@@ -466,12 +432,7 @@ export class Gallery {
         }
         o.round = 0.012; o.frame = 0; return;
       }
-      case 3: { // long players: a lit, curved wall
-        if (pl.kind !== 'album') return this.hide(pl, o);
-        const W = this.wall, f = this.F(3, u), phi = this.phi0() - (pl.idx - f) * W.step, R = W.R - 0.07;
-        o.p.set(W.cx + Math.sin(phi) * R, W.y, W.cz - Math.cos(phi) * R); setEuler(o.q, 0, -phi, 0);
-        o.s = W.plate; o.a = 1; o.dim = 0.3 * Math.min(1, Math.abs(pl.idx - f)); o.blur = 0; o.round = 0.004; o.dis = 0; o.frame = 1; return;
-      }
+      case ALBUM_ROOM: return this.hide(pl, o); // The curved sleeves share the gallery textures.
       case 4: { // the corridor of months: one cover per month, hung on alternating walls
         if (pl.kind !== 'msong') return this.hide(pl, o);
         const m = pl.idx, f = this.F(4, u), z = -m * D, side = m % 2 ? 1 : -1, foc = easeIO(clamp(1 - Math.abs(m - f)));
@@ -519,7 +480,6 @@ export class Gallery {
     }
   }
 
-  phi0() { return this.tall ? 0 : this.wall.phi0; }
   discX() { return this.tall ? 0 : 1.15 * this.xk; }
   corrX() { return this.tall ? 0 : -0.9 * this.xk; }
   cloudX() { return this.orbitLanes[0].x * (this.tall ? 0.10 : 0.048); }
@@ -532,12 +492,18 @@ export class Gallery {
     o.dim = 0; o.art = 0; o.a = 1;
     switch (room) {
       case 0: o.p.set(this.cloudX(), this.cloudY() + 0.10, 0); setEuler(o.q, -0.26 + this.smy * 0.07, -0.34 + this.smx * 0.12, -0.12); o.s = (tall ? 1.06 : 1.21) * (0.90 + easeOut(this.intro) * 0.10); break;
-      case 1: o.p.set(0, 2.4, -4); setEuler(o.q, -0.9, 0.2, 0); o.s = 0.9; o.a = 0; break;
+      case ARTIST_ROOM: o.p.set(0, 2.4, -4); setEuler(o.q, -0.9, 0.2, 0); o.s = 0.9; o.a = 0; break;
       case 2: {
         const f = this.F(2, u), F = this.crate(), fr = Math.abs(f - Math.round(f)), out = 1 - smooth(0.02, 0.32, fr);
         const dx = F.s * 0.62 * out; o.p.set(F.x + Math.cos(0.2) * dx, F.y, F.z - Math.sin(0.2) * dx - 0.07); setEuler(o.q, -0.2, 0.2, 0); o.s = F.s * 0.47; break;
       }
-      case 3: o.p.set(0, 0.2, -5); setEuler(o.q, 0, 0, 0); o.s = 1; o.a = 0; break;
+      case ALBUM_ROOM: {
+        const { record, layout, scale } = this.helix;
+        o.p.set((record.cx - layout.w / 2) * scale, (layout.h / 2 - record.cy) * scale, 0);
+        setEuler(o.q, record.rx, record.ry, record.rz);
+        o.s = record.r * scale;
+        break;
+      }
       case 4: o.p.set(this.corrX(), 0.3, 4 - this.F(4, u) * D); setEuler(o.q, 0, 0, 0); o.s = 1; o.a = 0; break;
       case 5: o.p.set(0, 0.2, -7); setEuler(o.q, 0, 0, 0); o.s = 3.6; o.a = 0; break;
       case 6: o.p.set(0, -0.2, -6); setEuler(o.q, 0, 0, 0); o.s = 2; o.a = 0; break;
@@ -556,16 +522,16 @@ export class Gallery {
     let fov = 35;
     switch (room) {
       case 0: pos.set(0, 0, 11 - u * 1.2); look.set(0, 0, 0); break;
-      case 1: pos.set(0, 1.25, 10.4); look.set(this.tall ? 0 : -0.35 * this.xk, 0.3, 0); break;
+      case ARTIST_ROOM: pos.set(0, 1.25, 10.4); look.set(this.tall ? 0 : -0.35 * this.xk, 0.3, 0); break;
       case 2: pos.set(0, 3.3, 9.3); look.set(0, 0.1, 0); break;                    // raised, looking down the row
-      case 3: // close to the wall and along it, on a wider lens, so the frames recede
-        if (this.tall) { pos.set(5.6, 0.45, 1.0); look.set(-0.3, -0.2, -6.9); fov = 52; } else { pos.set(5.2, 0.5, 2.6); look.set(-1.5, -0.25, -6.7); fov = 44; }
-        break;
+      case ALBUM_ROOM:
+        pos.set(0, 0, 10); look.set(0, 0, 0);
+        fov = THREE.MathUtils.radToDeg(2 * Math.atan(.5 / 1.64)); break;
       case 4: { const z = 10 - this.F(4, u) * D, x = this.corrX(); pos.set(x, 0.15, z); look.set(x, 0.1, z - 10); fov = 40; break; }
       case 8: pos.set(0, 0.6, 12.4); look.set(0, 0, 0); break;
       default: pos.set(0, 0.15, 10); look.set(0, 0.08, 0);
     }
-    if (room !== 3) pos.sub(look).multiplyScalar(this.fit).add(look);
+    if (room !== ALBUM_ROOM) pos.sub(look).multiplyScalar(this.fit).add(look);
     return fov;
   }
 
@@ -576,7 +542,7 @@ export class Gallery {
   pick(x, y) {
     this.ndc.set((x / this.w) * 2 - 1, -(y / this.h) * 2 + 1);
     this.ray.setFromCamera(this.ndc, this.camera);
-    const targets = this.meshes.filter((mesh) => mesh.visible);
+    const targets = this.meshes.filter((mesh) => mesh.visible).concat(this.helix.pickTargets());
     for (const disc of [this.rec, ...this.discs]) {
       if (disc.mesh.visible && disc.u.uOpacity.value >= 0.45) targets.push(disc.mesh);
     }
@@ -594,6 +560,10 @@ export class Gallery {
           if (radius < hole.value || radius >= 1) continue;
         }
         return null;
+      }
+      if (h.object.userData.helixFrame) {
+        if (this.helix.isInk(h)) return pl;
+        continue;
       }
       if (pl.cur.a < 0.45 || pl.cur.dis > 0.4) continue;
       // rounded corners and circles are not part of the target
@@ -647,7 +617,7 @@ export class Gallery {
     if (this.snap || !Number.isFinite(this.camPos.x + this.camLook.x)) { this.camPos.copy(this._cp[0]); this.camLook.copy(this._cl[0]); this.smx = this.smy = 0; }
     else { this.camPos.lerp(this._cp[0], ck); this.camLook.lerp(this._cl[0], ck); }
     const par = this.reduced ? 0 : 1;
-    this.camera.position.copy(this.camPos); const pk = par * (1 - this.sw[3] * 0.6); this.camera.position.x += this.smx * 0.32 * pk; this.camera.position.y -= this.smy * 0.2 * pk;
+    this.camera.position.copy(this.camPos); const pk = par * (1 - this.sw[ALBUM_ROOM]); this.camera.position.x += this.smx * 0.32 * pk; this.camera.position.y -= this.smy * 0.2 * pk;
     this.camera.lookAt(this.camLook); this.camera.updateMatrixWorld();
 
     this.dimAll += ((this.selected ? 1 : 0) - this.dimAll) * damp(6);
@@ -675,7 +645,6 @@ export class Gallery {
       else if (sel) { t.dim = Math.max(t.dim, 0.86); t.blur = Math.max(t.blur, 3); }
       const c = pl.cur;
       if (this.snap || !Number.isFinite(c.p.x + c.p.y + c.p.z + c.q.w)) { c.p.copy(t.p); c.q.copy(t.q); }
-      if (pl.kind === 'album' && k === 3 && bb < 0.001 && this.sw[3] > 0.97 && sel !== pl) { c.p.copy(t.p); c.q.copy(t.q); }
       // Interpolating Cartesian positions separately cuts chords through the record on fast turns.
       // At rest each sleeve follows the shared angle exactly. An inspected sleeve settles from above.
       if (k === 8 && this.sw[8] > 0.985 && pl.cloud) {
@@ -728,7 +697,7 @@ export class Gallery {
     R.mesh.position.copy(rc.p); R.mesh.quaternion.copy(rc.q); R.mesh.scale.setScalar(Math.max(rc.s, 0.001));
     const light = 0.85 + this.smx * 0.5 + this.yaw * 0.4 + this.u * 0.6 + this.level * 0.35;
     R.u.uSpin.value = k === 8 ? -this.pressAngle : this.recSpin; R.u.uOpacity.value = rc.a; R.u.uDim.value = Math.min(0.95, rc.dim + this.dimAll * 0.8);
-    R.u.uLight.value = light; R.u.uArtMix.value = rc.art;
+    R.u.uLight.value = lerp(light, .95 + Math.sin(this.time * .23) * .018, this.sw[ALBUM_ROOM]); R.u.uArtMix.value = rc.art;
     R.u.uLabel.value.lerp(R.label, damp(3));
     const fa = this.byId['a' + clamp(Math.round(this.focus.artists), 0, 9)]; if (fa) R.u.uArtMap.value = fa.u.map.value;
 
@@ -747,10 +716,7 @@ export class Gallery {
       d.u.uLight.value = 0.7 + this.smx * 0.9 + dd * 0.35 + this.time * 0.12; d.u.uSpin.value = 0;
     }
 
-    // the lit room
-    const w3 = this.sw[3];
-    this.roomU.uOn.value = w3; this.roomU.uShift.value = this.phi0() + this.focus.albums * this.wall.step; this.roomU.uFocus.value = this.focus.albums;
-    this.wallMesh.visible = this.floorMesh.visible = w3 > 0.004;
+    this.helix.render(st, dt);
 
     // the corridor
     const w4 = this.sw[4], cz = this.camPos.z;
@@ -764,7 +730,7 @@ export class Gallery {
     }
 
     // The small spectral lift sits on top of the measured minutes.
-    const w1 = this.sw[1];
+    const w1 = this.sw[ARTIST_ROOM];
     this.meterGroup.visible = w1 > 0.004;
     if (this.meterGroup.visible) {
       const selectedArtist = Math.round(this.focus.artists);

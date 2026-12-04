@@ -1,6 +1,6 @@
 import './style.css';
 import { studies, mountGenreRoom } from './genres.js';
-import { OBJECT_BY_ID, PREFIX, ROOMS, COUNTS } from './collection.js';
+import { OBJECT_BY_ID, PREFIX, ROOMS, COUNTS, ALBUM_ROOM, ARTIST_ROOM, albumAt, albumSlot } from './collection.js';
 import { createStillGallery } from './still-gallery.js';
 import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, STATIONS, fmt, dur, hours, amUrl, cover, square } from './data.js';
 
@@ -23,7 +23,7 @@ function h(tag, props = {}, ...kids) {
   return e;
 }
 
-const ROOM_META = ['Entrance', 'The Residents', 'Heavy Rotation', 'The Long Players', 'Month by Month', 'Certified', 'Where the Minutes Went', 'Genre Studies', 'Exit'];
+const ROOM_META = ['Entrance', 'The Long Players', 'Heavy Rotation', 'The Residents', 'Month by Month', 'Certified', 'Where the Minutes Went', 'Genre Studies', 'Exit'];
 const DISC_TONE = { m: [236, 178, 86], s: [240, 128, 104], a: [130, 222, 180], top: [206, 218, 255] };
 
 const sections = $$('.room');
@@ -45,12 +45,14 @@ function useStillGallery() {
 canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); useStillGallery(); });
 
 /* ---------- scroll geometry ---------- */
+let logoScale = .18;
 let rooms = [], stageH = innerHeight, layoutWidth = innerWidth, layoutHeight = innerHeight;
 let presentedY = 0;
 function measure() {
   layoutWidth = innerWidth;
   layoutHeight = innerHeight;
   stageH = $('.stage').offsetHeight || innerHeight;
+  logoScale = Math.min(1, (layoutWidth < 650 ? 23 : 30) / parseFloat(getComputedStyle($('.marquee__word')).fontSize));
   genreView?.measure(stageH);
   rooms = sections.map((el, i) => Object.assign(rooms[i] || { el, stage: $('.stage', el) }, { top: el.offsetTop, h: el.offsetHeight }));
 }
@@ -62,6 +64,7 @@ function stateAt(y) {
 }
 function itemY(k, i) {
   const room = rooms[k];
+  if (k === ALBUM_ROOM) i = albumSlot(i);
   const offset = k === genreRoom ? genreView.offset(i, room, stageH) : i * (room.h - stageH) / (COUNTS[ROOMS[k]] - 1);
   return room.top + offset;
 }
@@ -86,6 +89,33 @@ async function go(y, animate) {
   cancelJump();
   y = Math.round(y);
   if (!animate || reduced) { landAt(y); return; }
+  // Keep both ends of the opening transition in the same live scene.
+  const entrance = rooms[0], albums = rooms[ALBUM_ROOM];
+  const entering = y === Math.round(albums.top) && scrollY < albums.top;
+  const returning = y === entrance.top && scrollY >= entrance.top && scrollY < albums.top + albums.h;
+  if (entering || returning) {
+    const from = scrollY, start = performance.now();
+    const duration = entering ? 1900 : 1350;
+    let frameId;
+    const jump = {cancel: () => cancelAnimationFrame(frameId)};
+    activeJump = jump;
+    const travel = now => {
+      if (activeJump !== jump) return;
+      const progress = clamp((now - start) / duration);
+      const endOfPin = albums.top - stageH;
+      let position = from + (y - from) * smooth(0, 1, progress);
+      if (entering && from < endOfPin) {
+        position = progress < .20
+          ? from + (endOfPin - from) * smooth(0, .20, progress)
+          : endOfPin + stageH * smooth(.20, 1, progress);
+      }
+      scrollTo({top: position, behavior: 'instant'});
+      if (progress < 1) frameId = requestAnimationFrame(travel);
+      else { activeJump = null; landAt(y); }
+    };
+    frameId = requestAnimationFrame(travel);
+    return;
+  }
   if (Math.abs(scrollY - y) <= stageH * 1.5) {
     scrollTo({ top: y, behavior: 'smooth' });
     queueFrame();
@@ -141,7 +171,7 @@ function stepItem(direction) {
   const n = COUNTS[ROOMS[cur.k]];
   if (!n) return;
   const at = pendingStep?.k === cur.k ? pendingStep.i : cur.idx;
-  toItem(cur.k, clamp(at + direction, 0, n - 1));
+  toItem(cur.k, cur.k === ALBUM_ROOM ? (at + direction + n) % n : clamp(at + direction, 0, n - 1));
 }
 function followLocation(animate = true) {
   const [route, slug] = location.hash.split('/');
@@ -165,7 +195,7 @@ const navButtons = ROOM_META.map((en, i) => {
 });
 
 const indexSheet = $('#gallery-index'), openIndex = $('#open-index');
-const indexArt = [null, 'a0', 's0', 'l0', 'ms2', null, 's3', null, null];
+const indexArt = [null, 'l5', 's0', 'a0', 'ms2', null, 's3', null, null];
 const indexLinks = ROOM_META.map((title, i) => {
   const obj = OBJECT_BY_ID[indexArt[i]];
   const tile = obj ? h('img', { src: obj.url, alt: '', width: 34, height: 34, loading: 'lazy' }) : h('i', { class: 'index-record', 'aria-hidden': true });
@@ -198,9 +228,8 @@ function buildTicks(id, k, items, label, extra) {
   });
 }
 const ticks = {
-  artists: buildTicks('#ticks-artists', 1, ARTISTS, (a) => `${a.rank}. ${a.name}`),
+  artists: buildTicks('#ticks-artists', ARTIST_ROOM, ARTISTS, (a) => `${a.rank}. ${a.name}`),
   songs: buildTicks('#ticks-songs', 2, SONGS, (s) => `${s.rank}. ${s.title}, ${s.plays} plays`, (s) => `--v:${((s.plays - 70) / (201 - 70)).toFixed(3)}`),
-  albums: buildTicks('#ticks-albums', 3, ALBUMS, (a) => `${a.rank}. ${a.title}`),
   months: MONTHS.map((m, i) => {
     const b = h('button', { type: 'button', 'aria-label': m.en, onclick: () => toItem(4, i) }, m.short);
     $('#ticks-months').append(h('li', { style: 'flex:1;display:flex' }, b));
@@ -209,11 +238,22 @@ const ticks = {
   milestones: buildTicks('#ticks-milestones', 5, MILESTONES, (m) => `${fmt(m.n)} ${KIND[m.kind].en}, ${m.date}`, (m, i) => `--at:${(m.day / 365 + (i % 2 ? 0.006 : -0.006) * (m.day < 30 ? 1 : 0)).toFixed(4)}`),
 };
 
+const albumNames = [
+  ['Blank', 'Project'], ['Arcaea', 'Sound Collection', 'Memories of Conflict'],
+  ['Carmen Suites', '& L’Arlésienne Suites', 'Bizet'], ['LeaF Music', '2011~2024', 'Short Version'],
+  ['XSCAPE', '', 'Deluxe'], ['KID A', 'MNESIA'], ['Chunithm New', 'Original Sound Track'],
+  ['Frutiger Aero', 'Remixes'],
+];
+const albumNeighbors = $$('.album-neighbor');
+for (const button of albumNeighbors) {
+  button.addEventListener('click', () => stepItem(Number(button.dataset.albumStep)));
+}
+
 const dial = $('#dial');
 const dialItems = ARTISTS.map((artist, i) => {
   const button = h('button', { type: 'button', onclick: () => {
-    if (cur.k === 1 && cur.idx === i) openDetail(gallery?.byId['a' + i] || OBJECT_BY_ID['a' + i]);
-    else toItem(1, i);
+    if (cur.k === ARTIST_ROOM && cur.idx === i) openDetail(gallery?.byId['a' + i] || OBJECT_BY_ID['a' + i]);
+    else toItem(ARTIST_ROOM, i);
   } }, artist.name);
   const item = h('li', {}, button);
   dial.append(item);
@@ -259,7 +299,7 @@ function showFocus(room, i) {
   ticks[room]?.forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
   if (room === 'genres') { genreView.show(i); return; }
   const P = plaques[room]; if (!P) return;
-  if (!reduced && room !== 'artists') P.animate([{ opacity: 0.58 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  if (!reduced && room !== 'artists' && room !== 'albums') P.animate([{ opacity: 0.58 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
   if (room === 'artists') {
     const a = ARTISTS[i];
     setFields(P, { rank: pad(a.rank), title: a.name, stat: fmt(a.minutes) + ' minutes' });
@@ -275,7 +315,21 @@ function showFocus(room, i) {
     bindPlay(P.querySelector('[data-act="preview"]'), s);
   } else if (room === 'albums') {
     const a = ALBUMS[i];
-    setFields(P, { rank: pad(a.rank), title: a.title, sub: a.artist, stat: `${a.minutes} minutes` });
+    const [line, italic, edition] = albumNames[i];
+    setFields(P, {position: pad(a.rank) + ' / ' + pad(ALBUMS.length), rank: 'No. ' + pad(a.rank),
+      line, italic, edition, artist: a.artist, stat: a.minutes + ' minutes listened'});
+    const title = $('.album-title', P);
+    title.style.setProperty('--line-ch', line.length);
+    title.style.setProperty('--italic-ch', italic?.length || 1);
+    title.setAttribute('aria-label', 'View details for ' + a.title);
+    for (const button of albumNeighbors) {
+      const adjacent = (i + Number(button.dataset.albumStep) + ALBUMS.length) % ALBUMS.length;
+      const neighbor = ALBUMS[adjacent];
+      $('span', button).textContent = pad(neighbor.rank);
+      $('img', button).src = cover(neighbor.img);
+      $('b', button).textContent = adjacent === 2 || adjacent === 6 ? albumNames[adjacent][0] : albumNames[adjacent].slice(0, 2).filter(Boolean).join(' ');
+      button.setAttribute('aria-label', (Number(button.dataset.albumStep) < 0 ? 'Previous album, ' : 'Next album, ') + neighbor.title);
+    }
   } else if (room === 'months') {
     const m = MONTHS[i], q = (k) => P.querySelector(`[data-f="${k}"]`);
     setFields(P, { month: m.en, song: m.song.title, songby: m.song.artist || '', artist: m.artist ? m.artist[0] : '', album: m.album ? m.album[0] : '' });
@@ -538,7 +592,12 @@ function aimTone(st) {
   let c = null;
   const hov = gallery.hover, room = ROOMS[st.k], i = cur.idx, by = gallery.byId;
   if (detailPlate) c = detailPlate.tone; else if (hov) c = hov.tone;
-  else if (room === 'artists') c = by['a' + i]?.tone; else if (room === 'songs') c = by['s' + i]?.tone; else if (room === 'albums') c = by['l' + i]?.tone;
+  else if (room === 'artists') c = by['a' + i]?.tone; else if (room === 'songs') c = by['s' + i]?.tone;
+  else if (room === 'albums') {
+    toneT[0] = 213; toneT[1] = 157; toneT[2] = 137;
+    gallery.rec.label.setHex(0xd7a289);
+    return;
+  }
   else if (room === 'months') c = by['ms' + i]?.tone;
   else if (room === 'genres') { [toneT[0], toneT[1], toneT[2]] = studies[i].ink; return; }
   else if (room === 'milestones') { const m = MILESTONES[i]; const t = m.n >= 100000 ? DISC_TONE.top : DISC_TONE[m.kind]; toneT[0] = t[0]; toneT[1] = t[1]; toneT[2] = t[2]; return; }
@@ -569,7 +628,8 @@ function displayIndex(k, u) {
   const n = COUNTS[ROOMS[k]];
   if (!n) return -1;
   if (k === genreRoom) return genreView.indexAt(u * Math.max(1, rooms[k].h - stageH), rooms[k], stageH);
-  return Math.round(u * (n - 1));
+  const slot = Math.round(u * (n - 1));
+  return k === ALBUM_ROOM ? albumAt(slot) : slot;
 }
 function sync(st, dt) {
   presentedY = scrollY;
@@ -598,7 +658,7 @@ function sync(st, dt) {
     }
     if (r.el.inert !== (i !== shown)) r.el.inert = i !== shown;
     if (weight > 0 && COUNTS[ROOMS[i]]) {
-      const index = here ? idxHere : 0;
+      const index = here ? idxHere : displayIndex(i, 0);
       if (r._index !== index) {
         r._index = index;
         showFocus(ROOMS[i], index);
@@ -607,20 +667,24 @@ function sync(st, dt) {
   });
   const light = k === 5 ? 1 - blend : k + 1 === 5 ? blend : 0;
   if (light !== lastLight) { ground.style.setProperty('--archive-light', light.toFixed(4)); lastLight = light; }
-  if (k === 0 || k === 1) turnArtistDial(k === 0 ? 0 : (gallery?.focus.artists ?? u * (ARTISTS.length - 1)));
+  if (k === ARTIST_ROOM || k + 1 === ARTIST_ROOM) turnArtistDial(k !== ARTIST_ROOM ? 0 : (gallery?.focus.artists ?? u * (ARTISTS.length - 1)));
   if (shown !== lastRoom) {
     gallery?.setHover(null); setCursor('');
     lastRoom = shown; body.dataset.room = ROOMS[shown]; roomNo.textContent = pad(shown);
     navButtons.forEach((nb, i) => (i === shown ? nb.setAttribute('aria-current', 'true') : nb.removeAttribute('aria-current')));
     body.classList.toggle('is-grab', shown === 0 || shown === 8);
   }
-  marquee.style.setProperty('--mo', (k === 0 ? 1 - smooth(0, 0.6, b) : 0).toFixed(3));
-  marquee.style.setProperty('--my', (-u * 70 - b * 120).toFixed(1) + 'px');
-  marquee.style.setProperty('--ms', (1 + u * 0.05).toFixed(4));
-  marquee.style.visibility = k === 0 ? '' : 'hidden';
+  const helixWeight = k === 0 ? blend : k === ALBUM_ROOM ? 1 - blend : 0;
+  ground.style.setProperty('--helix-light', helixWeight.toFixed(4));
+  marquee.style.setProperty('--mo', (k === 0 ? 1 : k === ALBUM_ROOM ? 1 - blend : 0).toFixed(3));
+  const fold = k === 0 ? smooth(.035, .94, b) : 1;
+  marquee.style.setProperty('--fold', fold.toFixed(4));
+  marquee.style.setProperty('--my', (k === 0 ? -u * 70 * (1 - fold) : 0).toFixed(1) + 'px');
+  marquee.style.setProperty('--ms', ((1 - fold) * (1 + u * .05) + fold * logoScale).toFixed(4));
+  marquee.style.visibility = k <= ALBUM_ROOM ? '' : 'hidden';
 
   const fk = shown, room = ROOMS[fk], n = COUNTS[room];
-  const idx = fk === k ? idxHere : (n ? 0 : -1);
+  const idx = fk === k ? idxHere : displayIndex(fk, 0);
   const key = fk + ':' + idx;
   cur.k = fk;
   if (key !== cur.key) {
@@ -629,7 +693,7 @@ function sync(st, dt) {
     indexLinks.forEach((link, i) => i === fk ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current'));
     $('#steps').hidden = !n;
     if (n) {
-      $('#step-prev').disabled = idx === 0; $('#step-next').disabled = idx === n - 1;
+      $('#step-prev').disabled = fk !== ALBUM_ROOM && idx === 0; $('#step-next').disabled = fk !== ALBUM_ROOM && idx === n - 1;
       $('#step-count').textContent = pad(idx + 1) + ' / ' + pad(n);
     }
     guide();
@@ -640,7 +704,7 @@ function sync(st, dt) {
   const hash = '#' + sections[fk].id + slug;
   if (pendingRoom === null && location.hash !== hash) history.replaceState(null, '', hash);
   if (!gallery) {
-    still?.render(k, idxHere, blend, shown);
+    still?.render(k, idxHere, blend, shown, u, b);
     if (room === 'milestones') ruler.style.setProperty('--at', (MILESTONES[idx].day / 365).toFixed(4));
     return;
   }

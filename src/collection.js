@@ -1,6 +1,11 @@
 import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, GENRES, cover, portrait, square } from './data.js';
 
-export const ROOMS = ['overture', 'artists', 'songs', 'albums', 'months', 'milestones', 'ledger', 'genres', 'finale'];
+export const ROOMS = ['overture', 'albums', 'songs', 'artists', 'months', 'milestones', 'ledger', 'genres', 'finale'];
+export const ALBUM_ROOM = ROOMS.indexOf('albums');
+export const ARTIST_ROOM = ROOMS.indexOf('artists');
+export const OPENING_ALBUM = ALBUMS.findIndex(album => album.title === 'KID A MNESIA');
+export const albumAt = slot => (slot + OPENING_ALBUM + ALBUMS.length) % ALBUMS.length;
+export const albumSlot = index => (index - OPENING_ALBUM + ALBUMS.length) % ALBUMS.length;
 export const COUNTS = { artists: ARTISTS.length, songs: SONGS.length, albums: ALBUMS.length, months: MONTHS.length, milestones: MILESTONES.length, genres: GENRES.length };
 
 const objects = [];

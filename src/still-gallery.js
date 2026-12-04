@@ -1,5 +1,6 @@
-import { OBJECT_BY_ID, OBJECTS, PREFIX, ROOMS } from './collection.js';
-import { MILESTONES, KIND, fmt, ARTISTS } from './data.js';
+import { createAlbumStill } from './album-still.js';
+import { OBJECT_BY_ID, OBJECTS, PREFIX, ROOMS, ALBUM_ROOM, OPENING_ALBUM } from './collection.js';
+import { MILESTONES, KIND, fmt, ARTISTS, ALBUMS } from './data.js';
 
 export function createStillGallery(host, inspect) {
   host.hidden = false;
@@ -11,7 +12,7 @@ export function createStillGallery(host, inspect) {
   });
   return {
     turn(delta) { layers.forEach(({ el, scene }) => { if (!el.inert) scene.turn(delta); }); },
-    render(k, index, blend, shown) {
+    render(k, index, blend, shown, u, b) {
       layers.forEach((layer, slot) => {
         const here = k % 2 === slot, room = here ? k : k + 1;
         const weight = here ? 1 - blend : blend;
@@ -22,11 +23,12 @@ export function createStillGallery(host, inspect) {
         }
         layer.el.inert = room !== shown;
         if (!weight) return;
-        const i = here ? index : 0, key = room + ':' + i;
+        const i = here ? index : 0, key = room === ALBUM_ROOM ? 'album-helix' : room + ':' + i;
         if (layer.key !== key) {
           layer.key = key;
           layer.scene.show(ROOMS[room], i);
         }
+        if (room === ALBUM_ROOM) layer.scene.album.update(here ? 1 : b, OPENING_ALBUM + (here ? u * (ALBUMS.length - 1) : 0));
       });
     },
   };
@@ -99,7 +101,9 @@ function makeStillScene(host, inspect) {
   host.addEventListener('click', (e) => { if (contact?.moved) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   host.addEventListener('pointercancel', () => { contact = null; });
   host.addEventListener('pointerup', () => { setTimeout(() => { contact = null; }, 0); });
+  let album;
   return {
+    get album() { return album; },
     turn: turnOrbit,
     show(room, i) {
       mode = room; host.dataset.scene = room;
@@ -110,6 +114,9 @@ function makeStillScene(host, inspect) {
       }
       if (room === 'overture' || room === 'finale') {
         label.textContent = 'REPLAY'; orbit.append(disc); host.append(orbit);
+      } else if (room === 'albums') {
+        album ||= createAlbumStill();
+        host.append(album.canvas);
       } else if (PREFIX[room]) {
         host.append(picture(OBJECT_BY_ID[PREFIX[room] + i], 'still-focus'));
       } else if (room === 'milestones') {
