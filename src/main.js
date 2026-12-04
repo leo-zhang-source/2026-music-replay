@@ -39,13 +39,17 @@ function useStillGallery() {
   gallery = null;
   body.classList.add('no-gl');
   still = createStillGallery($('#still-gallery'), openDetail);
-  cur.key = '';
+  if (detailPlate) showDetailImage(detailPlate);
+  queueFrame();
 }
 canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); useStillGallery(); });
 
 /* ---------- scroll geometry ---------- */
-let rooms = [], stageH = innerHeight;
+let rooms = [], stageH = innerHeight, layoutWidth = innerWidth, layoutHeight = innerHeight;
+let presentedY = 0;
 function measure() {
+  layoutWidth = innerWidth;
+  layoutHeight = innerHeight;
   stageH = $('.stage').offsetHeight || innerHeight;
   genreView?.measure(stageH);
   rooms = sections.map((el, i) => Object.assign(rooms[i] || { el, stage: $('.stage', el) }, { top: el.offsetTop, h: el.offsetHeight }));
@@ -317,7 +321,7 @@ function hear(dt) {
   body.style.setProperty('--lv', gallery.level.toFixed(3));
   if (!nowEl.hidden) nowBars.forEach((el, i) => el.style.setProperty('--b', spec[1 + i * 3].toFixed(2)));
 }
-let nowPlaying = null, guideOn = false, guideTimer = 0, clipDone = false, playAttempt = 0;
+let nowPlaying = null, guideOn = false, guideTimer = 0, clipDone = false, previewFailed = false, playAttempt = 0;
 const playButtons = new Set();
 const message = $('#audio-message');
 function bindPlay(btn, song) {
@@ -327,8 +331,8 @@ function bindPlay(btn, song) {
   syncAudio();
 }
 function syncAudio() {
-  const on = !audio.paused && !audio.ended && !clipDone;
-  const paused = !on && audio.currentTime > 0.1 && !clipDone && !audio.ended;
+  const on = !audio.paused && !audio.ended && !clipDone && !previewFailed && !audio.error;
+  const paused = nowPlaying && !on && !clipDone && !audio.ended && !previewFailed && !audio.error;
   if (gallery) gallery.isPlaying = on;
   nowEl.hidden = !nowPlaying || (!on && !paused);
   if (nowPlaying) {
@@ -350,13 +354,15 @@ function finishClip() {
 }
 async function play(song, toggle = true) {
   if (!song?.preview) return;
+  if (toggle) clearTimeout(guideTimer);
   const same = nowPlaying?.preview === song.preview;
   if (same && !audio.paused && !clipDone) { if (toggle) { playAttempt++; audio.pause(); } return; }
   const attempt = ++playAttempt;
   listen(); message.hidden = true;
   if (!same || audio.error) { audio.src = song.preview; nowPlaying = song; }
   else if (clipDone || audio.ended) audio.currentTime = 0;
-  clipDone = false;
+  if (!same || clipDone || audio.ended || previewFailed) nowTime.textContent = '0:00';
+  clipDone = false; previewFailed = false;
   if (gain) {
     gain.gain.cancelScheduledValues(actx.currentTime);
     gain.gain.setValueAtTime(0.01, actx.currentTime);
@@ -365,7 +371,7 @@ async function play(song, toggle = true) {
   try { await audio.play(); }
   catch (error) {
     if (attempt !== playAttempt || error.name === 'AbortError') return;
-    message.textContent = 'Preview unavailable. Try again or open the track in Apple Music.'; message.hidden = false;
+    previewError();
   }
   syncAudio();
 }
@@ -375,7 +381,13 @@ audio.addEventListener('timeupdate', () => {
   if (!audio.paused && audio.currentTime >= 30) finishClip();
 });
 audio.addEventListener('ended', finishClip);
-['play', 'pause', 'error'].forEach((event) => audio.addEventListener(event, syncAudio));
+function previewError() {
+  previewFailed = true;
+  message.textContent = 'Preview unavailable. Try again or open the track in Apple Music.'; message.hidden = false;
+  syncAudio();
+}
+audio.addEventListener('error', () => { if (audio.error && nowPlaying) previewError(); });
+['play', 'pause'].forEach((event) => audio.addEventListener(event, syncAudio));
 nowEl.addEventListener('click', () => play(nowPlaying));
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="preview"]'); if (b && b._song) play(b._song); });
 const guideBtn = $('#guide');
@@ -436,10 +448,16 @@ function describe(pl) {
   }
   return out;
 }
+function showDetailImage(pl) {
+  const preview = $('#detail-image');
+  preview.src = pl.url;
+  preview.alt = pl.title;
+  preview.hidden = false;
+}
 function openDetail(pl) {
   if (detailPlate === pl) return;
   detailPlate = pl; gallery?.select(pl); gallery?.setHover(null);
-  if (still) { const preview = $('#detail-image'); preview.src = pl.url; preview.hidden = false; }
+  if (still) showDetailImage(pl);
   const d = describe(pl);
   $('#detail-title').textContent = d.title; $('#detail-by').textContent = d.by;
   $('#detail-facts').replaceChildren(...d.facts); $('#detail-actions').replaceChildren(...d.actions);
@@ -474,9 +492,10 @@ let down = null, dragging = false, over = false, moved = false, movedAt = 0, px 
 const freeRoom = () => cur.k === 0 || cur.k === 8;
 canvas.addEventListener('pointerdown', (e) => {
   if (!gallery || e.button || detailPlate || !e.isPrimary) return;
-  down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, touch: e.pointerType === 'touch' }; dragging = false;
+  down = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, touch: e.pointerType === 'touch' }; dragging = false;
 });
 addEventListener('pointermove', (e) => {
+  if (!e.isPrimary || (down && e.pointerId !== down.id)) return;
   px = e.clientX; py = e.clientY; moved = true; movedAt = performance.now(); over = e.target === canvas;
   cursor.style.setProperty('--x', px + 'px'); cursor.style.setProperty('--y', py + 'px');
   gallery?.setPointer(px, py);
@@ -489,7 +508,7 @@ addEventListener('pointermove', (e) => {
   else if (COUNTS[ROOMS[cur.k]]) scrollBy(0, -dx * 1.8);
 });
 const release = (e) => {
-  if (!down) return;
+  if (!down || e.pointerId !== down.id) return;
   const wasDrag = dragging; down = null; dragging = false; body.classList.remove('is-grabbing');
   if (e.type === 'pointerup' && !wasDrag && e.target === canvas && !detailPlate) { const pl = gallery?.pick(e.clientX, e.clientY); if (pl) openDetail(pl); }
 };
@@ -557,6 +576,7 @@ function displayIndex(k, u) {
   return Math.round(u * (n - 1));
 }
 function sync(st, dt) {
+  presentedY = scrollY;
   const { k, u, b } = st;
   const blend = smooth(.04, .96, b);
   const shown = b > .5 ? Math.min(k + 1, rooms.length - 1) : k;
@@ -565,6 +585,11 @@ function sync(st, dt) {
   rooms.forEach((r, i) => {
     const here = i === k, next = i === k + 1;
     const weight = here ? 1 - blend : next ? blend : 0;
+    const pinned = here && b === 0 && presentedY <= r.top + r.h - stageH + .5;
+    if (pinned !== r._pinned) {
+      r._pinned = pinned;
+      r.el.toggleAttribute('data-pinned', pinned);
+    }
     // Counter the natural movement of the two sticky viewports. Both drawings
     // stay in the frame while scroll moves their labels a short distance apart.
     const offset = here ? b * (stageH - drift) : next ? -(1 - b) * (stageH - drift) : 0;
@@ -646,6 +671,7 @@ let last = performance.now(), frameId = 0, inFooter = false;
 function frame(now) {
   frameId = 0;
   if (document.hidden) return;
+  if (layoutWidth !== innerWidth || layoutHeight !== innerHeight) onResize();
   const dt = Math.min(0.06, (now - last) / 1000); last = now;
   const st = stateAt(scrollY);
   hear(dt);
@@ -670,10 +696,40 @@ motionPreference.addEventListener('change', (e) => { reduced = e.matches; if (ga
 
 // one switch for the stacked layout, shared by the 3D scene and the stylesheet
 const setCompact = () => document.documentElement.classList.toggle('is-compact', gallery ? gallery.tall : innerWidth / innerHeight < 1.15 || innerWidth < 860);
-function onResize() { gallery?.resize(); setCompact(); measure(); queueFrame(); }
+function onResize() {
+  if (!rooms.length) { measure(); return; }
+  // Browser scroll anchoring can move a whole room when its viewport-sized
+  // sections reflow. Start from the last position the visitor actually saw.
+  const { k, u, b } = stateAt(presentedY);
+  const oldRoom = rooms[k], oldTop = oldRoom.top, oldSize = oldRoom.h, oldHeight = stageH;
+  const oldPin = oldSize - oldHeight;
+  const tail = k === rooms.length - 1 ? Math.max(0, presentedY - oldTop - oldPin) : 0;
+  const isGenre = k === genreRoom;
+  const pinned = isGenre && oldRoom.el.classList.contains('is-pinned');
+  const genreIndex = isGenre ? displayIndex(k, u) : -1;
+  if (layoutWidth !== innerWidth || layoutHeight !== innerHeight) gallery?.resize();
+  setCompact();
+  measure();
+  const room = rooms[k], pin = room.h - stageH;
+  const changedGenreLayout = isGenre && pinned !== room.el.classList.contains('is-pinned');
+  if (oldHeight !== stageH || oldTop !== room.top || oldSize !== room.h || changedGenreLayout) {
+    let y = room.top + u * pin;
+    if (tail > 0) y += Math.min(tail / oldHeight, 1) * stageH + Math.max(0, tail - oldHeight);
+    else if (b > 0) y = room.top + pin + b * stageH;
+    else if (changedGenreLayout) y = itemY(k, genreIndex);
+    if (pendingStep || pendingRoom !== null) {
+      cancelJump();
+      y = pendingStep ? itemY(pendingStep.k, pendingStep.i) : rooms[pendingRoom].top;
+    }
+    scrollTo({ top: y, behavior: 'instant' });
+    presentedY = scrollY;
+    if (gallery) gallery.snap = true;
+  }
+  queueFrame();
+}
 setCompact();
 addEventListener('resize', onResize);
-new ResizeObserver(() => measure()).observe($('#main'));
+new ResizeObserver(onResize).observe($('#main'));
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 /* ---------- open the doors ---------- */
@@ -688,7 +744,7 @@ async function boot() {
   } catch {
     useStillGallery();
   }
-  setCompact(); measure();
+  onResize();
   loader.classList.add('is-done'); body.classList.add('is-ready');
   gallery?.start(); queueFrame();
   if (gallery) {

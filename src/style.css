@@ -132,6 +132,11 @@ main a, main button { pointer-events: auto; }
 }
 .stage--floor::before { background: linear-gradient(to top, rgb(11 10 9 / 0.5), rgb(11 10 9 / 0) 30%); }
 .stage[data-off] { visibility: hidden; }
+/* Focusing a visible control must not scroll its sticky track to another exhibit. */
+.room[data-pinned] > .stage, .room--genres.is-pinned[data-pinned] > .genre-reel {
+  position: fixed;
+  inset: 0 0 auto;
+}
 
 h2, .statement { font-weight: 600; font-stretch: 112%; letter-spacing: -0.035em; text-wrap: balance; }
 h2 em, .statement em, .colophon__big em { font: italic 500 1.06em/1 var(--serif); letter-spacing: -0.02em; }
@@ -632,8 +637,17 @@ html:not(.is-compact) #plaque-albums { bottom: calc(var(--pad) + 36px); }
 
 
 .listener-credit{display:flex;align-items:center;gap:.55rem;margin:0 0 .52rem;font:500 clamp(.75rem,.93vw,.94rem)/1.28 var(--mono);color:var(--ink-2);width:fit-content}
-#room-milestones .wall{isolation:isolate;text-shadow:0 2px 22px #08080d}
-#room-milestones .wall:before{content:"";position:absolute;inset:-14% -8%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 36% 46%,#101015b0,transparent 73%)}
+#room-milestones .wall, #plaque-milestones { isolation: isolate; text-shadow: 0 2px 16px #08080d; }
+#room-milestones .wall::before, #plaque-milestones::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: -28% -18% -40% -22%;
+  background: radial-gradient(ellipse at 43% 48%, rgb(13 13 19 / .86) 18%, rgb(13 13 19 / .58) 45%, transparent 74%);
+}
+#room-milestones .wall p { color: #d9d6d4; }
+#plaque-milestones::before {
+  inset: -40% -25%;
+  background: radial-gradient(ellipse, rgb(12 12 18 / .78) 16%, transparent 72%);
+}
 .ground::after{content:"";position:absolute;inset:0;opacity:var(--archive-light,0);background:radial-gradient(ellipse 78% 66% at 68% 38%,#36313d,#25212b 52%,#0e0e15 100%)}
 .still-archive{position:absolute;inset:8% -4% 10%;z-index:-1;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;justify-items:center;gap:1.2rem;overflow:hidden;opacity:.37;background:radial-gradient(ellipse at 68% 35%,#403846,transparent 77%);transform:perspective(1100px) rotateY(-9deg)}
 .still-archive img{width:min(15vw,135px);aspect-ratio:1;object-fit:cover;filter:saturate(.74) brightness(.82);border:1px solid #ffffff50}

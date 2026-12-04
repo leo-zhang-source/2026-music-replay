@@ -163,10 +163,12 @@ float lampOn(int i) {
 `;
 
 export const WALL_FRAG = WALL_COMMON + /* glsl */ `
+uniform sampler2D uWallLabels;
 void main() {
   float phi = atan(vW.x - uCenter.x, -(vW.z - uCenter.y));
   float y = vW.y;
-  float light = 0.0, shadow = 0.0, card = 0.0, ink = 0.0;
+  float light = 0.0, shadow = 0.0, card = 0.0;
+  vec2 labelUv = vec2(0.0);
   for (int i = 0; i < COUNT; i++) {
     float dx = (phi - (uShift - float(i) * uStep)) * uRw;
     // A narrow warm key and its softer bounce leave a visible trough between frames.
@@ -176,19 +178,22 @@ void main() {
     light += (1.10 * beam + 0.36 * crown) * lampOn(i);
     vec2 sp = vec2(dx - 0.048, y - uPlateY + 0.12);
     shadow += (1.0 - smoothstep(-0.01, 0.23, sdBox(sp, vec2(uPlate * 0.5), 0.0))) * 0.60;
-    // the object label beside each frame
-    vec2 cp = vec2(dx - uPlate * 0.5 - 0.42, y - uPlateY + uPlate * 0.5 - 0.17);
-    float c = 1.0 - smoothstep(0.0, 0.012, sdBox(cp, vec2(0.25, 0.17), 0.0));
-    card += c;
-    float rows = step(0.5, fract((cp.y + 0.17) * 11.0)) * step(abs(cp.x + 0.03), 0.17) * step(abs(cp.y), 0.11);
-    ink += c * rows * step(cp.x, 0.1 - 0.12 * step(cp.y, 0.0));
+    vec2 halfLabel = vec2(0.34, 0.17);
+    vec2 cp = vec2(dx - uPlate * 0.5 - 0.48, y - uPlateY + uPlate * 0.5 - halfLabel.y);
+    float c = 1.0 - smoothstep(0.0, 0.012, sdBox(cp, halfLabel, 0.006));
+    if (c > 0.0) {
+      vec2 uv = clamp(cp / (2.0 * halfLabel) + 0.5, 0.0, 1.0);
+      labelUv = vec2(uv.x, (float(COUNT - 1 - i) + uv.y) / float(COUNT));
+      card = c;
+    }
   }
   light = clamp(light, 0.0, 1.26);
   vec3 col = vec3(0.018, 0.022, 0.032) + light * vec3(0.72, 0.59, 0.45);
   float plaster = fract(sin(dot(floor(vW.xy * 145.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   col *= 1.0 + plaster * 0.017 - min(0.67, shadow) * min(light, 1.0);
-  col = mix(col, vec3(0.88, 0.83, 0.74) * (0.24 + 0.66 * min(light, 1.0)), clamp(card, 0.0, 1.0));
-  col = mix(col, vec3(0.2), clamp(ink, 0.0, 1.0) * 0.75);
+  float ink = texture2D(uWallLabels, labelUv).a;
+  vec3 paper = vec3(0.85, 0.80, 0.71) * (0.46 + 0.49 * min(light, 1.0));
+  col = mix(col, mix(paper, vec3(0.017, 0.016, 0.015), ink), card);
   // the wall meets floor and ceiling in a soft dark line
   col *= smoothstep(-2.4, -2.05, y) * (1.0 - smoothstep(3.0, 3.4, y) * 0.75);
   gl_FragColor = vec4(col, smoothstep(0.0, 0.5, uOn));

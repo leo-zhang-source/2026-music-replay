@@ -241,6 +241,23 @@ export class Gallery {
       x.fontStretch = 'normal'; x.font = '500 54px "Songti SC", "Noto Serif SC", serif'; x.fillText(t.m.zh, 22, 430);
       const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8; t.mesh.material.map = tex; t.mesh.material.needsUpdate = true;
     });
+    // All eight wall labels share one strip of ink on the existing wall.
+    const sheet = document.createElement('canvas'), rowHeight = 128;
+    sheet.width = 256; sheet.height = ALBUMS.length * rowHeight;
+    const ink = sheet.getContext('2d');
+    ink.fillStyle = '#fff';
+    ALBUMS.forEach(({ rank, minutes }, i) => {
+      const top = i * rowHeight;
+      ink.font = '650 79px "Mona Sans", sans-serif';
+      ink.fillText(String(rank).padStart(2, '0'), 12, top + 90);
+      ink.font = '550 49px "Geist Mono", monospace';
+      ink.fillText(String(minutes), 156, top + 68);
+      ink.font = '500 24px "Geist Mono", monospace';
+      ink.fillText('MIN', 158, top + 102);
+    });
+    const print = new THREE.CanvasTexture(sheet);
+    print.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    this.roomU.uWallLabels.value = print;
   }
 
   buildDiscs() {
@@ -270,6 +287,7 @@ export class Gallery {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
     this.roomU = { uOn: { value: 0 }, uShift: { value: W.phi0 }, uStep: { value: W.step }, uRw: { value: W.R }, uPlate: { value: W.plate }, uPlateY: { value: W.y }, uCenter: { value: new THREE.Vector2(W.cx, W.cz) }, uFocus: { value: 0 }, uTones: { value: ALBUMS.map(() => new THREE.Color(0.5, 0.5, 0.5)) } };
+    this.roomU.uWallLabels = { value: this.clear };
     const mk = (frag) => new THREE.ShaderMaterial({ uniforms: this.roomU, vertexShader: WALL_VERT, fragmentShader: frag, transparent: true, side: THREE.DoubleSide });
     this.wallMesh = new THREE.Mesh(g, mk(WALL_FRAG)); this.wallMesh.renderOrder = -2; this.wallMesh.frustumCulled = false;
     const fg = new THREE.PlaneGeometry(W.R * 2.2, W.R * 2.2); fg.rotateX(-Math.PI / 2); fg.translate(W.cx, y0, W.cz);
@@ -566,9 +584,25 @@ export class Gallery {
   pick(x, y) {
     this.ndc.set((x / this.w) * 2 - 1, -(y / this.h) * 2 + 1);
     this.ray.setFromCamera(this.ndc, this.camera);
-    const hits = this.ray.intersectObjects(this.meshes.filter((m) => m.visible), false);
+    const targets = this.meshes.filter((mesh) => mesh.visible);
+    for (const disc of [this.rec, ...this.discs]) {
+      if (disc.mesh.visible && disc.u.uOpacity.value >= 0.45) targets.push(disc.mesh);
+    }
+    if (this.arm.visible && this.armMats[0].uniforms.uOpacity.value >= 0.45) {
+      this.arm.traverseVisible((object) => { if (object.isMesh) targets.push(object); });
+    }
+    const hits = this.ray.intersectObjects(targets, false);
     for (const h of hits) {
       const pl = h.object.userData.plate;
+      if (!pl) {
+        // The spindle hole and the corners of a disc's drawing plane are see-through.
+        const hole = h.object.material.uniforms.uHole;
+        if (hole) {
+          const radius = 2 * Math.hypot(h.uv.x - 0.5, h.uv.y - 0.5);
+          if (radius < hole.value || radius >= 1) continue;
+        }
+        return null;
+      }
       if (pl.cur.a < 0.45 || pl.cur.dis > 0.4) continue;
       // rounded corners and circles are not part of the target
       const px = (h.uv.x - 0.5) * pl.aspect, py = h.uv.y - 0.5, r = pl.cur.round * Math.min(pl.aspect, 1);

@@ -8,7 +8,7 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 
 ![Replay 2026 exhibition entrance](docs/gallery.jpg)
 
-[艺人厅实景 · Nujabes](docs/residents.jpg)
+[艺人厅实景 · Nujabes](docs/residents.jpg) · [专辑墙实景 · LeaF](docs/album-wall.jpg) · [里程碑实景 · 10,000 分钟](docs/certified.jpg)
 
 ## Rooms
 
@@ -17,7 +17,7 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 | Entrance | Every cover orbiting a record; drag to turn |
 | The Residents | Top artists on a turning ring, with a level meter sized by minutes |
 | Heavy Rotation | Top songs as a crate of sleeves, with 30-second previews |
-| The Long Players | Top albums on a lit, curved gallery wall |
+| The Long Players | Eight albums under spotlights, each with its rank and listening minutes printed beside the cover |
 | Month by Month | A corridor of months lined with staves |
 | Certified | Ten milestones as ten different pressings |
 | Where the Minutes Went | Listening time by playlist and station |
