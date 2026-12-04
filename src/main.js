@@ -623,7 +623,7 @@ function paintTone(dt) {
 const cur = { k: 0, idx: -1, key: '' };
 const marquee = $('.marquee'), ruler = $('#ruler'), roomNo = $('#room-no');
 const ground = $('.ground');
-let lastRoom = -1, lastLight = -1;
+let lastRoom = -1, lastLight = -1, lastOpeningUI = 1;
 function displayIndex(k, u) {
   const n = COUNTS[ROOMS[k]];
   if (!n) return -1;
@@ -638,9 +638,19 @@ function sync(st, dt) {
   const shown = b > .5 ? Math.min(k + 1, rooms.length - 1) : k;
   const drift = reduced ? 0 : clamp(stageH * .06, 20, 54);
   const idxHere = displayIndex(k, u);
+  const opening = k === 0 && b > 0;
+  // Let the covers and shrinking wordmark occupy the middle of the handoff on their own.
+  const entranceInk = 1 - smooth(.02, .43, b);
+  const albumInk = smooth(.58, .96, b);
+  const openingUI = opening ? Math.max(entranceInk, albumInk) : 1;
+  if (openingUI !== lastOpeningUI) {
+    body.style.setProperty('--opening-ui', openingUI.toFixed(4));
+    lastOpeningUI = openingUI;
+  }
   rooms.forEach((r, i) => {
     const here = i === k, next = i === k + 1;
     const weight = here ? 1 - blend : next ? blend : 0;
+    const ink = opening && (here || next) ? (here ? entranceInk : albumInk) : weight;
     const pinned = here && b === 0 && presentedY <= r.top + r.h - stageH + .5;
     if (pinned !== r._pinned) {
       r._pinned = pinned;
@@ -649,12 +659,12 @@ function sync(st, dt) {
     // Counter the natural movement of the two sticky viewports. Both drawings
     // stay in the frame while scroll moves their labels a short distance apart.
     const offset = here ? b * (stageH - drift) : next ? -(1 - b) * (stageH - drift) : 0;
-    if (r._o !== weight || r._y !== offset) {
-      r._o = weight; r._y = offset;
+    if (r._o !== ink || r._y !== offset) {
+      r._o = ink; r._y = offset;
       const layer = r.stage || r.el;
-      layer.style.setProperty('--o', weight.toFixed(4));
+      layer.style.setProperty('--o', ink.toFixed(4));
       if (r.stage || i === genreRoom) layer.style.setProperty('--y', offset.toFixed(2) + 'px');
-      if (r.stage) r.stage.toggleAttribute('data-off', weight === 0);
+      if (r.stage) r.stage.toggleAttribute('data-off', ink === 0);
     }
     if (r.el.inert !== (i !== shown)) r.el.inert = i !== shown;
     if (weight > 0 && COUNTS[ROOMS[i]]) {

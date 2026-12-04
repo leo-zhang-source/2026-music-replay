@@ -645,6 +645,7 @@ html:not(.is-compact) #plaque-artists { bottom: calc(var(--pad) + 26px); }
 }
 
 /* The opening wordmark travels with the original record into the album room. */
+.location, .steps, .cursor { opacity: var(--opening-ui, 1); }
 .marquee { --fold: 0; --wordmark-top: clamp(72px, 10svh, 126px); }
 .is-compact .marquee { --wordmark-top: clamp(84px, 15.7svh, 190px); }
 .marquee__set, .is-compact .marquee__set {
