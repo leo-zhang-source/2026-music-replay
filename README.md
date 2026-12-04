@@ -8,6 +8,8 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 
 ![Replay 2026 exhibition entrance](docs/gallery.jpg)
 
+[艺人厅实景 · Nujabes](docs/residents.jpg)
+
 ## Rooms
 
 | Room | What it shows |

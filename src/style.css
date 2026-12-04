@@ -243,7 +243,7 @@ h2 em, .statement em, .colophon__big em { font: italic 500 1.06em/1 var(--serif)
 }
 .dial img { width: clamp(18px, 1.45vw, 29px); aspect-ratio: 1; height: auto; object-fit: cover; border: 1px solid #eee5d35c; }
 .dial .is-on button { color: var(--ink); font-size: clamp(1.12rem, 1.6vw, 2.05rem); font-weight: 620; letter-spacing: -.04em; }
-.dial .artist-time { position: absolute; left: calc(4px + clamp(18px, 1.45vw, 29px) + clamp(7px, .65vw, 14px)); top: calc(50% + .92em); font: 430 clamp(.66rem, .77vw, .87rem)/1.2 var(--mono); letter-spacing: -.025em; color: var(--ink-2); opacity: 0; }
+.dial .artist-time { position: absolute; left: calc(4px + clamp(18px, 1.45vw, 29px) + clamp(7px, .65vw, 14px)); top: calc(50% + clamp(.71rem, 1vw, 1.2rem)); font: 430 clamp(.66rem, .77vw, .87rem)/1.2 var(--mono); letter-spacing: -.025em; color: var(--ink-2); opacity: 0; }
 .dial .is-on .artist-time { opacity: 1; }
 .dial button:hover { color: var(--ink); }
 #ticks-artists { display: none; }
@@ -671,6 +671,7 @@ html:not(.is-compact) #plaque-albums { bottom: calc(var(--pad) + 36px); }
 .room-curtain { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: #141319; opacity: 0; }
 @keyframes room-recede { to { opacity: 0; } }
 @keyframes room-arrive { from { opacity: 0; } }
+::view-transition { pointer-events: none; }
 ::view-transition-old(root) { animation: 380ms ease-in-out both room-recede; }
 ::view-transition-new(root) { animation: 380ms ease-in-out both room-arrive; }
 @media (prefers-reduced-motion: reduce) {
