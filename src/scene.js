@@ -150,18 +150,10 @@ export class Gallery {
 
   orbitBasis(lane) {
     const halfWidth = 11 * Math.tan(35 * Math.PI / 360) * this.aspect * this.fit;
-    if (this.w > this.h) {
-      const radius = Math.min(3.85, halfWidth * 0.51);
-      return {
-        x: radius * (lane ? 0.77 : 1), tilt: lane ? -0.10 : 0.23,
-        drop: lane ? 0.40 : 0.74, z: lane ? 0.84 : 1.38,
-        y: lane ? 0.31 : -0.06, depth: lane ? -0.92 : 0
-      };
-    }
-    const radius = Math.min(6.05, halfWidth * 0.79);
+    const wide = Math.min(6.05, halfWidth * (this.tall ? 0.79 : 0.82));
     return {
-      x: radius * (lane ? 0.84 : 1), tilt: 0.28,
-      drop: 0.87 * (lane ? 0.68 : 1),
+      x: wide * (lane ? 0.84 : 1), tilt: this.tall ? 0.28 : 0.33,
+      drop: (this.tall ? 0.87 : 0.72) * (lane ? 0.68 : 1),
       z: lane ? 1.35 : 2.03, y: lane ? 0.20 : -0.08, depth: lane ? -0.82 : 0
     };
   }
@@ -440,7 +432,7 @@ export class Gallery {
         const lane = pl.ci % 2, place = Math.floor(pl.ci / 2);
         const count = Math.ceil((this.cloudN - lane) / 2), rail = this.orbitLanes[lane];
         const angle = place * TAU / count + lane * 0.16 + this.yaw + this.time * 0.048 + u * 0.72;
-        const cs = Math.cos(angle), sn = Math.sin(angle), grow = 1 + u * (this.aspect > 1 ? 0.045 : 0.14);
+        const cs = Math.cos(angle), sn = Math.sin(angle), grow = 1 + u * 0.14;
         const intro = easeOut(clamp(this.intro * 1.5 - pl.r2 * 0.36)), zoom = (0.82 + intro * 0.18) * grow;
         const skew = this.pitch * 0.66;
         o.p.set(cs * rail.x * zoom + this.cloudX(), (cs * rail.tilt - sn * (rail.drop + skew) + rail.y) * zoom + this.cloudY(), (sn * rail.z + rail.depth) * zoom);

@@ -209,30 +209,28 @@ const ticks = {
   milestones: buildTicks('#ticks-milestones', 5, MILESTONES, (m) => `${fmt(m.n)} ${KIND[m.kind].en}, ${m.date}`, (m, i) => `--at:${(m.day / 365 + (i % 2 ? 0.006 : -0.006) * (m.day < 30 ? 1 : 0)).toFixed(4)}`),
 };
 
-const artistHub = $('.resident-hub'), artistLabel = $('.resident-label');
+const dial = $('#dial');
 const dialItems = ARTISTS.map((artist, i) => {
-  const image = h('img', { src: square(artist.img), alt: '', width: 28, height: 28, decoding: 'async' });
-  const minutes = h('small', { class: 'artist-time', 'aria-hidden': 'true' }, fmt(artist.minutes) + ' minutes');
   const button = h('button', { type: 'button', onclick: () => {
     if (cur.k === 1 && cur.idx === i) openDetail(gallery?.byId['a' + i] || OBJECT_BY_ID['a' + i]);
     else toItem(1, i);
-  } }, image, h('span', {}, artist.name), minutes);
+  } }, artist.name);
   const item = h('li', {}, button);
-  $('#dial').append(item);
+  dial.append(item);
   return { item, button };
 });
 let lastDialFocus = -1;
 function turnArtistDial(focus) {
   if (focus === lastDialFocus) return;
   lastDialFocus = focus;
-  const total = ARTISTS.length;
+  dial.style.setProperty('--turn', (-focus * 13).toFixed(2) + 'deg');
   dialItems.forEach(({ item, button }, i) => {
-    const d = ((i - focus + total * 1.5) % total) - total / 2;
+    const d = i - focus;
     const distance = Math.abs(d);
     item.style.setProperty('--d', d.toFixed(3));
-    item.style.opacity = ((1 - smooth(2.5, 4.15, distance)) * (1 - .32 * smooth(0, 2.3, distance))).toFixed(3);
-    item.style.visibility = distance < 4.15 ? '' : 'hidden';
-    button.tabIndex = distance < 2.6 ? 0 : -1;
+    item.style.opacity = (1 - smooth(1.5, 4.3, distance)).toFixed(3);
+    item.style.visibility = distance < 4.3 ? '' : 'hidden';
+    button.tabIndex = distance <= 4 ? 0 : -1;
   });
 }
 
@@ -264,9 +262,7 @@ function showFocus(room, i) {
   if (!reduced && room !== 'artists') P.animate([{ opacity: 0.58 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
   if (room === 'artists') {
     const a = ARTISTS[i];
-    artistLabel.src = square(a.img);
-    artistHub.setAttribute('aria-label', 'View details for ' + a.name);
-    setFields(P, { rank: pad(a.rank), announcement: a.name + ', rank ' + a.rank + ', ' + fmt(a.minutes) + ' minutes' });
+    setFields(P, { rank: pad(a.rank), title: a.name, stat: fmt(a.minutes) + ' minutes' });
     dialItems.forEach(({ item, button }, j) => {
       item.classList.toggle('is-on', i === j);
       if (i === j) button.setAttribute('aria-current', 'true');

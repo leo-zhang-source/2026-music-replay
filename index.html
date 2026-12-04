@@ -77,19 +77,19 @@
     <!-- 01 Artists -->
     <section class="room" id="room-artists" data-room="artists" style="--len:5.2">
       <div class="stage">
-        <header class="resident-intro">
-          <h2>The <em>Residents</em></h2>
+        <header class="wall wall--tl">
+          <h2>The Residents</h2>
           <p>Radiohead held the room for 3,725 minutes, more than twice as long as anyone else.</p>
         </header>
-        <div class="resident-selector" id="plaque-artists">
-          <button class="resident-hub" type="button" data-act="detail" aria-label="View artist details">
-            <img class="resident-label" alt="" width="48" height="48">
-          </button>
-          <p class="resident-count" aria-hidden="true"><span data-f="rank">01</span> / 10</p>
-          <ol class="dial" id="dial" aria-label="Artists ranked by listening time"></ol>
-          <p class="sr" role="status" data-f="announcement"></p>
+        <ol class="dial" id="dial" aria-label="Top artists"></ol>
+        <div class="plaque plaque--bl" id="plaque-artists" aria-live="polite">
+          <p class="plaque__rank" data-f="rank"></p>
+          <div class="plaque__body">
+            <h3><button class="object-link" data-act="detail" type="button"><span data-f="title"></span><i aria-hidden="true">+</i></button></h3>
+            <p class="plaque__stat"><span data-f="stat"></span><span class="plaque__note" data-f="note"></span></p>
+          </div>
         </div>
-        <ol class="ticks ticks--plain" id="ticks-artists" aria-label="Select a ranked artist"></ol>
+        <ol class="ticks ticks--plain" id="ticks-artists" aria-label="Top artists"></ol>
       </div>
     </section>
 

@@ -209,49 +209,21 @@ h2 em, .statement em, .colophon__big em { font: italic 500 1.06em/1 var(--serif)
 .ticks--months [aria-current="true"] { color: var(--ink); }
 .ticks--months [aria-current="true"]::before { transform: none; }
 
-/* The Residents: the sleeve carousel is the exhibit, the dial is its label. */
-.resident-intro {
-  position: absolute; left: calc(var(--obi) + var(--pad)); bottom: max(7svh, var(--pad));
-  max-width: min(31ch, 27vw); color: var(--ink);
-}
-.resident-intro h2 { font-size: clamp(1.5rem, 2.1vw, 2.6rem); line-height: 1; letter-spacing: -.045em; }
-.resident-intro p { margin-top: .75em; color: var(--ink-2); font-size: clamp(.8rem, .94vw, 1rem); line-height: 1.48; text-wrap: pretty; }
-.resident-selector {
-  --arm: clamp(84px, 9.8vw, 194px); --hub: clamp(52px, 5.6vw, 100px);
-  position: absolute; top: 50%; right: clamp(245px, 25.5vw, 550px); width: 0; height: 0;
-}
-.resident-hub {
-  position: absolute; z-index: 1; left: 0; top: 0; transform: translate(-50%, -50%);
-  display: grid; place-items: center; width: var(--hub); height: var(--hub); border-radius: 50%;
-  border: 1px solid #b9b3ab72; box-shadow: 0 0 0 4px #111116, 0 0 0 5px rgb(var(--tone) / .42), 0 4px 20px #08070b60;
-  background: repeating-radial-gradient(circle, transparent 0 2px, #ddd4ee21 2.3px 2.8px), conic-gradient(from 32deg, #15151c, #64626c 14%, #25242d 31%, #100f16 52%, #6d6873 67%, #24232b 84%, #15151c);
-}
-.resident-hub::after { content: ""; grid-area: 1/1; z-index: 1; width: 5%; aspect-ratio: 1; border-radius: 50%; background: #191820; }
-.resident-hub:hover, .resident-hub:focus-visible { outline: 2px solid rgb(var(--tone)); outline-offset: 4px; }
-.resident-label { grid-area: 1/1; width: 56%; height: 56%; border-radius: 50%; object-fit: cover; }
-.resident-count { position: absolute; top: calc(var(--hub) / 2 + 14px); transform: translateX(-50%); white-space: nowrap; font: 450 .68rem/1.2 var(--mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.resident-count span { color: var(--ink); }
-.dial { position: absolute; inset: 0; }
+/* the dial of residents */
+.dial { position: absolute; right: clamp(270px, 23.5vw, 350px); top: 50%; width: 0; height: 0; }
 .dial::before {
-  --rim: calc(var(--arm) - 15px);
-  content: ""; position: absolute; top: calc(-1 * var(--rim)); left: calc(-1 * var(--rim)); width: calc(2 * var(--rim)); height: calc(2 * var(--rim)); border-radius: 50%;
-  background: repeating-conic-gradient(from -.4deg, #dcd8d1a8 0 .55deg, transparent .7deg 4deg);
-  mask-image: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
-  clip-path: polygon(50% 50%, 70% 0, 100% 0, 100% 100%, 70% 100%);
+  content: ""; position: absolute; width: 96px; height: 96px; left: -48px; top: -48px; border-radius: 50%;
+  background: radial-gradient(circle, rgb(var(--tone)) 0 7px, transparent 7.5px);
 }
-.dial::after { content: ""; position: absolute; left: calc(var(--arm) - 24px); top: -1px; width: 15px; height: 2px; background: rgb(var(--tone)); }
-.dial li { position: absolute; top: 0; left: 0; transform-origin: 0 0; transform: rotate(calc(var(--d, 0) * 19deg)) translateX(var(--arm)); }
-.dial button {
-  display: flex; position: relative; align-items: center; gap: clamp(7px, .65vw, 14px); transform: translateY(-50%);
-  min-height: 38px; padding: 4px; text-align: left; white-space: nowrap; color: var(--ink-2);
-  font: 480 clamp(.86rem, 1.13vw, 1.35rem)/1.12 var(--sans); letter-spacing: -.022em;
+.dial::after {
+  content: ""; position: absolute; width: 142px; height: 142px; left: -71px; top: -71px; border-radius: 50%;
+  background: repeating-conic-gradient(from -0.5deg, var(--line-2) 0 1deg, transparent 1deg 7.2deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 62px, #000 62.5px 70px, transparent 70.5px); mask: radial-gradient(circle, transparent 0 62px, #000 62.5px 70px, transparent 70.5px);
+  transform: rotate(var(--turn, 0deg));
 }
-.dial img { width: clamp(18px, 1.45vw, 29px); aspect-ratio: 1; height: auto; object-fit: cover; border: 1px solid #eee5d35c; }
-.dial .is-on button { color: var(--ink); font-size: clamp(1.12rem, 1.6vw, 2.05rem); font-weight: 620; letter-spacing: -.04em; }
-.dial .artist-time { position: absolute; left: calc(4px + clamp(18px, 1.45vw, 29px) + clamp(7px, .65vw, 14px)); top: calc(50% + clamp(.71rem, 1vw, 1.2rem)); font: 430 clamp(.66rem, .77vw, .87rem)/1.2 var(--mono); letter-spacing: -.025em; color: var(--ink-2); opacity: 0; }
-.dial .is-on .artist-time { opacity: 1; }
-.dial button:hover { color: var(--ink); }
-#ticks-artists { display: none; }
+.dial li { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: rotate(calc(var(--d, 0) * 13deg)) translateX(86px); }
+.dial button { display: block; transform: translateY(-50%); padding: 7px 8px; white-space: nowrap; font: 500 1.04rem/1 var(--sans); letter-spacing: -0.01em; color: var(--ink); transition: font-size 0.5s var(--ease), font-weight 0.3s; }
+.dial .is-on button { font-size: 1.5rem; font-weight: 620; font-stretch: 106%; letter-spacing: -0.025em; }
 
 /* months */
 .almanac { position: absolute; left: calc(var(--obi) + var(--pad)); right: var(--pad); bottom: calc(var(--pad) + 56px); display: flex; align-items: flex-end; justify-content: space-between; gap: clamp(20px, 4vw, 64px); }
@@ -409,6 +381,7 @@ html.is-compact { --obi: 44px; --pad: clamp(16px, 2.6vw, 26px); }
 .is-compact .ticks--months { left: calc(var(--obi) + var(--pad)); right: var(--pad); }
 .is-compact .ruler .ticks { left: 0; right: 0; }
 /* the turning list of residents sits low, under the ring of portraits */
+.is-compact .dial { right: auto; left: 66%; top: auto; bottom: clamp(150px, 19vh, 215px); }
 .is-compact .almanac { flex-direction: column; align-items: flex-start; gap: 18px; }
 .is-compact .cert { bottom: calc(var(--pad) + 84px); }
 .is-compact .room--flow { padding-top: 16vh; padding-bottom: 20vh; }
@@ -427,7 +400,7 @@ html.is-compact { --obi: 44px; --pad: clamp(16px, 2.6vw, 26px); }
 
 @media (max-width: 600px) {
   html.is-compact { --obi: 40px; --pad: 16px; }
-  .obi__tip { display: none; }
+  .obi__tip, .dial { display: none; }
   .pill { padding: 0.62em 0.85em; font-size: 0.64rem; }
   .wall p { font-size: 0.94rem; }
   #room-months .wall p { display: none; }
@@ -626,6 +599,7 @@ body:has(.index-sheet[open]) { overflow: hidden; }
 .almanac__also:not(:has(li:not([hidden]))) { display:none; }
 #room-albums .stage--floor::before { background: linear-gradient(to top, rgb(9 9 14 / .86), rgb(9 9 14 / .50) 17%, transparent 38%), linear-gradient(to bottom, rgb(9 9 14 / .40), transparent 18%); }
 html:not(.is-compact) #plaque-albums { bottom: calc(var(--pad) + 36px); }
+html:not(.is-compact) #plaque-artists { bottom: calc(var(--pad) + 26px); }
 @media (max-width: 620px) {
   .ruler { bottom: calc(var(--pad) + 24px); }
   .ruler .ticks { display: flex; align-items:center; justify-content:space-between; top: 6px; bottom: auto; height: 28px; }
@@ -660,28 +634,6 @@ html:not(.is-compact) #plaque-albums { bottom: calc(var(--pad) + 36px); }
 @media(max-width:700px){.still-meter{left:50%;top:24%}}
 @media(max-width:700px){.listener-credit{margin-bottom:.38rem;font-size:.75rem}}
 
-@media (orientation: landscape) {
-  .still-gallery[data-scene="overture"] .still-orbit { width: min(58vw, 113svh); height: 32%; }
-  .still-gallery[data-scene="overture"] .still-sleeve { width: clamp(32px, min(6.2vw, 11svh), 96px); }
-}
-
-.is-compact .resident-intro { top: max(96px, 11svh); bottom: auto; max-width: min(70vw, 35ch); }
-.is-compact .resident-intro h2 { font-size: clamp(1.6rem, 5.7vw, 2.6rem); }
-.is-compact .resident-intro p { margin-top: .45em; font-size: .86rem; }
-.is-compact .resident-selector { --hub: clamp(42px, 8vw, 65px); --arm: calc(var(--hub) / 2 + 18px); top: auto; bottom: clamp(100px, 15svh, 165px); left: calc(var(--obi) + var(--pad) + var(--hub) / 2); right: auto; }
-.is-compact .dial li { transform: translateX(var(--arm)); }
-.is-compact .dial li:not(.is-on), .is-compact .dial img, .is-compact .dial::before, .is-compact .dial::after { display: none; }
-.is-compact .dial .is-on button { font-size: clamp(1.6rem, 5.8vw, 2.65rem); }
-.is-compact .dial .artist-time { left: 4px; top: calc(50% + 1.45em); font-size: .72rem; }
-.is-compact .resident-count { top: calc(var(--hub) / 2 + 9px); font-size: .61rem; }
-.is-compact #ticks-artists { display: flex; bottom: max(16px, env(safe-area-inset-bottom)); }
-@media (max-height: 530px) and (orientation: landscape) {
-  .resident-intro { bottom: 20px; }
-  .resident-intro p { display: none; }
-  .is-compact .resident-intro { top: 55px; }
-  .is-compact .resident-selector { --hub: 36px; bottom: 63px; }
-  .is-compact #ticks-artists { bottom: 0; }
-}
 .room-curtain { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: #141319; opacity: 0; }
 @keyframes room-recede { to { opacity: 0; } }
 @keyframes room-arrive { from { opacity: 0; } }
