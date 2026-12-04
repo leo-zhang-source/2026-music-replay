@@ -4,6 +4,8 @@
 
 [01 艺人厅 · The Residents](https://leo-zhang-source.github.io/replay-2026-gallery/#room-artists) · [07 曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/#room-genres) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
 
+这个仓库同时维护主展览和黑胶版。主展览的源码在 `src/`，黑胶版在 `vinyl/`。推送到 `main` 后，GitHub 会自动构建并发布两个版本。
+
 A year of listening, hung as an exhibition. An interactive 3D site built from one Apple Music Replay: ten artists, sixteen songs, eight albums, eleven months and ten milestones.
 
 ![Replay 2026 exhibition entrance](docs/gallery.jpg)
@@ -35,7 +37,7 @@ npm install
 npm run dev
 ```
 
-Build a static copy into `dist/`:
+Use `npm run dev:vinyl` to open the vinyl edition locally. Build both editions into `dist/` with one command.
 
 ```bash
 npm run build

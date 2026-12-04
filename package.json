@@ -4,7 +4,8 @@
   "description": "Replay 2026: a year in sound, hung as an exhibition.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "dev:vinyl": "vite vinyl",
+    "build": "vite build && vite build vinyl --outDir ../dist/vinyl --emptyOutDir",
     "preview": "vite preview"
   },
   "type": "module",
