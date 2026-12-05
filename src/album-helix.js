@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ALBUMS } from './data.js';
-import { ALBUM_ROOM, OPENING_ALBUM } from './collection.js';
+import { HELIX_ROOM, OPENING_ALBUM } from './collection.js';
 import {
   COVER_ARC,
   tail,
@@ -102,7 +102,7 @@ export class AlbumHelix {
 
   render({ k, b, u }, dt) {
     const entrance = k === 0 && b > 0;
-    const visible = !this.gallery.selected && (entrance || (k === ALBUM_ROOM && b < 0.995));
+    const visible = !this.gallery.selected && (entrance || (k === HELIX_ROOM && b < 0.995));
     this.group.visible = visible;
     if (!visible) {
       this.heldFocus = null;
@@ -110,7 +110,7 @@ export class AlbumHelix {
     }
     const phase = entrance ? b : 1;
     const fade = entrance ? 1 : 1 - smooth(0, 0.87, b);
-    const slot = OPENING_ALBUM + (entrance ? 0 : this.gallery.F(ALBUM_ROOM, u));
+    const slot = OPENING_ALBUM + (entrance ? 0 : this.gallery.F(HELIX_ROOM, u));
     // The last and first scroll stops are neighbours on the same ribbon.
     const target = slot + ALBUMS.length * Math.round((this.focus - slot) / ALBUMS.length);
     const jump = this.gallery.snap || this.gallery.reduced;

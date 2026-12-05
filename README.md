@@ -2,7 +2,7 @@
 
 **[进入在线展览 · Visit the exhibition](https://leo-zhang-source.github.io/replay-2026-gallery/)**
 
-[01 艺人厅 · The Residents](https://leo-zhang-source.github.io/replay-2026-gallery/#room-artists) · [07 曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/#room-genres) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
+[01 螺旋专辑厅 · Album Helix](https://leo-zhang-source.github.io/replay-2026-gallery/#room-artists) · [03 专辑墙 · The Long Players](https://leo-zhang-source.github.io/replay-2026-gallery/#room-albums) · [07 曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/#room-genres) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
 
 这个仓库同时维护主展览和黑胶版。主展览的源码在 `src/`，黑胶版在 `vinyl/`。推送到 `main` 后，GitHub 会自动构建并发布两个版本。
 
@@ -10,14 +10,14 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 
 ![Replay 2026 exhibition entrance](docs/gallery.jpg)
 
-[艺人厅实景 · Nujabes](docs/residents.jpg) · [专辑墙实景 · LeaF](docs/album-wall.jpg) · [里程碑实景 · 10,000 分钟](docs/certified.jpg)
+[专辑墙实景 · LeaF](docs/album-wall.jpg) · [里程碑实景 · 10,000 分钟](docs/certified.jpg)
 
 ## Rooms
 
 | Room | What it shows |
 | --- | --- |
 | Entrance | Every cover orbiting a record; drag to turn |
-| The Residents | Top artists on a turning ring, with a level meter sized by minutes |
+| Album Helix | Eight sleeves spiral around the entrance record, opening on Radiohead’s KID A MNESIA |
 | Heavy Rotation | Top songs as a crate of sleeves, with 30-second previews |
 | The Long Players | Eight albums under spotlights, each with its rank and listening minutes printed beside the cover |
 | Month by Month | A corridor of months lined with staves |
@@ -26,9 +26,9 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 | Genre Studies | Five original sleeve prints with songs from my most-played genres |
 | Exit | The whole collection pressed into one record |
 
-Drag the entrance orbit, then scroll through the original nine rooms. The room index opens any gallery directly. Select a cover or its title to inspect it. Use Previous and Next, the room markings, or the left and right arrow keys to choose an exhibit. The audio guide is opt-in. A paused preview resumes from the same position.
+Drag the entrance orbit, then scroll through the nine rooms. The room index opens any gallery directly. Select a cover or its title to inspect it. Use Previous and Next, the room markings, or the left and right arrow keys to choose an exhibit. The audio guide is opt-in. A paused preview resumes from the same position.
 
-The entrance identifies this as Leo Zhang’s personal 2026 Apple Music Replay. Genre Studies is room 07, between the listening-time ledger and the exit. Scroll into the room or choose it in the index. Scroll through five sleeves in order, or use the ranked choices, arrow keys and Previous/Next controls. Each of the five ranked genres has an original sleeve print and previews from the ranked songs tagged with that genre in the Apple catalogue. The Residents pairs its 3D artist carousel and listening-time columns with a radial index. Select a name to bring the artist forward and select it again to read the listening details. The album wall uses focused spotlights, and Certified hangs catalogue sleeves behind the medals. The closing sleeves rotate on a common plane with a separate record surface and tonearm.
+The entrance identifies this as Leo Zhang’s personal 2026 Apple Music Replay. Genre Studies is room 07, between the listening-time ledger and the exit. Scroll into the room or choose it in the index. Scroll through five sleeves in order, or use the ranked choices, arrow keys and Previous/Next controls. Each of the five ranked genres has an original sleeve print and previews from the ranked songs tagged with that genre in the Apple catalogue. The album wall uses focused spotlights, and Certified hangs catalogue sleeves behind the medals. The closing sleeves rotate on a common plane with a separate record surface and tonearm.
 
 ## Run it
 

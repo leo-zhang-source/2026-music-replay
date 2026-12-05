@@ -1,6 +1,6 @@
 import { createAlbumStill } from './album-still.js';
-import { OBJECT_BY_ID, OBJECTS, PREFIX, ROOMS, ALBUM_ROOM, OPENING_ALBUM } from './collection.js';
-import { MILESTONES, KIND, fmt, ARTISTS, ALBUMS } from './data.js';
+import { OBJECT_BY_ID, OBJECTS, PREFIX, ROOMS, HELIX_ROOM, OPENING_ALBUM } from './collection.js';
+import { MILESTONES, KIND, fmt, ALBUMS } from './data.js';
 
 export function createStillGallery(host, inspect) {
   host.hidden = false;
@@ -23,27 +23,18 @@ export function createStillGallery(host, inspect) {
         }
         layer.el.inert = room !== shown;
         if (!weight) return;
-        const i = here ? index : 0, key = room === ALBUM_ROOM ? 'album-helix' : room + ':' + i;
+        const i = here ? index : 0, key = room === HELIX_ROOM ? 'album-helix' : room + ':' + i;
         if (layer.key !== key) {
           layer.key = key;
           layer.scene.show(ROOMS[room], i);
         }
-        if (room === ALBUM_ROOM) layer.scene.album.update(here ? 1 : b, OPENING_ALBUM + (here ? u * (ALBUMS.length - 1) : 0));
+        if (room === HELIX_ROOM) layer.scene.album.update(here ? 1 : b, OPENING_ALBUM + (here ? u * (ALBUMS.length - 1) : 0));
       });
     },
   };
 }
 
 function makeStillScene(host, inspect) {
-  const meter = document.createElement('div');
-  meter.className = 'still-meter';
-  meter.setAttribute('aria-hidden', 'true');
-  const columns = ARTISTS.map((artist) => {
-    const bar = document.createElement('i');
-    bar.style.height = (artist.minutes / ARTISTS[0].minutes * 100) + '%';
-    meter.append(bar);
-    return bar;
-  });
   const archiveWall = document.createElement('div');
   archiveWall.className = 'still-archive';
   archiveWall.setAttribute('aria-hidden', 'true');
@@ -108,13 +99,9 @@ function makeStillScene(host, inspect) {
     show(room, i) {
       mode = room; host.dataset.scene = room;
       host.replaceChildren();
-      if (room === 'artists') {
-        columns.forEach((column, rankIndex) => column.classList.toggle('is-current', rankIndex === i));
-        host.append(meter);
-      }
       if (room === 'overture' || room === 'finale') {
         label.textContent = 'REPLAY'; orbit.append(disc); host.append(orbit);
-      } else if (room === 'albums') {
+      } else if (room === 'helix') {
         album ||= createAlbumStill();
         host.append(album.canvas);
       } else if (PREFIX[room]) {
