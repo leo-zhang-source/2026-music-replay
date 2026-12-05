@@ -1,3 +1,4 @@
+import { HELIX } from './collection.js';
 import './style.css';
 import { studies, mountGenreRoom } from './genres.js';
 import { OBJECT_BY_ID, PREFIX, ROOMS, COUNTS, HELIX_ROOM, ALBUM_ROOM, albumAt, albumSlot } from './collection.js';
@@ -25,7 +26,7 @@ function h(tag, props = {}, ...kids) {
   return e;
 }
 
-const ROOM_META = ['Entrance', 'Album Helix', 'Heavy Rotation', 'The Long Players', 'Month by Month', 'Certified', 'Where the Minutes Went', 'Genre Studies', 'Exit'];
+const ROOM_META = ['Entrance', 'Artist Helix', 'Heavy Rotation', 'The Long Players', 'Month by Month', 'Certified', 'Where the Minutes Went', 'Genre Studies', 'Exit'];
 const DISC_TONE = { m: [236, 178, 86], s: [240, 128, 104], a: [130, 222, 180], top: [206, 218, 255] };
 
 const sections = $$('.room');
@@ -240,12 +241,6 @@ const ticks = {
   milestones: buildTicks('#ticks-milestones', 5, MILESTONES, (m) => `${fmt(m.n)} ${KIND[m.kind].en}, ${m.date}`, (m, i) => `--at:${(m.day / 365 + (i % 2 ? 0.006 : -0.006) * (m.day < 30 ? 1 : 0)).toFixed(4)}`),
 };
 
-const albumNames = [
-  ['Blank', 'Project'], ['Arcaea', 'Sound Collection', 'Memories of Conflict'],
-  ['Carmen Suites', '& L’Arlésienne Suites', 'Bizet'], ['LeaF Music', '2011~2024', 'Short Version'],
-  ['XSCAPE', '', 'Deluxe'], ['KID A', 'MNESIA'], ['Chunithm New', 'Original Sound Track'],
-  ['Frutiger Aero', 'Remixes'],
-];
 const albumNeighbors = $$('.album-neighbor');
 for (const button of albumNeighbors) {
   button.addEventListener('click', () => stepItem(Number(button.dataset.albumStep)));
@@ -281,21 +276,21 @@ function showFocus(room, i) {
     setFields(P, { rank: pad(s.rank), title: s.title, sub: s.artist, stat: `${s.plays} plays` });
     bindPlay(P.querySelector('[data-act="preview"]'), s);
   } else if (room === 'helix') {
-    const a = ALBUMS[i];
-    const [line, italic, edition] = albumNames[i];
-    setFields(P, {position: pad(a.rank) + ' / ' + pad(ALBUMS.length), rank: 'No. ' + pad(a.rank),
-      line, italic, edition, artist: a.artist, stat: a.minutes + ' minutes listened'});
+    const a = HELIX[i];
+    const line = a.title;
+    setFields(P, {position: pad(a.rank) + ' / ' + pad(HELIX.length), rank: 'No. ' + pad(a.rank),
+      line, italic: '', edition: '', artist: a.description, stat: a.minutes + ' minutes listened'});
     const title = $('.album-title', P);
     title.style.setProperty('--line-ch', line.length);
-    title.style.setProperty('--italic-ch', italic?.length || 1);
+    title.style.setProperty('--italic-ch', 1);
     title.setAttribute('aria-label', 'View details for ' + a.title);
     for (const button of albumNeighbors) {
-      const adjacent = (i + Number(button.dataset.albumStep) + ALBUMS.length) % ALBUMS.length;
-      const neighbor = ALBUMS[adjacent];
+      const adjacent = (i + Number(button.dataset.albumStep) + HELIX.length) % HELIX.length;
+      const neighbor = HELIX[adjacent];
       $('span', button).textContent = pad(neighbor.rank);
-      $('img', button).src = cover(neighbor.img);
-      $('b', button).textContent = adjacent === 2 || adjacent === 6 ? albumNames[adjacent][0] : albumNames[adjacent].slice(0, 2).filter(Boolean).join(' ');
-      button.setAttribute('aria-label', (Number(button.dataset.albumStep) < 0 ? 'Previous album, ' : 'Next album, ') + neighbor.title);
+      $('img', button).src = neighbor.url;
+      $('b', button).textContent = neighbor.title;
+      button.setAttribute('aria-label', (Number(button.dataset.albumStep) < 0 ? 'Previous artist, ' : 'Next artist, ') + neighbor.title);
     }
   } else if (room === 'albums') {
     const a = ALBUMS[i];
@@ -437,7 +432,12 @@ function describe(pl) {
   const out = { title: pl.title, by: '', facts: [], actions: [] };
   const open = (url) => h('a', { class: 'link', href: url, target: '_blank', rel: 'noopener' }, 'Open in Apple Music');
   const playBtn = (song) => { const b = h('button', { class: 'btn btn--play', type: 'button', 'data-act': 'preview' }, h('span', { 'data-f': 'playlabel' }, 'Play 30 seconds')); bindPlay(b, song); return b; };
-  if (pl.kind === 'artist' || pl.kind === 'martist') {
+  if (pl.kind === 'helixArtist') {
+    const artist = HELIX[pl.idx];
+    out.by = artist.description;
+    out.facts.push(row('Annual rank', String(artist.rank)), row('Listening time', fmt(artist.minutes) + ' minutes'));
+    out.actions.push(open(amUrl(artist.title)));
+  } else if (pl.kind === 'artist' || pl.kind === 'martist') {
     const name = pl.title, a = ARTISTS.find((x) => x.name === name);
     const months = MONTHS.filter((m) => m.artist?.[0] === name).map((m) => m.en);
     const songs = SONGS.filter((s) => s.artist.toLowerCase().includes(name.toLowerCase().replace(/^the /, '')));
@@ -567,7 +567,7 @@ function aimTone(st) {
   else if (room === 'helix') {
     // The room takes the colour of the album in front; the record stays the one from the entrance.
     gallery.rec.label.copy(gallery.defaultTone);
-    const album = tune.helix.matchAlbum && !hov && !detailPlate ? by['l' + i]?.tone : null;
+    const album = tune.helix.matchAlbum && !hov && !detailPlate ? by['h' + i]?.tone : null;
     if (!album) { if (!c) { toneT[0] = 213; toneT[1] = 157; toneT[2] = 137; return; } }
     else { const [r, g, b] = gallery.rgb(album); toneT[0] = r * 0.84 + 36; toneT[1] = g * 0.84 + 34; toneT[2] = b * 0.84 + 38; return; }
   }

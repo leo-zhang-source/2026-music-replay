@@ -1,6 +1,7 @@
+import { HELIX } from './collection.js';
 import { createAlbumStill } from './album-still.js';
 import { OBJECT_BY_ID, OBJECTS, PREFIX, ROOMS, HELIX_ROOM, OPENING_ALBUM } from './collection.js';
-import { MILESTONES, KIND, fmt, ALBUMS } from './data.js';
+import { MILESTONES, KIND, fmt } from './data.js';
 
 export function createStillGallery(host, inspect) {
   host.hidden = false;
@@ -28,7 +29,7 @@ export function createStillGallery(host, inspect) {
           layer.key = key;
           layer.scene.show(ROOMS[room], i);
         }
-        if (room === HELIX_ROOM) layer.scene.album.update(here ? 1 : b, OPENING_ALBUM + (here ? u * (ALBUMS.length - 1) : 0));
+        if (room === HELIX_ROOM) layer.scene.album.update(here ? 1 : b, OPENING_ALBUM + (here ? u * (HELIX.length - 1) : 0));
       });
     },
   };

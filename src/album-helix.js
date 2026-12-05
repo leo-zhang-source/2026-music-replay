@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ALBUMS } from './data.js';
+import { HELIX } from './collection.js';
 import { HELIX_ROOM, OPENING_ALBUM } from './collection.js';
 import {
   COVER_ARC,
@@ -44,7 +44,7 @@ export class AlbumHelix {
     this.group = new THREE.Group();
     this.group.visible = false;
     gallery.scene.add(this.group);
-    const albums = ALBUMS.map((album, index) => gallery.byId['l' + index]);
+    const albums = HELIX.map((album, index) => gallery.byId['h' + index]);
     this.origins = albums.map((plate) => {
       const entrance = gallery.plates.find((other) => other.cloud && other.url === plate.url) || plate;
       return { plate: entrance, state: { p: new THREE.Vector3(), q: new THREE.Quaternion() } };
@@ -117,7 +117,7 @@ export class AlbumHelix {
     const fade = entrance ? 1 : 1 - smooth(0, 0.87, b);
     const slot = OPENING_ALBUM + (entrance ? 0 : this.gallery.F(HELIX_ROOM, u));
     // The last and first scroll stops are neighbours on the same ribbon.
-    const target = slot + ALBUMS.length * Math.round((this.focus - slot) / ALBUMS.length);
+    const target = slot + HELIX.length * Math.round((this.focus - slot) / HELIX.length);
     const jump = this.gallery.snap || this.gallery.reduced;
     this.focus += (target - this.focus) * (jump ? 1 : 1 - Math.exp(-dt * 13));
     if (Math.abs(target - this.focus) < 0.001) this.focus = target;
