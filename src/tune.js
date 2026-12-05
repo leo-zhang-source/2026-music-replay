@@ -75,6 +75,7 @@ export const DEFAULTS = {
     labels: true,
   },
   months: {
+    style: 'flight',     // 'flight' = fly through the covers, 'stave' = notes on a stave, 'turntable' = the year as one record
     lines: 0.42,
     coverSize: 1,
     glow: 1,

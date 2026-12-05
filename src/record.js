@@ -9,11 +9,14 @@ const WHITE = new THREE.Color(1, 1, 1), BLACK = new THREE.Color(0x0a0a0d);      
 
 // Roughness across the radius: dead wax and the gaps between tracks are
 // smooth, the grooved bands scatter. Sampled by v = radius.
-function grooveTexture(labelR, tracks = 5) {
+function grooveTexture(labelR, tracks = 5, even = false) {
   const n = 1024, data = new Uint8Array(n * 4);
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const gaps = Array.from({ length: tracks }, (_, i) => labelR + 0.09 + ((i + 0.6 + rnd() * 0.5) / (tracks + 0.6)) * (0.95 - labelR - 0.09));
+  // `even` cuts the side into tracks of equal width (the year record has one a month); otherwise they vary like songs do.
+  const gaps = even
+    ? Array.from({ length: tracks - 1 }, (_, i) => labelR + 0.09 + ((i + 1) / tracks) * (0.95 - labelR - 0.09))
+    : Array.from({ length: tracks }, (_, i) => labelR + 0.09 + ((i + 0.6 + rnd() * 0.5) / (tracks + 0.6)) * (0.95 - labelR - 0.09));
   for (let i = 0; i < n; i++) {
     const r = i / (n - 1);
     let rough = 0.9, shine = 1;
@@ -57,11 +60,11 @@ function face(inner, outer, z, flip) {
   return geo;
 }
 
-export function makeRecord({ labelR = 0.36, hole = 0.018, metal = null } = {}) {
+export function makeRecord({ labelR = 0.36, hole = 0.018, metal = null, tracks = 0, even = false } = {}) {
   const group = new THREE.Group();
   const spinner = new THREE.Group();
   group.add(spinner);
-  const grooves = grooveTexture(labelR, metal ? 3 : 5);
+  const grooves = grooveTexture(labelR, tracks || (metal ? 3 : 5), even);
   const vinyl = new THREE.MeshPhysicalMaterial({
     color: metal ? new THREE.Color(...metal) : new THREE.Color(0x0a0a0d),
     metalness: 1,

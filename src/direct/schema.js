@@ -1,6 +1,7 @@
 // What the Direct panel shows. Each row: [path in tune, label, min, max, step]
 // for a slider, [path, label] for a switch (boolean default) or a colour
-// (default written as #rrggbb). `room` opens that folder when you walk in.
+// (default written as #rrggbb), [path, label, { options }] for a pick-one list.
+// `room` opens that folder when you walk in.
 export const SCHEMA = [
   { title: 'Look (whole site)', rows: [
     ['look.post', 'lens effects'],
@@ -57,6 +58,7 @@ export const SCHEMA = [
     ['albumWall.labels', 'rank cards on wall'],
   ] },
   { title: 'Month by Month', room: 4, rows: [
+    ['months.style', 'room design', { options: { 'Fly-through': 'flight', 'Notes on the stave': 'stave', 'Turntable seasons': 'turntable' } }],
     ['months.lines', 'stave lines', 0, 1, 0.01],
     ['months.coverSize', 'cover size', 0.6, 1.5, 0.01],
     ['months.glow', 'cover glow', 0, 2, 0.01],

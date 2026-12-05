@@ -73,7 +73,7 @@ export function mount(api) {
     if (group.room != null) roomFolders.push({ folder, room: group.room });
     for (const [path, label, min, max, step] of group.rows) {
       const [obj, , key] = at(path);
-      folder.addBinding(obj, key, min == null ? { label } : { label, min, max, step });
+      folder.addBinding(obj, key, min == null ? { label } : typeof min === 'object' ? { label, ...min } : { label, min, max, step });
     }
     folder.addButton({ title: 'Reset this group' }).on('click', () => {
       for (const [path] of group.rows) { const [obj, def, key] = at(path); obj[key] = def[key]; }
