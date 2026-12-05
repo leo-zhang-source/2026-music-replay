@@ -98,13 +98,13 @@ function entrance(l, index, album, time, start) {
 }
 export function galleryPieces(albumCount, itemCount) {
   const pieces = [];
-  for (let i = 0; i < itemCount; i++) pieces.push({ art: i, copy: 0 });
-  for (const copy of [-1, 1]) for (let i = 0; i < albumCount; i++) pieces.push({ art: i, copy });
+  for (let i = 0; i < itemCount; i++) pieces.push({ count: albumCount, art: i, copy: 0 });
+  for (const copy of [-1, 1]) for (let i = 0; i < albumCount; i++) pieces.push({ count: albumCount, art: i, copy });
   return pieces;
 }
 export function pose(l, item, p, focus, clock, start = 5, entryPose) {
   const i = item.art,
-    isAlbum = i < 8,
+    isAlbum = i < item.count,
     from = entryPose || entrance(l, i, isAlbum, clock, start);
   if (!isAlbum) {
     const fade = 1 - smooth(0.22 + (i % 4) * 0.025, 0.67 + (i % 3) * 0.018, p);
@@ -127,7 +127,7 @@ export function pose(l, item, p, focus, clock, start = 5, entryPose) {
   }
   // Three copies share the eight real textures. The 24-slot recycling seam is outside both visible ends.
   // Later albums sit higher on the coil, so scrolling on brings each one down to the front.
-  const rel = signed(i + item.copy * 8 - focus, 24),
+  const rel = signed(i + item.copy * item.count - focus, 3 * item.count),
     rest = -rel * STEP;
   // Arriving: the ribbon grows down the coil from the top, from nothing to whole. A front
   // sweeps downward; each sleeve appears as the front reaches it and settles the last
