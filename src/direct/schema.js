@@ -32,8 +32,8 @@ export const SCHEMA = [
     ['entrance.cardScale', 'card size', 0.4, 1.04, 0.01],
     ['entrance.recordScale', 'record size', 0.4, 1.5, 0.01],
   ] },
-  { title: 'Album Helix', room: 1, rows: [
-    ['helix.matchAlbum', 'room matches album'],
+  { title: 'Artist Helix', room: 1, rows: [
+    ['helix.matchAlbum', 'room matches artist'],
     ['helix.wash', 'colour strength', 0, 2, 0.01],
   ] },
   { title: 'Heavy Rotation', room: 2, rows: [
