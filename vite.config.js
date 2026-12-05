@@ -1,8 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { directServer } from './tools/direct-server.js';
 
 export default defineConfig({
   base: './',
+  plugins: [directServer()],
   server: { port: 5173, strictPort: false, host: '127.0.0.1' },
   build: {
     target: 'es2022',

@@ -4,12 +4,14 @@
   "description": "Replay 2026: a year in sound, hung as an exhibition.",
   "scripts": {
     "dev": "vite",
+    "direct": "vite --open \"/?direct\"",
     "dev:vinyl": "vite vinyl",
     "build": "vite build && vite build vinyl --outDir ../dist/vinyl --emptyOutDir",
     "preview": "vite preview"
   },
   "type": "module",
   "devDependencies": {
+    "tweakpane": "^4.0.5",
     "vite": "^6.4.6"
   },
   "dependencies": {

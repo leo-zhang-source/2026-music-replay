@@ -1,0 +1,18 @@
+{
+  "entrance": {
+    "orbitSpeed": 0.048,
+    "cardScale": 1,
+    "recordScale": 1
+  },
+  "albumWall": {
+    "step": 0.37,
+    "plate": 2.35,
+    "y": 0.2
+  },
+  "camera": {
+    "fovOffset": 0,
+    "parallax": 1,
+    "follow": 5
+  },
+  "rooms": {}
+}

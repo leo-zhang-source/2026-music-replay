@@ -785,6 +785,15 @@ async function boot() {
   onResize();
   loader.classList.add('is-done'); body.classList.add('is-ready');
   gallery?.start(); queueFrame();
+  // Direct mode: a local tool for directing the design. Dev server only, never in the build.
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('direct') && gallery) {
+    import('./direct/direct.js').then(({ mount }) => mount({
+      gallery, canvas, queueFrame, rooms: ROOM_META,
+      get room() { return cur.k; }, get item() { return cur.idx; },
+      itemCount: () => COUNTS[ROOMS[cur.k]] || 0,
+      goTo: (y) => landAt(y),
+    }));
+  }
   if (gallery) {
     try {
       await gallery.load((done, total) => { loaderCount.textContent = pad(done) + ' / ' + pad(total); queueFrame(); });

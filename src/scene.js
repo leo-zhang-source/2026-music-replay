@@ -3,6 +3,7 @@ import { AlbumHelix } from './album-helix.js';
 import { OBJECTS, ROOMS, COUNTS, HELIX_ROOM, ALBUM_ROOM } from './collection.js';
 import { PLATE_VERT, PLATE_FRAG, DISC_VERT, DISC_FRAG, WALL_VERT, WALL_FRAG, FLOOR_FRAG, HARD_VERT, HARD_FRAG, STAFF_VERT, STAFF_FRAG } from './shaders.js';
 import { SONGS, ALBUMS, MONTHS, MILESTONES, PLAYLISTS, KIND, OWNER, fmt } from './data.js';
+import tune from './tune.json';
 
 const TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -98,8 +99,11 @@ export class Gallery {
     this.sw = this.weights.slice();
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.defaultTone = new THREE.Color(0xbba7fb);
+    // Values the Direct panel can adjust while the site runs (see src/direct/).
+    this.tune = tune;
+    this.viewCamera = null;
 
-    this.wall = { cx: 0, cz: 2, R: 9, step: 0.37, phi0: 0.2, y: 0.2, plate: 2.35 };
+    this.wall = { cx: 0, cz: 2, R: 9, phi0: 0.2, ...tune.albumWall };
     this.spec = new Float32Array(16); this.level = 0; // live spectrum of whatever is playing
     this.buildPlates(); this.buildRecord(); this.buildDiscs();
     this.helix = new AlbumHelix(this);
@@ -409,14 +413,14 @@ export class Gallery {
         if (!pl.cloud) return this.hide(pl, o);
         const lane = pl.ci % 2, place = Math.floor(pl.ci / 2);
         const count = Math.ceil((this.cloudN - lane) / 2), rail = this.orbitLanes[lane];
-        const angle = place * TAU / count + lane * 0.16 + this.yaw + this.time * 0.048 + u * 0.72;
+        const angle = place * TAU / count + lane * 0.16 + this.yaw + this.time * this.tune.entrance.orbitSpeed + u * 0.72;
         const cs = Math.cos(angle), sn = Math.sin(angle), grow = 1 + u * 0.14;
         const intro = easeOut(clamp(this.intro * 1.5 - pl.r2 * 0.36)), zoom = (0.82 + intro * 0.18) * grow;
         const skew = this.pitch * 0.66;
         o.p.set(cs * rail.x * zoom + this.cloudX(), (cs * rail.tilt - sn * (rail.drop + skew) + rail.y) * zoom + this.cloudY(), (sn * rail.z + rail.depth) * zoom);
         setEuler(o.q, -0.10 + sn * 0.16 + skew * 0.23, cs * 0.98 + (pl.r2 - 0.5) * 0.15, cs * 0.10 + (pl.r1 - 0.5) * 0.12);
         const near = (sn + 1) / 2, size = tall ? 0.72 : 1;
-        o.s = (lane ? 0.63 : 0.85) * size * (0.77 + near * 0.26) * (pl.aspect < 1 ? 1.09 : 1) * (1 + this.level * 0.04);
+        o.s = (lane ? 0.63 : 0.85) * size * this.tune.entrance.cardScale * (0.77 + near * 0.26) * (pl.aspect < 1 ? 1.09 : 1) * (1 + this.level * 0.04);
         o.a = intro * (lane ? 0.73 : 1);
         o.dim = (1 - near) * 0.48 + (lane ? 0.25 : 0);
         o.blur = (1 - near) * (lane ? 1.65 : 0.85);
@@ -501,7 +505,7 @@ export class Gallery {
     const xk = this.xk, tall = this.tall;
     o.dim = 0; o.art = 0; o.a = 1;
     switch (room) {
-      case 0: o.p.set(this.cloudX(), this.cloudY() + 0.10, 0); setEuler(o.q, -0.26 + this.smy * 0.07, -0.34 + this.smx * 0.12, -0.12); o.s = (tall ? 1.06 : 1.21) * (0.90 + easeOut(this.intro) * 0.10); break;
+      case 0: o.p.set(this.cloudX(), this.cloudY() + 0.10, 0); setEuler(o.q, -0.26 + this.smy * 0.07, -0.34 + this.smx * 0.12, -0.12); o.s = (tall ? 1.06 : 1.21) * (0.90 + easeOut(this.intro) * 0.10) * this.tune.entrance.recordScale; break;
       case 2: {
         const f = this.F(2, u), F = this.crate(), fr = Math.abs(f - Math.round(f)), out = 1 - smooth(0.02, 0.32, fr);
         const dx = F.s * 0.62 * out; o.p.set(F.x + Math.cos(0.2) * dx, F.y, F.z - Math.sin(0.2) * dx - 0.07); setEuler(o.q, -0.2, 0.2, 0); o.s = F.s * 0.47; break;
@@ -544,7 +548,10 @@ export class Gallery {
       default: pos.set(0, 0.15, 10); look.set(0, 0.08, 0);
     }
     if (room !== HELIX_ROOM && room !== ALBUM_ROOM) pos.sub(look).multiplyScalar(this.fit).add(look);
-    return fov;
+    // A shot framed in the Direct panel replaces the room's built-in camera.
+    const framed = this.tune.rooms[room]?.camera;
+    if (framed) { pos.fromArray(framed.pos); look.fromArray(framed.look); fov = framed.fov; }
+    return fov + this.tune.camera.fovOffset;
   }
 
   /* ---------- interaction ---------- */
@@ -625,11 +632,11 @@ export class Gallery {
     if (bb > 0) { fov = lerp(fov, this.camLayout(k2, 0, this._cp[1], this._cl[1]), bb); this._cp[0].lerp(this._cp[1], bb); this._cl[0].lerp(this._cl[1], bb); }
     this.fov = this.snap || !this.fov ? fov : this.fov + (fov - this.fov) * (1 - Math.exp(-dt * 5));
     if (Math.abs(this.camera.fov - this.fov) > 0.01) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
-    const ck = damp(k === 4 || k2 === 4 ? 9 : 5);
+    const ck = damp(k === 4 || k2 === 4 ? 9 : this.tune.camera.follow);
     if (this.snap || !Number.isFinite(this.camPos.x + this.camLook.x)) { this.camPos.copy(this._cp[0]); this.camLook.copy(this._cl[0]); this.smx = this.smy = 0; }
     else { this.camPos.lerp(this._cp[0], ck); this.camLook.lerp(this._cl[0], ck); }
     const par = this.reduced ? 0 : 1;
-    this.camera.position.copy(this.camPos); const pk = par * (1 - this.sw[HELIX_ROOM] - 0.6 * this.sw[ALBUM_ROOM]); this.camera.position.x += this.smx * 0.32 * pk; this.camera.position.y -= this.smy * 0.2 * pk;
+    this.camera.position.copy(this.camPos); const pk = par * this.tune.camera.parallax * (1 - this.sw[HELIX_ROOM] - 0.6 * this.sw[ALBUM_ROOM]); this.camera.position.x += this.smx * 0.32 * pk; this.camera.position.y -= this.smy * 0.2 * pk;
     this.camera.lookAt(this.camLook); this.camera.updateMatrixWorld();
 
     this.dimAll += ((this.selected ? 1 : 0) - this.dimAll) * damp(6);
@@ -732,6 +739,8 @@ export class Gallery {
 
     // the lit room
     const w3 = this.sw[ALBUM_ROOM];
+    Object.assign(this.wall, this.tune.albumWall);
+    this.roomU.uStep.value = this.wall.step; this.roomU.uPlate.value = this.wall.plate; this.roomU.uPlateY.value = this.wall.y;
     this.roomU.uOn.value = w3; this.roomU.uShift.value = this.phi0() + this.focus.albums * this.wall.step; this.roomU.uFocus.value = this.focus.albums;
     this.wallMesh.visible = this.floorMesh.visible = w3 > 0.004;
 
@@ -769,6 +778,6 @@ export class Gallery {
     }
 
     this.snap = false;
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.render(this.scene, this.viewCamera || this.camera);
   }
 }
