@@ -69,6 +69,7 @@ export function mountGenreRoom(root, select, bindPreview) {
     button.textContent = study.name;
     button.addEventListener('click', () => select(i));
     stops.append(button);
+    leaf.style.zIndex = studies.length - i;      // earlier sleeves sit in front of the ones waiting behind
     return { leaf, button };
   });
 
@@ -88,7 +89,7 @@ export function mountGenreRoom(root, select, bindPreview) {
       entries.every(({ leaf }) => leaf.querySelector('.genre-sheet').scrollHeight <= pages.clientHeight + 2);
     root.classList.toggle('is-pinned', pinned);
     offsets = entries.map(({ leaf }) => leaf.offsetTop);
-    if (before !== pinned) availability();
+    if (before !== pinned) { availability(); entries.forEach(({ leaf }) => { leaf._p = null; }); }
   }
   function offset(index, room, height) {
     return pinned ? (room.h - height) * index / (entries.length - 1) : offsets[index];
@@ -113,5 +114,17 @@ export function mountGenreRoom(root, select, bindPreview) {
     availability();
     cue.textContent = i === entries.length - 1 ? 'Scroll to the exit' : 'Scroll to browse';
   }
-  return { measure, offset, indexAt, show };
+  // Scroll position in sleeves (0 = first, 1.5 = halfway from the second to the third).
+  // Every sleeve follows it continuously: the one in hand lifts away, the next comes forward.
+  function scrub(position) {
+    entries.forEach(({ leaf }, i) => {
+      const p = pinned ? i - position : 0, key = Math.round(p * 1000);
+      if (leaf._p === key) return;
+      leaf._p = key;
+      const a = Math.abs(p), set = (name, value) => leaf.style.setProperty(name, value.toFixed(3));
+      set('--p', p); set('--a', a); set('--back', Math.max(p, 0)); set('--gone', Math.max(-p, 0)); set('--near', Math.max(0, 1 - a));
+      leaf.style.visibility = !pinned ? '' : p > -1.02 && p < 3.4 ? 'visible' : 'hidden';
+    });
+  }
+  return { measure, offset, indexAt, show, scrub };
 }

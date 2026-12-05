@@ -175,3 +175,27 @@
   .genre-object { min-height: 190px; }
   .genre-jacket-group { width: min(65%, 50svh); }
 }
+
+/* ---------- 2026-12: the sleeves are one physical stack that follows the scroll ---------- */
+.genre-leaf { --p: 0; --a: 0; --back: 0; --gone: 0; --near: 1; }
+.is-pinned .genre-reel { background: radial-gradient(ellipse 70% 76% at 27% 46%, rgb(var(--tone) / .11), transparent 81%), #121216; }
+.is-pinned .genre-leaf { pointer-events: none; }
+.is-pinned .genre-leaf.is-active .genre-sheet { pointer-events: auto; }
+.is-pinned .genre-jacket-group, .is-pinned .is-active .genre-jacket-group {
+  animation: none;
+  will-change: transform, opacity;
+  opacity: calc(1 - var(--gone) * 1.3);
+  filter: brightness(calc(1 - var(--back) * .3));
+  transform: translate3d(calc(var(--back) * -6%), calc(var(--back) * -6% - var(--gone) * 108%), 0) scale(calc(1 - var(--back) * .045));
+}
+.is-pinned .genre-wax { left: calc(var(--near) * 34%); opacity: calc(.25 + var(--near)); }
+.is-pinned .genre-object::before, .is-pinned .genre-object::after { opacity: calc(1 - var(--a) * 1.6); }
+.is-pinned .genre-heading, .is-pinned .genre-tracks,
+.is-pinned .is-active .genre-heading, .is-pinned .is-active .genre-tracks {
+  animation: none;
+  opacity: calc(1 - var(--a) * 2.7);
+  transform: translate3d(0, calc(var(--p) * 54px), 0);
+}
+
+/* The sleeves face you squarely: no tilt, at rest or in motion. */
+.genre-jacket-group { transform: none; left: -9%; }

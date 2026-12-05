@@ -10,7 +10,7 @@ void main() {
 
 export const PLATE_FRAG = /* glsl */ `
 uniform sampler2D map;
-uniform float uAspect, uRound, uOpacity, uDim, uBlur, uDis, uFrame, uHover, uLoaded, uSeed;
+uniform float uAspect, uRound, uOpacity, uDim, uBlur, uDis, uFrame, uHover, uLoaded, uSeed, uGlow;
 uniform vec3 uTone;
 varying vec2 vUv;
 
@@ -48,28 +48,16 @@ void main() {
     col = mix(col, mat, smoothstep(-aa, aa, edge));
   }
 
-  // halftone: the picture breaks into dots of its own colour, then the dots close
+  // leaving or arriving: the picture softens and fades. (It used to break into dots.)
   if (uDis > 0.001) {
-    float N = 30.0;
-    vec2 g = vUv * vec2(N * uAspect, N);
-    vec2 cell = floor(g);
-    float h = clamp(uDis * 1.5 - hash(cell + uSeed) * 0.5, 0.0, 1.0);
-    vec2 cuv = (cell + 0.5) / vec2(N * uAspect, N);
-    if (back) cuv.x = 1.0 - cuv.x;
-    vec3 cc = mix(ph, texture2D(map, cuv, 3.0).rgb, uLoaded);
-    float lum = dot(cc, vec3(0.299, 0.587, 0.114));
-    float k = smoothstep(0.0, 0.45, h);
-    float rad = mix(0.8, 0.14 + 0.34 * sqrt(lum), k) * (1.0 - smoothstep(0.4, 1.0, h));
-    float dd = length(fract(g) - 0.5);
-    float e = max(fwidth(dd), 1e-3);
-    float dots = 1.0 - smoothstep(rad - e, rad + e, dd);
-    col = mix(col, cc * 1.1, k);
-    alpha *= mix(1.0, dots, smoothstep(0.0, 0.12, h));
+    float gone = smoothstep(0.0, 0.9, uDis);
+    col = mix(col, mix(ph, texture2D(map, iuv, 4.5).rgb, uLoaded), gone * 0.8);
+    alpha *= 1.0 - gone;
   }
 
   float dim = clamp(uDim + (back ? 0.4 : 0.0), 0.0, 0.94);
   col *= 1.0 - dim;
-  col *= 1.0 + 0.12 * uHover;
+  col *= 1.0 + 0.12 * uHover + uGlow;
   // a hairline of light on the card's edge
   col += (1.0 - smoothstep(0.0, 0.016, abs(d + 0.010))) * 0.09 * (1.0 - dim) * (1.0 - uFrame);
 
@@ -147,6 +135,8 @@ void main() {
 
 const WALL_COMMON = /* glsl */ `
 uniform float uOn, uShift, uStep, uRw, uPlate, uPlateY, uFocus;
+uniform float uLight, uWarmth, uWallTone, uSpill, uLabels;
+uniform sampler2D uBay;
 uniform vec2 uCenter;
 varying vec3 vW;
 #define COUNT 8
@@ -158,7 +148,14 @@ float sdBox(vec2 p, vec2 b, float r) {
 float lampOn(int i) {
   float distanceToFocus = abs(float(i) - uFocus);
   float focus = 1.0 - smoothstep(0.0, 1.3, distanceToFocus);
-  return smoothstep(0.06 + 0.028 * float(i), 0.80, uOn) * mix(0.40, 1.0, focus);
+  return smoothstep(0.06 + 0.028 * float(i), 0.80, uOn) * mix(0.34, 1.0, focus);
+}
+vec3 lampColour() { return mix(vec3(1.0, 0.975, 0.95), vec3(1.0, 0.80, 0.56), uWarmth); }
+// One bay of light, baked in Blender (tools/blender/bake_gallery_bay.py):
+// r = lamp, g = bounce off the sleeve, b = occlusion. Stored square-rooted.
+vec3 bay(vec2 uv, float inside) {
+  vec3 t = texture2D(uBay, clamp(uv, 0.002, 0.998)).rgb;
+  return vec3(t.r * t.r * inside, t.g * t.g * inside, mix(1.0, t.b, inside));
 }
 `;
 
@@ -167,56 +164,80 @@ uniform sampler2D uWallLabels;
 void main() {
   float phi = atan(vW.x - uCenter.x, -(vW.z - uCenter.y));
   float y = vW.y;
-  float light = 0.0, shadow = 0.0, card = 0.0;
+  float lamp = 0.0, shade = 1.0, card = 0.0;
+  vec3 spill = vec3(0.0);
   vec2 labelUv = vec2(0.0);
   for (int i = 0; i < COUNT; i++) {
     float dx = (phi - (uShift - float(i) * uStep)) * uRw;
-    // A narrow warm key and its softer bounce leave a visible trough between frames.
-    float breadth = mix(1.36, 0.34, smoothstep(-1.6, 2.94, y));
-    float beam = exp(-dx * dx / (breadth * breadth)) * exp(-0.105 * (y - 1.20) * (y - 1.20));
-    float crown = exp(-dx * dx / 0.27 - (y - 1.92) * (y - 1.92) / 0.55);
-    light += (1.10 * beam + 0.36 * crown) * lampOn(i);
-    vec2 sp = vec2(dx - 0.048, y - uPlateY + 0.12);
-    shadow += (1.0 - smoothstep(-0.01, 0.23, sdBox(sp, vec2(uPlate * 0.5), 0.0))) * 0.60;
+    vec2 q = vec2(dx, y - uPlateY) / uPlate;
+    float inside = 1.0 - smoothstep(0.95, 1.5, abs(q.x));
+    vec3 b = bay(vec2(q.x / 3.0 + 0.5, (q.y + 1.15) / 2.6), inside);
+    float on = lampOn(i);
+    lamp += b.r * on;
+    spill += uTones[i] * b.g * on;
+    shade = min(shade, b.b);
     vec2 halfLabel = vec2(0.34, 0.17);
     vec2 cp = vec2(dx - uPlate * 0.5 - 0.48, y - uPlateY + uPlate * 0.5 - halfLabel.y);
-    float c = 1.0 - smoothstep(0.0, 0.012, sdBox(cp, halfLabel, 0.006));
+    float c = (1.0 - smoothstep(0.0, 0.012, sdBox(cp, halfLabel, 0.006))) * uLabels;
     if (c > 0.0) {
       vec2 uv = clamp(cp / (2.0 * halfLabel) + 0.5, 0.0, 1.0);
       labelUv = vec2(uv.x, (float(COUNT - 1 - i) + uv.y) / float(COUNT));
       card = c;
     }
   }
-  light = clamp(light, 0.0, 1.26);
-  vec3 col = vec3(0.018, 0.022, 0.032) + light * vec3(0.72, 0.59, 0.45);
-  float plaster = fract(sin(dot(floor(vW.xy * 145.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-  col *= 1.0 + plaster * 0.017 - min(0.67, shadow) * min(light, 1.0);
+  vec3 plaster = mix(vec3(0.050, 0.052, 0.060), vec3(0.56, 0.55, 0.54), uWallTone);
+  float tooth = fract(sin(dot(floor(vW.xy * 145.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  plaster *= 1.0 + tooth * 0.03;
+  vec3 light = vec3(0.030, 0.033, 0.042) * shade + lampColour() * lamp * uLight * 2.5 + spill * uSpill * 0.4;
+  vec3 col = plaster * light;
   float ink = texture2D(uWallLabels, labelUv).a;
-  vec3 paper = vec3(0.85, 0.80, 0.71) * (0.46 + 0.49 * min(light, 1.0));
+  vec3 paper = vec3(0.85, 0.80, 0.71) * (0.3 + 0.7 * min(lamp * 2.0, 1.0));
   col = mix(col, mix(paper, vec3(0.017, 0.016, 0.015), ink), card);
   // the wall meets floor and ceiling in a soft dark line
-  col *= smoothstep(-2.4, -2.05, y) * (1.0 - smoothstep(3.0, 3.4, y) * 0.75);
+  col *= smoothstep(-2.42, -2.2, y) * (1.0 - smoothstep(3.0, 3.4, y) * 0.8);
   gl_FragColor = vec4(col, smoothstep(0.0, 0.5, uOn));
   #include <colorspace_fragment>
 }`;
 
 export const FLOOR_FRAG = WALL_COMMON + /* glsl */ `
+uniform sampler2D uBayFloor;
+uniform float uGloss;
 void main() {
   vec2 rel = vW.xz - uCenter;
   float rho = length(rel);
   float phi = atan(rel.x, -rel.y);
-  vec3 glow = vec3(0.0);
   float d = max(uRw - rho, 0.0);
+  float lamp = 0.0, shade = 1.0;
+  vec3 spill = vec3(0.0);
   for (int i = 0; i < COUNT; i++) {
     float dx = (phi - (uShift - float(i) * uStep)) * uRw;
-    float lamp = lampOn(i);
-    glow += exp(-dx * dx * 1.45) * lamp * vec3(0.34, 0.25, 0.17) * exp(-d * 0.78);
-    glow += uTones[i] * exp(-dx * dx * 1.7) * lamp * exp(-d * 0.51) * smoothstep(0.0, 0.55, d) * 0.27;
+    vec2 q = vec2(dx, d) / uPlate;
+    float inside = (1.0 - smoothstep(0.95, 1.5, abs(q.x))) * (1.0 - smoothstep(2.2, 3.0, q.y));
+    vec3 t = texture2D(uBayFloor, clamp(vec2(q.x / 3.0 + 0.5, 1.0 - q.y / 3.0), 0.002, 0.998)).rgb;
+    float on = lampOn(i);
+    lamp += t.r * t.r * inside * on;
+    spill += uTones[i] * t.g * t.g * inside * on;
+    shade = min(shade, mix(1.0, t.b, inside));
   }
-  vec3 col = vec3(0.008, 0.010, 0.015) + glow * 0.76;
+  // polished concrete: darker than the wall, with a soft sheen toward the light
+  vec3 stone = mix(vec3(0.045, 0.047, 0.055), vec3(0.42, 0.42, 0.43), uWallTone * 0.8);
+  vec3 light = vec3(0.030, 0.033, 0.042) * shade + lampColour() * lamp * uLight * 2.6 + spill * uSpill * 2.4;
+  vec3 col = stone * light * (1.0 + uGloss * 0.6 * exp(-d * 0.55));
   float a = smoothstep(0.0, 0.5, uOn) * (1.0 - smoothstep(uRw - 0.02, uRw + 0.02, rho));
   gl_FragColor = vec4(col, a);
   #include <colorspace_fragment>
+}`;
+
+// A sleeve mirrored in the polished floor: blurred, fading with distance, added as light.
+export const MIRROR_FRAG = /* glsl */ `
+uniform sampler2D map;
+uniform float uOpacity;
+varying vec2 vUv;
+void main() {
+  vec3 col = texture2D(map, vec2(vUv.x, 1.0 - vUv.y), 2.6).rgb;
+  float fade = pow(vUv.y, 1.6) * (1.0 - smoothstep(0.42, 0.5, abs(vUv.x - 0.5)));
+  vec3 lit = col * fade * uOpacity;
+  gl_FragColor = vec4(lit, max(lit.r, max(lit.g, lit.b)));   // light carries its own coverage, or browsers drop it
 }`;
 
 // Meters and the tonearm: one soft key light, no textures.
@@ -264,4 +285,45 @@ varying float vD;
 void main() {
   float a = uOpacity * smoothstep(1.0, 7.0, vD) * (1.0 - smoothstep(26.0, 60.0, vD));
   gl_FragColor = vec4(0.94, 0.92, 0.88, a);
+}`;
+
+// Heavy Rotation: the floor is one enormous record. Its grooves glow in the
+// colour of the song in hand and send out a pulse with every beat of a preview.
+export const DECK_FRAG = /* glsl */ `
+uniform vec3 uTone;
+uniform vec2 uCenter;
+uniform float uTime, uLevel, uOpacity;
+varying vec3 vW;
+void main() {
+  float r = length(vW.xz - uCenter);
+  float pool = exp(-r * r * 0.085);
+  float fw = max(fwidth(r), 1e-4);
+  float groove = pow(0.5 + 0.5 * sin(r * 11.0 - uTime * 0.7), 8.0) * (1.0 - smoothstep(0.02, 0.09, fw));
+  float beat = pow(0.5 + 0.5 * sin(r * 2.1 - uTime * 3.2), 12.0) * uLevel * 2.4;
+  float reach = exp(-r * 0.2);
+  vec3 col = uTone * (pool * 0.30 + groove * 0.075 * reach + beat * reach * 0.7);
+  vec3 lit = col * uOpacity;
+  gl_FragColor = vec4(lit, max(lit.r, max(lit.g, lit.b)));
+}`;
+
+// Certified: a round stage of dark glass. The records stand on its track and
+// are mirrored in it; the rim and track glow in the colour of the milestone.
+export const STAGE_FRAG = /* glsl */ `
+uniform vec3 uTone;
+uniform vec2 uCenter;
+uniform float uR, uOpacity, uVeil, uGlow;
+varying vec3 vW;
+void main() {
+  float r = length(vW.xz - uCenter);
+  float fw = max(fwidth(r), 1e-4);
+  float edge = uR + 1.75;
+  float disc = 1.0 - smoothstep(edge - fw, edge + fw, r);
+  float rim = exp(-pow((r - edge + 0.03) / 0.022, 2.0));
+  float track = exp(-pow((r - uR) / 0.016, 2.0));
+  float grooves = pow(0.5 + 0.5 * sin(r * 30.0), 10.0) * (1.0 - smoothstep(0.02, 0.07, fw)) * disc;
+  float pool = exp(-r * r * 0.07) * disc;
+  vec3 glow = uTone * (rim * 1.5 + track * 0.55 + grooves * 0.045 + pool * 0.12) * uGlow;
+  // premultiplied: the glow is added, the glass darkens whatever lies under it
+  vec3 lit = glow * uOpacity;
+  gl_FragColor = vec4(lit, max(disc * uVeil * uOpacity, max(lit.r, max(lit.g, lit.b))));
 }`;

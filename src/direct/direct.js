@@ -3,6 +3,10 @@
 // with ?direct (see the end of main.js and tools/direct-server.js).
 import { Pane } from 'tweakpane';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { DEFAULTS } from '../tune.js';
+import { SCHEMA } from './schema.js';
+import { mountMover } from './move.js';
+import { mountRingEditor } from './rings.js';
 import './direct.css';
 
 const FIXED_ROOMS = new Set([1, 4]); // the helix and the corridor move their own camera
@@ -34,7 +38,9 @@ export function mount(api) {
   let toastTimer = 0;
   const toast = (text) => { setBanner(text); clearTimeout(toastTimer); toastTimer = setTimeout(() => setBanner(modeHint()), 1600); };
   const modeHint = () => mode === 'pin' ? 'Pin mode · click anything to leave a note · Esc to stop'
-    : mode === 'free' ? 'Free camera · drag to orbit · right-drag to pan · scroll to zoom · Esc to stop' : '';
+    : mode === 'free' ? 'Free camera · drag to orbit · right-drag to pan · scroll to zoom · Esc to stop'
+    : mode === 'move' ? 'Move mode · click any text or control, then drag it · Esc to stop'
+    : mode === 'rings' ? 'Ring editor · click a ring to pick it · drag sideways to turn it, up or down to open or flatten it · scroll to resize · Esc to stop' : '';
 
   /* ---------- the panel ---------- */
   const pane = new Pane({ container: shell, title: 'Direct' });
@@ -42,6 +48,8 @@ export function mount(api) {
   pane.addBinding(status, 'where', { readonly: true, label: 'room' });
   const pinBtn = pane.addButton({ title: 'Pin a note   N' });
   const freeBtn = pane.addButton({ title: 'Free camera   C' });
+  const moveBtn = pane.addButton({ title: 'Move things   M' });
+  moveBtn.on('click', () => setMode(mode === 'move' ? null : 'move'));
   pinBtn.on('click', () => setMode(mode === 'pin' ? null : 'pin'));
   freeBtn.on('click', () => setMode(mode === 'free' ? null : 'free'));
 
@@ -57,25 +65,35 @@ export function mount(api) {
   });
   clearShot.on('click', () => { delete tune.rooms[api.room]; saveTune(); toast('Built-in camera restored'); });
 
-  const slider = (folder, obj, key, min, max, step, label) => folder.addBinding(obj, key, { min, max, step, label });
-  const entrance = pane.addFolder({ title: 'Entrance', expanded: false });
-  slider(entrance, tune.entrance, 'orbitSpeed', 0, 0.3, 0.002, 'orbit speed');
-  slider(entrance, tune.entrance, 'cardScale', 0.4, 1.8, 0.01, 'card size');
-  slider(entrance, tune.entrance, 'recordScale', 0.4, 1.8, 0.01, 'record size');
-  const wall = pane.addFolder({ title: 'Album wall', expanded: false });
-  slider(wall, tune.albumWall, 'step', 0.2, 0.7, 0.005, 'spacing');
-  slider(wall, tune.albumWall, 'plate', 1.2, 3.6, 0.01, 'sleeve size');
-  slider(wall, tune.albumWall, 'y', -1, 1.5, 0.01, 'height');
-  const cam = pane.addFolder({ title: 'Camera feel', expanded: false });
-  slider(cam, tune.camera, 'fovOffset', -15, 25, 0.5, 'lens (fov +/-)');
-  slider(cam, tune.camera, 'parallax', 0, 3, 0.05, 'mouse parallax');
-  slider(cam, tune.camera, 'follow', 1, 15, 0.25, 'camera follow');
+  // Sliders, switches and colours, built from schema.js. A folder tied to a room opens when you enter it.
+  const at = (path) => { const keys = path.split('.'); const key = keys.pop(); return [keys.reduce((o, k) => o[k], tune), keys.reduce((o, k) => o[k], DEFAULTS), key]; };
+  const roomFolders = [];
+  for (const group of SCHEMA) {
+    const folder = pane.addFolder({ title: group.title, expanded: false });
+    if (group.room != null) roomFolders.push({ folder, room: group.room });
+    for (const [path, label, min, max, step] of group.rows) {
+      const [obj, , key] = at(path);
+      folder.addBinding(obj, key, min == null ? { label } : { label, min, max, step });
+    }
+    folder.addButton({ title: 'Reset this group' }).on('click', () => {
+      for (const [path] of group.rows) { const [obj, def, key] = at(path); obj[key] = def[key]; }
+      pane.refresh(); saveTune();
+    });
+  }
+  const layoutFolder = pane.addFolder({ title: 'Layout (Move mode)', expanded: false });
+  layoutFolder.addButton({ title: 'Show hidden things in this room' }).on('click', () => mover.showHidden());
+  layoutFolder.addButton({ title: 'Put this room back as designed' }).on('click', () => mover.resetRoom());
+  let openRoom = -1;
+  const followRoom = (k) => {
+    if (k === openRoom) return; openRoom = k;
+    for (const f of roomFolders) f.folder.expanded = f.room === k;
+  };
 
   let tuneTimer = 0;
   function saveTune() {
     clearTimeout(tuneTimer);
     tuneTimer = setTimeout(() => post('tune', tune).then(() => toast('Saved')).catch((e) => toast('Could not save: ' + e.message)), 300);
-    api.queueFrame();
+    api.applyPage(); api.queueFrame();
   }
   pane.on('change', (ev) => { if (ev.target.key !== 'where') saveTune(); });
 
@@ -88,7 +106,10 @@ export function mount(api) {
     if (mode === 'free' && next !== 'free') stopFree();
     mode = next;
     if (mode === 'free') startFree();
-    layer.dataset.mode = mode || '';
+    layer.dataset.mode = mode === 'move' ? '' : mode || '';
+    ringEditor.set(mode === 'rings');
+    mover.set(mode === 'move');
+    moveBtn.title = mode === 'move' ? 'Stop moving   Esc' : 'Move things   M';
     pinBtn.title = mode === 'pin' ? 'Stop pinning   Esc' : 'Pin a note   N';
     freeBtn.title = mode === 'free' ? 'Back to the tour   Esc' : 'Free camera   C';
     setBanner(modeHint());
@@ -122,7 +143,7 @@ export function mount(api) {
 
   function capture(x, y) {
     // Render now so the drawing buffer still holds this frame when it is read.
-    gallery.renderer.render(gallery.scene, gallery.viewCamera || gallery.camera);
+    gallery.draw();
     const scale = Math.min(1, 1600 / canvas.width);
     const out = document.createElement('canvas');
     out.width = Math.round(canvas.width * scale); out.height = Math.round(canvas.height * scale);
@@ -143,7 +164,7 @@ export function mount(api) {
     const x = e.clientX, y = e.clientY;
     const hit = gallery.viewCamera ? null : gallery.pick(x, y);
     // pick() ignores the record itself; name it so a note about it says so.
-    const onRecord = !hit && !gallery.viewCamera && gallery.rec.mesh.visible && gallery.ray.intersectObject(gallery.rec.mesh).length > 0;
+    const onRecord = !hit && !gallery.viewCamera && gallery.rec.mesh.visible && gallery.ray.intersectObject(gallery.rec.mesh, true).length > 0;
     const image = capture(x, y);
     const context = {
       room: { index: api.room, name: api.rooms[api.room] },
@@ -203,17 +224,18 @@ export function mount(api) {
   /* ---------- the notes list ---------- */
   function renderList() {
     const open = notes.filter((n) => n.status === 'open').length;
-    listHead.textContent = notes.length ? `Notes · ${open} open · ${notes.length - open} done` : 'No notes yet. Press N and click anything.';
+    const asked = notes.filter((n) => n.status === 'question').length;
+    listHead.textContent = notes.length ? `Notes · ${open} open` + (asked ? ` · ${asked} need your answer` : '') : 'No notes. Press N and click anything. Finished notes clear themselves.';
     list.replaceChildren(...notes.slice().reverse().map((n) => {
-      const li = el('li', n.status === 'open' ? '' : 'is-done');
+      const li = el('li', n.status === 'open' ? '' : n.status === 'question' ? 'is-question' : 'is-done');
       const go = el('button', 'direct-notes__go');
-      go.append(el('b', null, n.id), el('span', null, n.text), el('small', null, n.status === 'open' ? n.room.name : n.status));
+      go.append(el('b', null, n.id), el('span', null, n.text), el('small', null, n.status === 'open' ? n.room.name : n.status === 'question' ? 'Claude asks' : 'done'));
+      if (n.reply) go.append(el('em', 'direct-notes__reply', n.reply));
       go.addEventListener('click', () => showNote(n));
       const del = el('button', 'direct-notes__del', '×'); del.title = 'Delete note';
       del.addEventListener('click', async () => {
         await post('note-delete', { id: n.id }); notes = notes.filter((m) => m !== n); renderList(); drawPins();
       });
-      if (n.reply) li.title = n.reply;
       li.append(go, del); return li;
     }));
   }
@@ -228,6 +250,8 @@ export function mount(api) {
     const key = e.key.toLowerCase();
     if (key === 'n') setMode(mode === 'pin' ? null : 'pin');
     else if (key === 'c') setMode(mode === 'free' ? null : 'free');
+    else if (key === 'm') setMode(mode === 'move' ? null : 'move');
+    else if (key === 'r') { if (mode !== 'rings') api.goTo(0); setMode(mode === 'rings' ? null : 'rings'); }
     else if (key === 'h') shell.hidden = !shell.hidden;
     else if (e.key === 'Escape' && mode && !draft) setMode(null);
     else return;
@@ -239,6 +263,7 @@ export function mount(api) {
     const k = api.room, item = api.item >= 0 ? ` · ${api.item + 1}/${api.itemCount()}` : '';
     const where = `${String(k).padStart(2, '0')} ${api.rooms[k]}${item}${tune.rooms[k] ? ' · framed' : ''}`;
     if (status.where !== where) { status.where = where; pane.refresh(); }
+    followRoom(k);
   }, 250);
 
   fetch('/__direct/notes').then((r) => r.json()).then((data) => {
@@ -248,6 +273,9 @@ export function mount(api) {
     const n = wanted && notes.find((m) => m.id === wanted);
     if (n) setTimeout(() => showNote(n), 600); else drawPins();
   });
+  const mover = mountMover({ api, tune, save: () => saveTune(), toast });
+  const ringEditor = mountRingEditor({ api: { ...api, setMode: (m) => { if (m === 'rings') api.goTo(0); setMode(m); } }, gallery, tune, pane, layer, save: () => saveTune(), toast });
+  roomFolders.push({ folder: ringEditor.folder, room: 0 });
   setMode(null);
   return { setMode };
 }

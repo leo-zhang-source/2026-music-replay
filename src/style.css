@@ -714,3 +714,28 @@ body[data-room="helix"] .steps { left: auto; right: var(--pad); transform: none;
   .album-neighbor { min-height: 26px; }
   .album-no { margin-bottom: .35em; }
 }
+
+/* ---------- 2026-12 direction pass ---------- */
+/* Album Helix: only the album in front is named, and the room takes its colour. */
+.album-sheet { grid-template-rows: auto 1fr; }
+.ground::before {
+  background:
+    radial-gradient(ellipse 46% 70% at 37% 48%, color-mix(in oklab, rgb(var(--tone)) calc(38% * var(--helix-wash, 1)), #0d0c10), color-mix(in oklab, rgb(var(--tone)) calc(17% * var(--helix-wash, 1)), #0d0c10) 58%, transparent),
+    radial-gradient(ellipse 42% 60% at 79% 53%, color-mix(in oklab, rgb(var(--tone)) calc(14% * var(--helix-wash, 1)), #0d0c10), transparent), #0d0c10;
+}
+@media (max-aspect-ratio: 94/100) {
+  .ground::before { background: radial-gradient(ellipse 85% 57% at 49% 24%, color-mix(in oklab, rgb(var(--tone)) calc(36% * var(--helix-wash, 1)), #0d0c10), color-mix(in oklab, rgb(var(--tone)) calc(15% * var(--helix-wash, 1)), #0d0c10) 63%, transparent), #0d0c10; }
+}
+/* Direct mode switches that ship with the site */
+.no-strip { --obi: 0px; }
+.no-strip .obi { display: none; }
+.grain { opacity: var(--grain, 0.17); }
+
+/* Certified: no wall behind the records now, just a dark room tinted by the milestone. */
+.ground::after { background: radial-gradient(ellipse 62% 58% at 58% 46%, color-mix(in oklab, rgb(var(--tone)) 13%, #121117), #0c0c12 72%); }
+
+/* Where the Minutes Went: the lists share one column so the stacks of sleeves have the right half. */
+.ledger { width: min(30rem, 38%); }
+.ledger__grid { grid-template-columns: 1fr; }
+.room--flow::before { background: linear-gradient(to right, rgb(11 10 9 / 0.82) 30%, rgb(11 10 9 / 0) 56%); }
+.is-compact .ledger { width: 100%; }

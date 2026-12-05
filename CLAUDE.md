@@ -10,17 +10,29 @@ npm run direct     # vite dev server, opens /?direct
 
 - **N** — pin mode: click anything, type a note. Saved to `direction/notes.json` with a screenshot in `direction/shots/NNN.jpg` (3D layer only, red crosshair = where they clicked), the room, item, scroll position, camera pose and the cover under the click (`target`).
 - **C** — free camera (orbit / pan / zoom). "Use free-camera view for this room" writes the shot into `src/tune.json` → `rooms[<room index>].camera`. Rooms 1 (helix) and 4 (corridor) drive their own camera and can't be framed this way.
-- Sliders (Entrance, Album wall, Camera feel) write `src/tune.json` live; `scene.js` reads it and it ships in the build.
+- **M** — Move tool: click any block of text or interface, drag it, `[` `]` resize, arrows nudge, Delete hides, `0` resets. Saved to `tune.layout` (selector → offset in vw/vh, scale, hidden) and applied by `src/layout.js`, which ships.
+- Sliders, switches and colours are generated from `src/direct/schema.js`. Defaults live in `src/tune.js` (`DEFAULTS`); `src/tune.json` holds what the owner changed and is merged over them. Both ship in the build.
+- **R** — ring editor for the entrance: click a ring, drag sideways to turn it, up/down to open or flatten it, scroll to resize. Each ring also has its own sliders (size, open, turn, speed, share of covers, cover size), plus add / copy / remove and starting shapes. Rings live in `tune.entrance.rings`; `src/orbit.js` keeps covers from touching whatever the settings, so don't bypass `buildRings`.
 - **H** hides the panel, **Esc** leaves a mode.
 
-Code: `src/direct/` (panel), `tools/direct-server.js` (Vite middleware under `/__direct`, `apply: 'serve'`), hook at the end of `boot()` in `src/main.js`. None of it is in `npm run build` output — keep it that way.
+Code: `src/direct/` (panel, schema, move tool), `tools/direct-server.js` (Vite middleware under `/__direct`, `apply: 'serve'`), hook at the end of `boot()` in `src/main.js`. None of it is in `npm run build` output — keep it that way (`grep -rlE "direct-panel|__direct|tweakpane" dist` must find nothing).
+
+## How the scene is put together
+
+- `src/look.js` — lens pass (bloom, vignette, colour fringe) and the studio lights that records reflect. The canvas is transparent over the page; the last pass keeps alpha correct, so don't add passes that write alpha.
+- `src/record.js` — the 3D record (vinyl and the metal award pressings). `src/orbit.js` — the entrance rings; its maths guarantees cards never intersect, so keep card size tied to `ring.size`.
+- The Long Players room is lit by maps baked in Blender: `tools/blender/bake_gallery_bay.py` → `public/light/*.png` (red = lamp, green = bounce off the sleeve, blue = occlusion). Re-bake with `/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/bake_gallery_bay.py -- public/light` (about 2.5 minutes).
+- Anything that adds light (glow floors, reflections, bloom) must also write alpha at least as large as its brightest channel. Browsers discard colour brighter than its own alpha, which shows up as a dark hole in the glow.
+- Certified is a ring of records on a glass stage with mirrored twins (`buildStage`); Where the Minutes Went is ten instanced stacks of sleeves (`buildStacks`), spaced so they cannot touch.
+- In dev, `window.__gallery` is the scene (`__gallery.tune` is live).
 
 ### When the owner says "do my notes" / "check my notes"
 
 1. Read `direction/notes.json`; work on notes with `"status": "open"`, oldest first.
 2. Look at each note's `shot` image. To see the live view (including page text), open `http://127.0.0.1:<port>/?direct&note=<id>` in the browser pane; it jumps to that note's scroll position and camera.
 3. Make the change. If a request is ambiguous, ask rather than guess. Treat `src/tune.json` values they set as deliberate.
-4. Set the note's `status` to `"done"` (or `"question"`) and add a short `"reply"` saying what changed. Don't delete notes; the owner deletes them in the panel.
+4. When a note is finished, **delete it** from `direction/notes.json` and delete its screenshot in `direction/shots/`; the owner asked for completed notes to clear automatically. Say what changed in the chat reply instead. Only when you need their answer, keep the note with `"status": "question"` and a short `"reply"` (the panel shows it under the note). The dev server also drops any note marked `"done"` when the panel loads.
 5. Check the result in the browser pane before reporting back.
+6. After finishing the newest note, commit and push the branch to GitHub (the owner asked for this as the standing routine). Don't merge into `main` unless they say so: `main` is what publishes the live site.
 
-To add a new slider: put the value in `src/tune.json`, read it via `this.tune` in `scene.js`, and add a binding in `src/direct/direct.js`.
+To add a new control: add its default to `DEFAULTS` in `src/tune.js`, read it via `this.tune` in `scene.js` (or `applyPageTune()` in `main.js` for page-level things), and add a row to `src/direct/schema.js`.

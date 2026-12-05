@@ -106,9 +106,14 @@ export class AlbumHelix {
     this.group.visible = visible;
     if (!visible) {
       this.heldFocus = null;
+      this.arrive = k > HELIX_ROOM ? 1 : k === 0 ? 0 : this.arrive;
       return;
     }
-    const phase = entrance ? b : 1;
+    // The arrival also plays out in time, so a quick flick of the wheel cannot make it snap.
+    const aim = entrance ? b : 1, calm = this.gallery.snap || this.gallery.reduced;
+    this.arrive = this.arrive === undefined || calm ? aim : this.arrive + (aim - this.arrive) * (1 - Math.exp(-dt * 3.2));
+    if (Math.abs(aim - this.arrive) < 0.0015) this.arrive = aim;
+    const phase = this.arrive;
     const fade = entrance ? 1 : 1 - smooth(0, 0.87, b);
     const slot = OPENING_ALBUM + (entrance ? 0 : this.gallery.F(HELIX_ROOM, u));
     // The last and first scroll stops are neighbours on the same ribbon.
@@ -116,12 +121,9 @@ export class AlbumHelix {
     const jump = this.gallery.snap || this.gallery.reduced;
     this.focus += (target - this.focus) * (jump ? 1 : 1 - Math.exp(-dt * 13));
     if (Math.abs(target - this.focus) < 0.001) this.focus = target;
-    if (entrance) {
-      for (const origin of this.origins) origin.plate.mesh.visible = false;
-    }
     if (phase === 1 && fade === 1 && this.heldFocus === this.focus) return;
     this.heldFocus = phase === 1 && fade === 1 ? this.focus : null;
-    const origins = phase < 1 ? this.entryFrames() : null;
+    const origins = null;
     for (const piece of this.pieces) {
       const { item, mesh, flat } = piece;
       const frame = pose(

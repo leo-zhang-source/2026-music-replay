@@ -2,7 +2,9 @@ import './style.css';
 import { studies, mountGenreRoom } from './genres.js';
 import { OBJECT_BY_ID, PREFIX, ROOMS, COUNTS, HELIX_ROOM, ALBUM_ROOM, albumAt, albumSlot } from './collection.js';
 import { createStillGallery } from './still-gallery.js';
-import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, STATIONS, fmt, dur, hours, amUrl, cover, square } from './data.js';
+import { tune } from './tune.js';
+import { applyLayout } from './layout.js';
+import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, fmt, dur, hours, amUrl, cover, square } from './data.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -250,7 +252,6 @@ for (const button of albumNeighbors) {
 }
 
 PLAYLISTS.forEach((p, i) => $('#list-playlists').append(h('li', { style: `--v:${(p.minutes / PLAYLISTS[0].minutes).toFixed(3)};--i:${i}` }, h('span', {}, pad(p.rank)), h('b', {}, p.name), h('small', {}, `${fmt(p.minutes)} min`))));
-STATIONS.forEach((s) => $('#list-stations').append(h('li', {}, h('span', {}, pad(s.rank)), h('b', {}, s.name), h('small', {}, `${fmt(s.minutes)} min`))));
 new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('is-in')), { threshold: 0.25 }).observe($('.ledger__grid'));
 
 /* ---------- object labels ---------- */
@@ -298,7 +299,7 @@ function showFocus(room, i) {
     }
   } else if (room === 'albums') {
     const a = ALBUMS[i];
-    setFields(P, { rank: pad(a.rank), title: a.title, sub: a.artist, stat: `${a.minutes} minutes` });
+    setFields(P, { rank: pad(a.rank), title: a.title, sub: a.artist });
   } else if (room === 'months') {
     const m = MONTHS[i], q = (k) => P.querySelector(`[data-f="${k}"]`);
     setFields(P, { month: m.en, song: m.song.title, songby: m.song.artist || '', artist: m.artist ? m.artist[0] : '', album: m.album ? m.album[0] : '' });
@@ -507,8 +508,8 @@ detail.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) 
 const cursor = $('#cursor'), cursorText = $('span', cursor);
 let cursorLabel = '';
 function setCursor(label) { if (label === cursorLabel) return; cursorLabel = label; if (label) cursorText.textContent = label; cursor.classList.toggle('is-on', !!label); }
-let down = null, dragging = false, over = false, moved = false, movedAt = 0, px = 0, py = 0, hinted = { 0: false, 8: false };
-const freeRoom = () => cur.k === 0 || cur.k === 8;
+let down = null, dragging = false, over = false, moved = false, movedAt = 0, px = 0, py = 0, hinted = { 0: false, 6: false, 8: false };
+const freeRoom = () => cur.k === 0 || cur.k === 6 || cur.k === 8;
 canvas.addEventListener('pointerdown', (e) => {
   if (!gallery || e.button || detailPlate || !e.isPrimary) return;
   down = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, touch: e.pointerType === 'touch' }; dragging = false;
@@ -564,9 +565,11 @@ function aimTone(st) {
   else if (room === 'songs') c = by['s' + i]?.tone;
   else if (room === 'albums') c = by['l' + i]?.tone;
   else if (room === 'helix') {
-    toneT[0] = 213; toneT[1] = 157; toneT[2] = 137;
-    gallery.rec.label.setHex(0xd7a289);
-    return;
+    // The room takes the colour of the album in front; the record stays the one from the entrance.
+    gallery.rec.label.copy(gallery.defaultTone);
+    const album = tune.helix.matchAlbum && !hov && !detailPlate ? by['l' + i]?.tone : null;
+    if (!album) { if (!c) { toneT[0] = 213; toneT[1] = 157; toneT[2] = 137; return; } }
+    else { const [r, g, b] = gallery.rgb(album); toneT[0] = r * 0.84 + 36; toneT[1] = g * 0.84 + 34; toneT[2] = b * 0.84 + 38; return; }
   }
   else if (room === 'months') c = by['ms' + i]?.tone;
   else if (room === 'genres') { [toneT[0], toneT[1], toneT[2]] = studies[i].ink; return; }
@@ -575,7 +578,7 @@ function aimTone(st) {
   if (!c) return;
   const [r, g, b] = gallery.rgb(c); const lift = c === gallery.defaultTone ? 0 : 0.20;
   toneT[0] = r * (1 - lift) + 240 * lift; toneT[1] = g * (1 - lift) + 232 * lift; toneT[2] = b * (1 - lift) + 244 * lift;
-  if (!hov && !detailPlate) gallery.rec.label.copy(c);
+  if (!hov && !detailPlate && room !== 'helix') gallery.rec.label.copy(c);
 }
 function paintTone(dt) {
   const k = reduced ? 1 : 1 - Math.exp(-dt * 4.5); let ch = false;
@@ -593,6 +596,7 @@ const cur = { k: 0, idx: -1, key: '' };
 const marquee = $('.marquee'), ruler = $('#ruler'), roomNo = $('#room-no');
 const ground = $('.ground');
 let lastRoom = -1, lastLight = -1, lastOpeningUI = 1;
+let genrePosition = 0;
 function displayIndex(k, u) {
   const n = COUNTS[ROOMS[k]];
   if (!n) return -1;
@@ -650,7 +654,14 @@ function sync(st, dt) {
     gallery?.setHover(null); setCursor('');
     lastRoom = shown; body.dataset.room = ROOMS[shown]; roomNo.textContent = pad(shown);
     navButtons.forEach((nb, i) => (i === shown ? nb.setAttribute('aria-current', 'true') : nb.removeAttribute('aria-current')));
-    body.classList.toggle('is-grab', shown === 0 || shown === 8);
+    body.classList.toggle('is-grab', shown === 0 || shown === 6 || shown === 8);
+  }
+  // Genre Studies: the stack of sleeves follows the scroll, resting a moment on each one.
+  {
+    const last = studies.length - 1, raw = u * last, whole = Math.floor(raw);
+    const target = k === genreRoom ? whole + smooth(0.22, 0.78, raw - whole) : k > genreRoom ? last : 0;
+    genrePosition += (target - genrePosition) * (reduced || dt === 0 || k !== genreRoom ? 1 : 1 - Math.exp(-dt * 9));
+    genreView.scrub(genrePosition);
   }
   const helixWeight = k === 0 ? blend : k === HELIX_ROOM ? 1 - blend : 0;
   ground.style.setProperty('--helix-light', helixWeight.toFixed(4));
@@ -690,7 +701,7 @@ function sync(st, dt) {
     const f = clamp(gallery.focus.milestones, 0, MILESTONES.length - 1), i0 = Math.floor(f), i1 = Math.min(i0 + 1, MILESTONES.length - 1);
     const day = MILESTONES[i0].day + (MILESTONES[i1].day - MILESTONES[i0].day) * (f - i0);
     ruler.style.setProperty('--at', (day / 365).toFixed(4));
-    const [cx] = gallery.project(gallery.discX(), 0, 1.3); plaques.milestones.style.setProperty('--cx', cx.toFixed(1) + 'px');
+    const [cx] = gallery.project(gallery.certFocus.x, gallery.certFocus.y, gallery.certFocus.z); plaques.milestones.style.setProperty('--cx', cx.toFixed(1) + 'px');
   }
   // hover
   if (moved && !dragging && !detailPlate && !indexSheet.open) {
@@ -703,6 +714,18 @@ function sync(st, dt) {
   if (cursorLabel.startsWith('Drag') && (!freeRoom() || b > 0.3 || performance.now() - movedAt > 2200)) setCursor('');
   aimTone({ k: fk }); paintTone(dt);
 }
+
+/* ---------- page-level settings from the Direct panel ---------- */
+function applyPageTune() {
+  const P = tune.page, root = document.documentElement;
+  body.classList.toggle('no-strip', !P.strip);
+  root.style.setProperty('--grain', P.grain);
+  root.style.setProperty('--bg', P.background);
+  root.style.setProperty('--helix-wash', tune.helix.wash);
+  root.style.fontSize = P.textScale === 1 ? '' : P.textScale * 100 + '%';
+  applyLayout();
+}
+applyPageTune();
 
 /* ---------- loop ---------- */
 let last = performance.now(), frameId = 0, inFooter = false;
@@ -785,13 +808,14 @@ async function boot() {
   onResize();
   loader.classList.add('is-done'); body.classList.add('is-ready');
   gallery?.start(); queueFrame();
+  if (import.meta.env.DEV) window.__gallery = gallery;
   // Direct mode: a local tool for directing the design. Dev server only, never in the build.
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('direct') && gallery) {
     import('./direct/direct.js').then(({ mount }) => mount({
       gallery, canvas, queueFrame, rooms: ROOM_META,
       get room() { return cur.k; }, get item() { return cur.idx; },
       itemCount: () => COUNTS[ROOMS[cur.k]] || 0,
-      goTo: (y) => landAt(y),
+      goTo: (y) => landAt(y), applyPage: applyPageTune,
     }));
   }
   if (gallery) {

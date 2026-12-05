@@ -1,18 +1,103 @@
 {
+  "look": {
+    "post": true,
+    "bloom": 0,
+    "bloomRadius": 0.72,
+    "bloomThreshold": 0.92,
+    "vignette": 0.42,
+    "aberration": 0.0011,
+    "exposure": 1,
+    "reflections": 1
+  },
+  "page": {
+    "strip": true,
+    "grain": 0.17,
+    "background": "#0c0c12",
+    "toneGlow": 1,
+    "textScale": 1
+  },
+  "record": {
+    "gloss": 0.62,
+    "grooves": 0.9,
+    "rainbow": 0.35,
+    "labelColor": ""
+  },
   "entrance": {
     "orbitSpeed": 0.048,
-    "cardScale": 1,
-    "recordScale": 1
+    "cardScale": 0.91,
+    "recordScale": 0.99,
+    "ringSize": 0.7299999999999999,
+    "rings": [
+      {
+        "radius": 5.63,
+        "lean": 15.6,
+        "turn": -9.4,
+        "speed": 1.43,
+        "share": 3,
+        "size": 1.03
+      },
+      {
+        "radius": 4.08,
+        "lean": 15.7,
+        "turn": 9.5,
+        "speed": 1.43,
+        "share": 3,
+        "size": 1.03
+      },
+      {
+        "radius": 3.17,
+        "lean": 15.7,
+        "turn": -9.3,
+        "speed": 0.95,
+        "share": 3,
+        "size": 1.3
+      }
+    ],
+    "facing": 0,
+    "upright": false,
+    "bob": 0.5
+  },
+  "helix": {
+    "matchAlbum": true,
+    "wash": 1
+  },
+  "songs": {
+    "fan": 1,
+    "deckLight": 1
   },
   "albumWall": {
-    "step": 0.37,
+    "step": 0.405,
     "plate": 2.35,
-    "y": 0.2
+    "y": 0.2,
+    "light": 1.2,
+    "warmth": 0.75,
+    "wall": 0.42,
+    "spill": 0.32999999999999996,
+    "floorGloss": 0.4700000000000001,
+    "labels": false
+  },
+  "milestones": {
+    "ringSize": 1,
+    "discSize": 1,
+    "reflection": 0.72,
+    "stageGlow": 1
+  },
+  "ledger": {
+    "size": 1,
+    "turn": 0.09,
+    "glow": 1,
+    "labels": true
+  },
+  "months": {
+    "lines": 0.37999999999999995,
+    "coverSize": 0.6,
+    "glow": 0.48
   },
   "camera": {
     "fovOffset": 0,
     "parallax": 1,
     "follow": 5
   },
-  "rooms": {}
+  "rooms": {},
+  "layout": {}
 }

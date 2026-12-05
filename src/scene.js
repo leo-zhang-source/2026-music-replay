@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { AlbumHelix } from './album-helix.js';
 import { OBJECTS, ROOMS, COUNTS, HELIX_ROOM, ALBUM_ROOM } from './collection.js';
-import { PLATE_VERT, PLATE_FRAG, DISC_VERT, DISC_FRAG, WALL_VERT, WALL_FRAG, FLOOR_FRAG, HARD_VERT, HARD_FRAG, STAFF_VERT, STAFF_FRAG } from './shaders.js';
+import { PLATE_VERT, PLATE_FRAG, DISC_VERT, DISC_FRAG, WALL_VERT, WALL_FRAG, FLOOR_FRAG, MIRROR_FRAG, DECK_FRAG, STAGE_FRAG, HARD_VERT, HARD_FRAG, STAFF_VERT, STAFF_FRAG } from './shaders.js';
 import { SONGS, ALBUMS, MONTHS, MILESTONES, PLAYLISTS, KIND, OWNER, fmt } from './data.js';
-import tune from './tune.json';
+import { tune } from './tune.js';
+import { Look } from './look.js';
+import { makeRecord, labelTexture } from './record.js';
+import { buildRings, orbitPose } from './orbit.js';
 
 const TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -16,7 +19,8 @@ const plateau = (f) => { const i = Math.floor(f); return i + smooth(0.2, 0.8, f 
 
 const D = 6; // corridor spacing between months
 
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _e = new THREE.Euler(), _qg = new THREE.Quaternion();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m = new THREE.Matrix4(), _e = new THREE.Euler(), _qg = new THREE.Quaternion();
+const _tone = new THREE.Color(), _obj = new THREE.Object3D(), _qg2 = new THREE.Quaternion();
 const setEuler = (q, x, y, z) => q.setFromEuler(_e.set(x, y, z, 'YXZ'));
 const mkState = () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1, a: 0, dim: 0, blur: 0, round: 0.035, dis: 1, frame: 0 });
 const mixState = (o, a, b, t) => {
@@ -81,6 +85,7 @@ export class Gallery {
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
     r.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene();
+    this.look = new Look(r, this.scene, tune);
     this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 220);
     this.camPos = new THREE.Vector3(0, 0, 11); this.camLook = new THREE.Vector3();
     this._cp = [new THREE.Vector3(), new THREE.Vector3()]; this._cl = [new THREE.Vector3(), new THREE.Vector3()];
@@ -92,6 +97,7 @@ export class Gallery {
     this.time = 0; this.intro = 0; this.started = false; this.snap = true;
     this.k = 0; this.u = 0; this.b = 0;
     this.mx = 0; this.my = 0; this.smx = 0; this.smy = 0;
+    this.stackYaw = -0.5; this.vstack = 0;
     this.yaw = 0; this.pitch = 0; this.vyaw = 0; this.vpitch = 0; this.spin = 0; this.vspin = 0;
     this.selected = null; this.hover = null; this.dimAll = 0; this.playing = 0; this.recSpin = 0;
     this.focus = { songs: 0, albums: 0, months: 0, milestones: 0 };
@@ -107,7 +113,7 @@ export class Gallery {
     this.spec = new Float32Array(16); this.level = 0; // live spectrum of whatever is playing
     this.buildPlates(); this.buildRecord(); this.buildDiscs();
     this.helix = new AlbumHelix(this);
-    this.buildRoom(); this.buildCorridor(); this.buildTonearm();
+    this.buildRoom(); this.buildCorridor(); this.buildDeck(); this.buildStage(); this.buildStacks(); this.buildTonearm();
     this.resize();
   }
 
@@ -122,7 +128,7 @@ export class Gallery {
     for (const o of OBJECTS) {
       const uniforms = {
         map: { value: this.blank }, uAspect: { value: o.aspect }, uRound: { value: 0.035 }, uOpacity: { value: 0 }, uDim: { value: 0 },
-        uBlur: { value: 0 }, uDis: { value: 1 }, uFrame: { value: 0 }, uHover: { value: 0 }, uLoaded: { value: 0 },
+        uBlur: { value: 0 }, uDis: { value: 1 }, uFrame: { value: 0 }, uHover: { value: 0 }, uLoaded: { value: 0 }, uGlow: { value: 0 },
         uSeed: { value: rnd() * 100 }, uTone: { value: new THREE.Color(0x2a2724) },
       };
       const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: PLATE_VERT, fragmentShader: PLATE_FRAG, transparent: true, side: THREE.DoubleSide });
@@ -137,6 +143,7 @@ export class Gallery {
     const order = cloud.map((p, i) => ({ p, k: (i * 0.6180339887) % 1 })).sort((a, b) => a.k - b.k);
     order.forEach((o, i) => (o.p.ci = i));
     this.cloudN = cloud.length;
+    this.orbitKey = ''; this.syncRings();
     // the closing image: every plate set in three rings around the record
     const radii = [2.04, 3.13, 4.22], total = radii.reduce((a, b) => a + b, 0);
     const counts = radii.map((r) => Math.round((this.cloudN * r) / total));
@@ -184,10 +191,11 @@ export class Gallery {
 
   buildRecord() {
     this.discGeo = new THREE.PlaneGeometry(2, 2);
-    const mat = this.discMaterial();
-    const mesh = new THREE.Mesh(this.discGeo, mat); mesh.frustumCulled = false; this.scene.add(mesh);
+    const record = makeRecord();
+    record.group.traverse((o) => { if (o.isMesh) o.userData.solid = true; });
+    this.scene.add(record.group);
     const st = () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1, a: 0, dim: 0, art: 0 });
-    this.rec = { mesh, u: mat.uniforms, cur: st(), tgt: st(), A: st(), B: st(), label: this.defaultTone.clone() };
+    this.rec = { mesh: record.group, record, cur: st(), tgt: st(), A: st(), B: st(), label: this.defaultTone.clone(), shown: this.defaultTone.clone() };
   }
 
   paintLabels() {
@@ -198,13 +206,13 @@ export class Gallery {
       const totalA = widths.reduce((a, b) => a + b, 0) / radius; let a = mid - totalA / 2;
       [...text].forEach((ch, i) => { const w = widths[i] / radius; a += w / 2; x.save(); x.rotate(a); x.translate(0, -radius); x.fillText(ch, 0, 0); x.restore(); a += w / 2; });
     };
-    this.rec.u.uLabelMap.value = this.makeLabel((x) => {
+    this.rec.record.setLabelMap(labelTexture((x) => {
       x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 486, 0, TAU); x.stroke();
       x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 150, 0, TAU); x.stroke();
       arc(x, 'REPLAY 2026', 350, 0, 132, 800, 125);
       arc(x, 'A YEAR IN SOUND  ·  SIDE A  ·  33⅓ RPM', 222, Math.PI, 44, 500, 110);
       x.save(); x.rotate(Math.PI); arc(x, OWNER.toUpperCase() + '  ·  STEREO', 430, 0, 40, 500, 110); x.restore();
-    });
+    }));
     const ring = (x, r, w = 4, dash) => { x.lineWidth = w; x.setLineDash(dash || []); x.beginPath(); x.arc(0, 0, r, 0, TAU); x.stroke(); x.setLineDash([]); };
     const spokes = (x, n, r0, r1, w = 5, alt = 0) => { x.lineWidth = w; for (let k = 0; k < n; k++) { const a = (k / n) * TAU, q = alt && k % 2 ? r0 + alt : r0; x.beginPath(); x.moveTo(Math.cos(a) * q, Math.sin(a) * q); x.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); x.stroke(); } };
     const motif = [
@@ -220,7 +228,9 @@ export class Gallery {
       (x) => { spokes(x, 96, 424, 482, 3); ring(x, 492, 4); },
     ];
     this.discs.forEach((d) => {
-      d.u.uLabelMap.value = this.makeLabel((x) => {
+      const css = (c) => '#' + c.getHexString();
+      d.record.label.color.set(0xffffff);
+      d.record.setLabelMap(labelTexture((x) => {
         // the label fills the whole texture; keep the art inside the playable part of a big-hole single
         const txt = fmt(d.data.n), fit = d.hole ? 0.74 : 1, px = (txt.length > 6 ? 226 : txt.length > 5 ? 256 : 310) * fit;
         motif[d.i](x);
@@ -229,7 +239,7 @@ export class Gallery {
         x.fillText(txt, 0, d.hole ? -235 : -28);
         x.fontStretch = 'normal'; x.font = `500 ${d.hole ? 50 : 58}px "Geist Mono", monospace`;
         x.fillText(KIND[d.data.kind].unit, 0, d.hole ? 250 : 186);
-      });
+      }, { paper: css(d.paper), ink: css(d.ink) }));
     });
     this.monthText.forEach((t) => {
       const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
@@ -268,11 +278,12 @@ export class Gallery {
       { t: [0.86, 0.9, 1.0], lr: 0.62, size: 1.08 },
     ];
     this.discs = MILESTONES.map((data, i) => {
-      const sp = spec[i], mat = this.discMaterial({ uLabelR: { value: sp.lr }, uMetal: { value: 1 }, uHole: { value: sp.hole || 0.018 } });
-      const U = mat.uniforms, dark = [0.012, 0.012, 0.014], soft = sp.t.map((v) => v * 0.82);
-      U.uTint.value.setRGB(...sp.t); U.uLabel.value.setRGB(...(sp.inv ? soft : dark)); U.uInk.value.setRGB(...(sp.inv ? dark : sp.t));
-      const mesh = new THREE.Mesh(this.discGeo, mat); mesh.visible = false; mesh.frustumCulled = false; this.scene.add(mesh);
-      return { i, data, mesh, u: U, size: sp.size || 1, hole: sp.hole || 0, p: new THREE.Vector3(i * 2, 0, 0), q: new THREE.Quaternion(), s: 1, lit: 0, first: true };
+      const sp = spec[i], dark = [0.012, 0.012, 0.014], soft = sp.t.map((v) => v * 0.82);
+      const record = makeRecord({ labelR: sp.lr, hole: sp.hole || 0.018, metal: sp.t.map((v) => v * 0.9) });
+      record.group.traverse((o) => { if (o.isMesh) o.userData.solid = true; });
+      record.group.visible = false; this.scene.add(record.group);
+      const paper = new THREE.Color().setRGB(...(sp.inv ? soft : dark), THREE.SRGBColorSpace), ink = new THREE.Color().setRGB(...(sp.inv ? dark : sp.t), THREE.SRGBColorSpace);
+      return { i, data, record, mesh: record.group, paper, ink, size: sp.size || 1, hole: sp.hole || 0, p: new THREE.Vector3(i * 2, 0, 0), q: new THREE.Quaternion(), s: 1, lit: 0, opacity: 0, first: true };
     });
   }
 
@@ -288,11 +299,38 @@ export class Gallery {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
     this.roomU = { uOn: { value: 0 }, uShift: { value: W.phi0 }, uStep: { value: W.step }, uRw: { value: W.R }, uPlate: { value: W.plate }, uPlateY: { value: W.y }, uCenter: { value: new THREE.Vector2(W.cx, W.cz) }, uFocus: { value: 0 }, uTones: { value: ALBUMS.map(() => new THREE.Color(0.5, 0.5, 0.5)) } };
     this.roomU.uWallLabels = { value: this.clear };
+    // Light for one bay, baked in Blender; see tools/blender/bake_gallery_bay.py.
+    const dark = new THREE.DataTexture(new Uint8Array([0, 0, 255, 255]), 1, 1); dark.needsUpdate = true;
+    const bake = (file, name) => {
+      loadImage(import.meta.env.BASE_URL + 'light/' + file, 30000).then((img) => {
+        const tex = new THREE.Texture(img);
+        tex.colorSpace = THREE.NoColorSpace; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+        this.roomU[name].value = tex;
+      }).catch(() => {});
+      return dark;
+    };
+    Object.assign(this.roomU, {
+      uBay: { value: bake('gallery-wall.png', 'uBay') }, uBayFloor: { value: bake('gallery-floor.png', 'uBayFloor') },
+      uLight: { value: 1 }, uWarmth: { value: 0.35 }, uWallTone: { value: 0.5 }, uSpill: { value: 1 }, uLabels: { value: 0 }, uGloss: { value: 0.55 },
+    });
     const mk = (frag) => new THREE.ShaderMaterial({ uniforms: this.roomU, vertexShader: WALL_VERT, fragmentShader: frag, transparent: true, side: THREE.DoubleSide });
     this.wallMesh = new THREE.Mesh(g, mk(WALL_FRAG)); this.wallMesh.renderOrder = -2; this.wallMesh.frustumCulled = false;
     const fg = new THREE.PlaneGeometry(W.R * 2.2, W.R * 2.2); fg.rotateX(-Math.PI / 2); fg.translate(W.cx, y0, W.cz);
     this.floorMesh = new THREE.Mesh(fg, mk(FLOOR_FRAG)); this.floorMesh.renderOrder = -3; this.floorMesh.frustumCulled = false;
     this.scene.add(this.wallMesh, this.floorMesh);
+    // Each sleeve is mirrored in the floor.
+    this.floorY = y0;
+    this.mirrors = ALBUMS.map((_, i) => {
+      const plate = this.byId['l' + i];
+      const material = new THREE.ShaderMaterial({
+        uniforms: { map: plate.u.map, uOpacity: { value: 0 } }, vertexShader: PLATE_VERT, fragmentShader: MIRROR_FRAG,
+        transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending,
+        blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+      });
+      const mesh = new THREE.Mesh(this.plates[0].mesh.geometry, material);
+      mesh.renderOrder = -1; mesh.visible = false; mesh.frustumCulled = false; this.scene.add(mesh);
+      return { plate, mesh };
+    });
   }
 
   hard(color) {
@@ -327,6 +365,112 @@ export class Gallery {
       mesh.visible = false; this.scene.add(mesh);
       return { m, i, mesh };
     });
+  }
+
+  buildDeck() {
+    const geo = new THREE.PlaneGeometry(60, 60); geo.rotateX(-Math.PI / 2);
+    this.deckU = { uTone: { value: new THREE.Color(1, 1, 1) }, uCenter: { value: new THREE.Vector2() }, uTime: { value: 0 }, uLevel: { value: 0 }, uOpacity: { value: 0 } };
+    this.deck = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      uniforms: this.deckU, vertexShader: WALL_VERT, fragmentShader: DECK_FRAG, transparent: true, depthWrite: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    }));
+    this.deck.position.y = -1.85; this.deck.renderOrder = -4; this.deck.visible = false; this.deck.frustumCulled = false;
+    this.scene.add(this.deck);
+  }
+
+  // Certified: a glass stage, and a mirrored twin of every record beneath it.
+  buildStage() {
+    const geo = new THREE.PlaneGeometry(40, 40); geo.rotateX(-Math.PI / 2);
+    this.stageU = { uTone: { value: new THREE.Color(1, 0.8, 0.5) }, uCenter: { value: new THREE.Vector2() }, uR: { value: 3.3 }, uOpacity: { value: 0 }, uVeil: { value: 0.72 }, uGlow: { value: 1 } };
+    this.stage = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      uniforms: this.stageU, vertexShader: WALL_VERT, fragmentShader: STAGE_FRAG, transparent: true, depthWrite: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    }));
+    this.stage.renderOrder = -5; this.stage.visible = false; this.stage.frustumCulled = false; this.scene.add(this.stage);
+    this.stageCenter = new THREE.Vector3(); this.certFocus = new THREE.Vector3();
+    // Each twin has its own materials so it can fade with depth below the glass.
+    this.stageFloor = { value: 0 };
+    const sink = (material) => {
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uFloorY = this.stageFloor;
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBelow; uniform float uFloorY;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvBelow = uFloorY - (modelMatrix * vec4(transformed, 1.0)).y;');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBelow;')
+          .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= (1.0 - smoothstep(0.0, 1.05, vBelow)) * 0.85;');
+      };
+      material.customProgramCacheKey = () => 'under-glass';
+      material.transparent = true; material.depthWrite = false;
+      return material;
+    };
+    for (const d of this.discs) {
+      d.mirror = d.record.group.clone();
+      d.twins = [];
+      d.mirror.traverse((o) => {
+        o.userData = {};
+        if (!o.isMesh) return;
+        o.renderOrder = -7 + (o.renderOrder || 0) * 0.1;
+        const copy = sink(o.material.clone()); d.twins.push([o.material, copy]); o.material = copy;
+      });
+      d.mirror.matrixAutoUpdate = false; d.mirror.visible = false; this.scene.add(d.mirror);
+    }
+  }
+
+  // Where the Minutes Went: ten stacks of sleeves, one sleeve for every five hours in a playlist.
+  buildStacks() {
+    const rnd = mulberry(4242), SLEEVE = 0.8, THICK = 0.034, PER = 300;
+    const group = (this.pileGroup = new THREE.Group()); group.visible = false; this.scene.add(group);
+    const cols = PLAYLISTS.map((p, i) => {
+      const r = 1.3 * Math.sqrt(i), a = i * 2.39996;       // a sunflower spiral: tallest in the middle, none closer than 1.3
+      return { i, p, n: Math.max(4, Math.round(p.minutes / PER)), x: r * Math.cos(a), z: r * Math.sin(a), shown: -1 };
+    });
+    const total = cols.reduce((sum, c) => sum + c.n, 0);
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(SLEEVE, THICK, SLEEVE), this.hard(0xffffff), total);
+    mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const items = [], color = new THREE.Color();
+    cols.forEach((c) => {
+      c.first = items.length;
+      for (let j = 0; j < c.n; j++) {
+        items.push({ c, j, yaw: (rnd() - 0.5) * 0.16, dx: (rnd() - 0.5) * 0.045, dz: (rnd() - 0.5) * 0.045, tint: rnd(), pick: rnd() });
+        mesh.setColorAt(items.length - 1, color.setRGB(0.5, 0.5, 0.5));
+      }
+      // the sleeve on top shows a cover
+      c.top = new THREE.Mesh(new THREE.PlaneGeometry(SLEEVE, SLEEVE).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a2724, transparent: true }));
+      c.top.frustumCulled = false; group.add(c.top);
+      // name tag
+      const cv = document.createElement('canvas'); cv.width = 640; cv.height = 176;
+      c.tagCanvas = cv;
+      c.tag = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5 * 176 / 640), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      c.tag.frustumCulled = false; group.add(c.tag);
+    });
+    group.add(mesh);
+    this.pile = { cols, items, mesh, SLEEVE, THICK, grown: -1, painted: false };
+  }
+
+  paintStacks() {
+    const P = this.pile, color = new THREE.Color(), cream = new THREE.Color(0.80, 0.77, 0.70), ink = new THREE.Color(0.035, 0.035, 0.04);
+    const covers = this.plates.filter((pl) => pl.cloud && !pl.missing);
+    P.items.forEach((it, i) => {
+      // spines: mostly the colours of the collection, with cream and black sleeves mixed in
+      const tone = covers[Math.floor(it.pick * covers.length)].tone;
+      if (it.tint < 0.58) color.copy(tone).multiplyScalar(0.85); else if (it.tint < 0.82) color.copy(cream); else color.copy(ink);
+      P.mesh.setColorAt(i, color);
+    });
+    P.mesh.instanceColor.needsUpdate = true;
+    const square = covers.filter((pl) => pl.aspect === 1);
+    P.cols.forEach((c) => {
+      const plate = square[(c.i * 5 + 2) % square.length];
+      c.top.material.map = plate.u.map.value; c.top.material.color.set(0xffffff); c.top.material.needsUpdate = true;
+      const x = c.tagCanvas.getContext('2d');
+      x.fillStyle = '#f0ece3'; x.textBaseline = 'alphabetic';
+      x.font = '500 44px "Geist Mono", monospace'; x.globalAlpha = 0.62; x.fillText(String(c.p.rank).padStart(2, '0'), 8, 70);
+      x.globalAlpha = 1; x.font = '620 62px "Mona Sans", sans-serif';
+      const name = c.p.name, width = x.measureText(name).width, fit = Math.min(1, 520 / width);
+      x.save(); x.translate(96, 72); x.scale(fit, 1); x.fillText(name, 0, 0); x.restore();
+      x.globalAlpha = 0.62; x.font = '450 40px "Geist Mono", monospace'; x.fillText(fmt(c.p.minutes) + ' min', 96, 136);
+      const tex = new THREE.CanvasTexture(c.tagCanvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      c.tag.material.map = tex; c.tag.material.needsUpdate = true;
+    });
+    P.painted = true; P.grown = -1;
   }
 
   buildTonearm() {
@@ -371,6 +515,7 @@ export class Gallery {
     const labels = document.fonts.ready.then(() => this.paintLabels());
     await Promise.all([...Array.from({ length: 6 }, worker), labels]);
     this.rec.label.copy(this.defaultTone);
+    this.paintStacks();
     ALBUMS.forEach((_, i) => this.roomU.uTones.value[i].copy(this.byId['l' + i].tone));
   }
 
@@ -384,11 +529,26 @@ export class Gallery {
     this.w = w; this.h = h; this.aspect = w / h;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 720 ? 1.75 : 2));
     this.renderer.setSize(w, h, false);
+    this.look.resize(w, h, this.renderer.getPixelRatio());
     this.camera.aspect = this.aspect; this.camera.updateProjectionMatrix();
     this.xk = clamp(this.aspect / 1.6, 0.4, 1);         // how much horizontal room the layouts get
     this.tall = this.aspect < 1.15 || w < 860;
     this.fit = Math.max(1, 1.02 / Math.max(this.aspect, 0.4)) ** 0.55;
     this.orbitLanes = [this.orbitBasis(0), this.orbitBasis(1)];
+    // The rings shrink to fit narrow screens; everything scales together so nothing can touch.
+    const halfWidth = 11 * Math.tan(35 * Math.PI / 360) * this.aspect * this.fit;
+    this.ringFit = Math.min(1, (halfWidth * (this.tall ? 1.25 : 0.96)) / 4.4);
+  }
+
+  // Rebuild the rings whenever their description changes (Direct mode edits it live).
+  syncRings() {
+    const T = this.tune.entrance, key = JSON.stringify(T.rings) + T.facing;
+    if (key === this.orbitKey) return;
+    this.orbitKey = key; this.orbit = buildRings(this.cloudN, T.rings, T.facing);
+  }
+  // Scale and centre of the ring system on screen, for the layout and for Direct mode's guides.
+  ringFrame(u = this.k === 0 ? this.u : 0) {
+    return { scale: this.ringFit * this.tune.entrance.ringSize * (1 + u * 0.1), x: this.cloudX(), y: this.cloudY() };
   }
 
   /* ---------- per-room focus ---------- */
@@ -409,28 +569,34 @@ export class Gallery {
   layout(room, pl, u, o) {
     const xk = this.xk, tall = this.tall;
     switch (room) {
-      case 0: { // the cloud: everything at once, turning around the record
+      case 0: { // the entrance: three rings of covers in orbit around the record
         if (!pl.cloud) return this.hide(pl, o);
-        const lane = pl.ci % 2, place = Math.floor(pl.ci / 2);
-        const count = Math.ceil((this.cloudN - lane) / 2), rail = this.orbitLanes[lane];
-        const angle = place * TAU / count + lane * 0.16 + this.yaw + this.time * this.tune.entrance.orbitSpeed + u * 0.72;
-        const cs = Math.cos(angle), sn = Math.sin(angle), grow = 1 + u * 0.14;
-        const intro = easeOut(clamp(this.intro * 1.5 - pl.r2 * 0.36)), zoom = (0.82 + intro * 0.18) * grow;
-        const skew = this.pitch * 0.66;
-        o.p.set(cs * rail.x * zoom + this.cloudX(), (cs * rail.tilt - sn * (rail.drop + skew) + rail.y) * zoom + this.cloudY(), (sn * rail.z + rail.depth) * zoom);
-        setEuler(o.q, -0.10 + sn * 0.16 + skew * 0.23, cs * 0.98 + (pl.r2 - 0.5) * 0.15, cs * 0.10 + (pl.r1 - 0.5) * 0.12);
-        const near = (sn + 1) / 2, size = tall ? 0.72 : 1;
-        o.s = (lane ? 0.63 : 0.85) * size * this.tune.entrance.cardScale * (0.77 + near * 0.26) * (pl.aspect < 1 ? 1.09 : 1) * (1 + this.level * 0.04);
-        o.a = intro * (lane ? 0.73 : 1);
-        o.dim = (1 - near) * 0.48 + (lane ? 0.25 : 0);
-        o.blur = (1 - near) * (lane ? 1.65 : 0.85);
+        const T = this.tune.entrance;
+        const slot = this.orbit.slots[pl.ci], ring = this.orbit.rings[slot.ring];
+        const intro = easeOut(clamp(this.intro * 1.5 - pl.r2 * 0.36));
+        const angle = this.yaw + this.time * T.orbitSpeed + u * 0.5 + (1 - intro) * -0.7;
+        const pose = orbitPose(ring, slot.j, angle, {
+          facing: T.facing, upright: T.upright,
+          lift: Math.sin(this.time * 0.5 + pl.r1 * TAU) * 0.045 * T.bob,
+        });
+        const scale = this.ringFit * T.ringSize * (1.16 - 0.16 * intro) * (1 + u * 0.1);
+        o.p.set(pose.p[0], pose.p[1], pose.p[2]).multiplyScalar(scale);
+        o.p.x += this.cloudX(); o.p.y += this.cloudY();
+        _m.makeBasis(_v.fromArray(pose.right), _v2.fromArray(pose.up), _v3.fromArray(pose.normal));
+        o.q.setFromRotationMatrix(_m);
+        // A slider can shrink cards freely but never grow them past the gap to their neighbours.
+        o.s = ring.size * scale * Math.min(T.cardScale, 1.04) * (1 + this.level * 0.03);
+        o.a = intro;
+        o.dim = (1 - pose.near) * 0.5;
+        o.blur = (1 - pose.near) * 1.5;
         o.round = 0.035; o.dis = 1 - intro; o.frame = 0; return;
       }
       case 2: { // heavy rotation: seen from above, a row of sleeves behind the one in hand
         if (pl.kind !== 'song') return this.amb(pl, o);
         const f = this.F(2, u), d = pl.idx - f, F = this.crate(), S = F.s;
         if (d >= 0) {
-          o.p.set(F.x + (tall ? 0.2 : 0.22) * d, F.y + 0.16 * d, F.z - 1.15 * d); setEuler(o.q, -0.2, 0.2 - 0.025 * Math.min(d, 4), 0);
+          const fan = this.tune.songs.fan;
+          o.p.set(F.x + (tall ? 0.2 : 0.22) * d * fan, F.y + 0.16 * d * fan, F.z - 1.15 * d * fan); setEuler(o.q, -0.2, 0.2 - 0.025 * Math.min(d, 4), 0);
           o.s = S; o.a = 1 - smooth(6.2, 8.6, d); o.dim = Math.min(0.66, d * 0.1); o.blur = Math.min(2, d * 0.28); o.dis = 0;
         } else {
           const e = Math.min(1.4, -d);
@@ -439,23 +605,29 @@ export class Gallery {
         }
         o.round = 0.012; o.frame = 0; return;
       }
-      case HELIX_ROOM: return this.hide(pl, o); // The curved sleeves share the gallery textures.
+      case HELIX_ROOM: { // the covers widen their orbits and fade; the album ribbon winds in on its own
+        if (!pl.cloud || this.k !== 0) return this.hide(pl, o);
+        // Same place on the same ring, only further out, so nothing crosses the record on its way off.
+        this.layout(0, pl, 1, o);
+        o.p.x = this.cloudX() + (o.p.x - this.cloudX()) * 1.7; o.p.y = this.cloudY() + (o.p.y - this.cloudY()) * 1.7; o.p.z *= 1.7;
+        o.a = 0; o.dis = 0; o.blur = 2.5; return;
+      }
       case ALBUM_ROOM: { // long players: a lit, curved wall
         if (pl.kind !== 'album') return this.hide(pl, o);
         const W = this.wall, f = this.F(ALBUM_ROOM, u), phi = this.phi0() - (pl.idx - f) * W.step, R = W.R - 0.07;
         o.p.set(W.cx + Math.sin(phi) * R, W.y, W.cz - Math.cos(phi) * R); setEuler(o.q, 0, -phi, 0);
         o.s = W.plate; o.a = 1; o.dim = 0.3 * Math.min(1, Math.abs(pl.idx - f)); o.blur = 0; o.round = 0.004; o.dis = 0; o.frame = 1; return;
       }
-      case 4: { // the corridor of months: one cover per month, hung on alternating walls
+      case 4: { // month by month: one cover at a time fills the corridor, and you fly through it to reach the next
         if (pl.kind !== 'msong') return this.hide(pl, o);
-        const m = pl.idx, f = this.F(4, u), z = -m * D, side = m % 2 ? 1 : -1, foc = easeIO(clamp(1 - Math.abs(m - f)));
-        const wallX = tall ? 1.5 : 2.7 * lerp(0.8, 1, xk), frontX = tall ? 0.34 : 1.15;
-        o.p.set(this.corrX() + side * lerp(wallX, frontX, foc), lerp(0.05, tall ? 0.3 : 0.12, foc), z + foc * 0.8);
-        setEuler(o.q, 0, -side * lerp(1.08, 0.22, foc), 0);
-        o.s = lerp(tall ? 1.5 : 1.9, tall ? 2.0 : 2.5, foc);
-        const dz = 10 - f * D - z;
-        o.a = smooth(3.2, 6.2, dz) * (1 - smooth(30, 46, dz)); o.dim = (1 - foc) * (0.14 + smooth(12, 40, dz) * 0.6); o.blur = smooth(16, 40, dz) * 1.6;
-        o.round = 0.012; o.dis = 0; o.frame = 0; return;
+        const T = this.tune.months, m = pl.idx, d = m - this.F(4, u);
+        const through = clamp(-d), ahead = clamp(d);
+        o.p.set(this.corrX(), tall ? 0.5 : 0.2, -m * D);
+        setEuler(o.q, 0, 0, 0);
+        o.s = (tall ? 2.1 : 3.0) * T.coverSize;
+        o.a = d > 1.7 ? 0 : 1 - smooth(0.5, 0.95, through);
+        o.dim = smooth(0, 1, ahead) * 0.6; o.blur = smooth(0.15, 1, ahead) * 2.4;
+        o.round = 0.012; o.dis = smooth(0.35, 0.95, through) * 0.8; o.frame = 0; return;
       }
       case 7: return this.hide(pl, o); // The printed sleeves are drawn in the room itself.
       case 8: { // All sleeves rotate in one plane around the same spindle.
@@ -469,26 +641,8 @@ export class Gallery {
         o.s = slot.size * scale; o.a = 1; o.dim = smooth(1.5, -3.5, _v.z) * 0.27;
         o.blur = 0; o.round = 0.035; o.dis = 0; o.frame = 0; return;
       }
-      case 6: { // the ledger: ten piles of sleeves, each as tall as a playlist's minutes
-        if (!pl.cloud || tall) return this.amb(pl, o);
-        const st = this.stacks[pl.ci], grow = clamp(u * 2.6 + 0.35 - st.j * 0.085 - st.col * 0.02);
-        o.p.set((2.05 + st.col * 0.4) * xk, -2.35 + st.j * (0.335 + this.spec[st.col + 2] * 0.07), 0.6 - st.col * 0.34);
-        setEuler(o.q, -0.16, -0.5 + (pl.r1 - 0.5) * 0.1, (pl.r2 - 0.5) * 0.08);
-        o.s = 0.4; o.a = grow > 0.02 ? 1 : 0; o.dim = st.col * 0.035; o.blur = 0; o.round = 0.03; o.dis = 1 - easeOut(grow); o.frame = 0; return;
-      }
-      case 5: { // An archive wall behind the medals, hung in three staggered rows.
-        if (!pl.cloud || pl.ci % 2) return this.hide(pl, o);
-        const slot = Math.floor(pl.ci / 2), row = slot % 3, col = Math.floor(slot / 3);
-        const drift = this.F(5, u) * (tall ? 0.25 : 0.36);
-        const x = (col - 3.5) * 2.42 + (row % 2) * 0.94 - drift + 1.2;
-        o.p.set(x, (1 - row) * 2.22 + 0.22, -6.7 - row * 0.34 - Math.abs(x) * 0.075);
-        setEuler(o.q, -0.04, -0.17 + x * 0.012, (pl.r1 - 0.5) * 0.055);
-        o.s = 1.84;
-        o.a = tall ? 0.43 : 0.56;
-        o.dim = 0.51 + row * 0.045;
-        o.blur = 0.85; o.round = 0.012; o.dis = 0; o.frame = 0;
-        return;
-      }
+      case 6: return this.hide(pl, o); // the stacks are their own objects
+      case 5: return this.hide(pl, o); // the records stand alone on the stage
       default: return this.amb(pl, o);
     }
   }
@@ -496,7 +650,7 @@ export class Gallery {
   phi0() { return this.tall ? 0 : this.wall.phi0; }
   discX() { return this.tall ? 0 : 1.15 * this.xk; }
   corrX() { return this.tall ? 0 : -0.9 * this.xk; }
-  cloudX() { return this.orbitLanes[0].x * (this.tall ? 0.10 : 0.048); }
+  cloudX() { return this.tall ? 0.2 : 0.3; }
   cloudY() { return this.tall ? -0.04 : -0.28; }
   crate() { return this.tall ? { x: -0.6, y: -0.55, z: 0.4, s: 2.0 } : { x: -2.3 * this.xk, y: -0.55, z: 1.2, s: 2.4 }; }
   pressScale() { return this.tall ? lerp(0.5, 0.66, clamp((this.aspect - 0.46) / 0.7)) : lerp(0.64, 0.86, this.xk); }
@@ -505,7 +659,7 @@ export class Gallery {
     const xk = this.xk, tall = this.tall;
     o.dim = 0; o.art = 0; o.a = 1;
     switch (room) {
-      case 0: o.p.set(this.cloudX(), this.cloudY() + 0.10, 0); setEuler(o.q, -0.26 + this.smy * 0.07, -0.34 + this.smx * 0.12, -0.12); o.s = (tall ? 1.06 : 1.21) * (0.90 + easeOut(this.intro) * 0.10) * this.tune.entrance.recordScale; break;
+      case 0: o.p.set(this.cloudX(), this.cloudY() + 0.10, 0); setEuler(o.q, -0.26 + this.smy * 0.07, -0.34 + this.smx * 0.12, -0.12); o.s = (tall ? 1.06 : 1.21) * (0.90 + easeOut(this.intro) * 0.10) * Math.min(this.tune.entrance.recordScale, 1.5, (this.orbit.inner - 0.45) * this.tune.entrance.ringSize / 1.21) * this.ringFit; break;
       case 2: {
         const f = this.F(2, u), F = this.crate(), fr = Math.abs(f - Math.round(f)), out = 1 - smooth(0.02, 0.32, fr);
         const dx = F.s * 0.62 * out; o.p.set(F.x + Math.cos(0.2) * dx, F.y, F.z - Math.sin(0.2) * dx - 0.07); setEuler(o.q, -0.2, 0.2, 0); o.s = F.s * 0.47; break;
@@ -544,6 +698,8 @@ export class Gallery {
         if (this.tall) { pos.set(5.6, 0.45, 1.0); look.set(-0.3, -0.2, -6.9); fov = 52; } else { pos.set(5.2, 0.5, 2.6); look.set(-1.5, -0.25, -6.7); fov = 44; }
         break;
       case 4: { const z = 10 - this.F(4, u) * D, x = this.corrX(); pos.set(x, 0.15, z); look.set(x, 0.1, z - 10); fov = 40; break; }
+      case 5: pos.set(0, this.tall ? 1.3 : 1.9, 10.4); look.set(this.discX() * 0.5, -0.4, 0); break;   // raised, so the ring reads as a ring
+      case 6: pos.set(0, this.tall ? 2.0 : 3.1, 10.4); look.set(this.tall ? 0 : 0.2 * this.xk, -0.35, 0); break;
       case 8: pos.set(0, 0.6, 12.4); look.set(0, 0, 0); break;
       default: pos.set(0, 0.15, 10); look.set(0, 0.08, 0);
     }
@@ -562,9 +718,10 @@ export class Gallery {
     this.ndc.set((x / this.w) * 2 - 1, -(y / this.h) * 2 + 1);
     this.ray.setFromCamera(this.ndc, this.camera);
     const targets = this.meshes.filter((mesh) => mesh.visible).concat(this.helix.pickTargets());
-    for (const disc of [this.rec, ...this.discs]) {
-      if (disc.mesh.visible && disc.u.uOpacity.value >= 0.45) targets.push(disc.mesh);
+    for (const disc of this.discs) {
+      if (disc.mesh.visible && disc.opacity >= 0.45) disc.mesh.traverse((o) => { if (o.isMesh) targets.push(o); });
     }
+    if (this.rec.mesh.visible && this.rec.cur.a >= 0.45) this.rec.mesh.traverse((o) => { if (o.isMesh) targets.push(o); });
     if (this.arm.visible && this.armMats[0].uniforms.uOpacity.value >= 0.45) {
       this.arm.traverseVisible((object) => { if (object.isMesh) targets.push(object); });
     }
@@ -572,8 +729,9 @@ export class Gallery {
     for (const h of hits) {
       const pl = h.object.userData.plate;
       if (!pl) {
+        if (h.object.userData.solid) return null;
         // The spindle hole and the corners of a disc's drawing plane are see-through.
-        const hole = h.object.material.uniforms.uHole;
+        const hole = h.object.material.uniforms?.uHole;
         if (hole) {
           const radius = 2 * Math.hypot(h.uv.x - 0.5, h.uv.y - 0.5);
           if (radius < hole.value || radius >= 1) continue;
@@ -599,8 +757,9 @@ export class Gallery {
   setHover(pl) { this.hover = pl; }
   select(pl) { this.selected = pl; }
   drag(dx, dy) {
-    if (this.k === 8 || (this.k === 7 && this.b > 0.5)) { this.spin += dx * 0.006; this.vspin = this.reduced ? 0 : clamp(dx * 0.001, -0.06, 0.06); }
-    else { this.yaw += dx * 0.005; this.pitch = clamp(this.pitch + dy * 0.003, -0.5, 0.5); this.vyaw = this.reduced ? 0 : clamp(dx * 0.0008, -0.045, 0.045); }
+    if (this.k === 6) { this.stackYaw += dx * 0.006; this.vstack = this.reduced ? 0 : clamp(dx * 0.001, -0.06, 0.06); }
+    else if (this.k === 8 || (this.k === 7 && this.b > 0.5)) { this.spin += dx * 0.006; this.vspin = this.reduced ? 0 : clamp(dx * 0.001, -0.06, 0.06); }
+    else { this.yaw += dx * 0.005; this.vyaw = this.reduced ? 0 : clamp(dx * 0.0008, -0.045, 0.045); }   // turning only: the tilt is set in the Direct panel, not by visitors
   }
 
   /* ---------- frame ---------- */
@@ -615,6 +774,7 @@ export class Gallery {
 
     this.smx += (this.mx - this.smx) * damp(4); this.smy += (this.my - this.smy) * damp(4);
     const motion = dt * 60;
+    this.stackYaw += (this.vstack + (this.reduced ? 0 : this.tune.ledger.turn / 60)) * motion; this.vstack *= Math.exp(-dt * 5.8);
     this.yaw += this.vyaw * motion; this.pitch = clamp(this.pitch + this.vpitch * motion, -0.50, 0.50); this.spin += this.vspin * motion;
     const fr = Math.exp(-dt * 5.8); this.vyaw *= fr; this.vpitch *= fr; this.vspin *= fr;
     if (k !== 0 && k !== 8) this.pitch *= Math.exp(-dt * 2);
@@ -649,6 +809,7 @@ export class Gallery {
     }
 
     // plates
+    this.syncRings();
     const pr = damp(6.5), sr = damp(8);
     for (const pl of this.plates) {
       const t = pl.tgt;
@@ -659,6 +820,8 @@ export class Gallery {
         mixState(t, pl.A, pl.B, s);
         // a plate that is leaving or arriving passes through halftone
         if (pl.A.a < 0.02 || pl.B.a < 0.02) t.dis = Math.max(t.dis, pl.A.a < 0.02 ? 1 - s : s);
+        // Sleeves on the album wall are already hanging when the room comes into view; they never fly in.
+        if (pl.kind === 'album' && (k === ALBUM_ROOM || k2 === ALBUM_ROOM)) { const wall = k === ALBUM_ROOM ? pl.A : pl.B; t.p.copy(wall.p); t.q.copy(wall.q); t.s = wall.s; t.round = wall.round; t.frame = wall.frame; t.blur = 0; t.dis = 0; t.dim = wall.dim; t.a = k === ALBUM_ROOM ? 1 - smooth(0.25, 0.8, bb) : smooth(0.3, 0.85, bb); pl.cur.p.copy(wall.p); pl.cur.q.copy(wall.q); pl.cur.s = wall.s; pl.cur.frame = wall.frame; pl.cur.dis = 0; }
       } else mixState(t, pl.A, pl.A, 0);
       if (sel === pl) { t.p.copy(this._selP); t.q.copy(this.camera.quaternion); t.s = (this.tall ? 1.5 : 2.1) / Math.max(pl.aspect, 0.8) * (pl.aspect < 1 ? 0.92 : 1); t.a = 1; t.dim = 0; t.blur = 0; t.dis = 0; t.round = 0.02; t.frame = 0; }
       else if (sel) { t.dim = Math.max(t.dim, 0.86); t.blur = Math.max(t.blur, 3); }
@@ -694,6 +857,7 @@ export class Gallery {
       if (!m.visible) continue;
       m.position.copy(c.p); m.quaternion.copy(c.q); m.scale.set(s * pl.aspect, s, 1);
       const U = pl.u; U.uOpacity.value = c.a; U.uDim.value = c.dim; U.uBlur.value = c.blur; U.uRound.value = c.round; U.uDis.value = c.dis; U.uFrame.value = c.frame; U.uHover.value = pl.hov;
+      U.uGlow.value = pl.kind === 'msong' ? this.sw[4] * clamp(1 - Math.abs(pl.idx - this.focus.months)) * 0.14 * this.tune.months.glow : 0;
     }
 
     // the record
@@ -701,8 +865,9 @@ export class Gallery {
     this.recLayout(k, this.u, R.A);
     if (bb > 0.0005 && k2 !== k) {
       this.recLayout(k2, 0, R.B);
-      R.tgt.p.lerpVectors(R.A.p, R.B.p, bb); R.tgt.q.slerpQuaternions(R.A.q, R.B.q, bb);
-      for (const key of ['s', 'a', 'dim', 'art']) R.tgt[key] = lerp(R.A[key], R.B[key], bb);
+      const rb = k === 0 ? easeIO(clamp(this.b / 0.46)) : bb;      // into the helix, the record settles before the albums arrive
+      R.tgt.p.lerpVectors(R.A.p, R.B.p, rb); R.tgt.q.slerpQuaternions(R.A.q, R.B.q, rb);
+      for (const key of ['s', 'a', 'dim', 'art']) R.tgt[key] = lerp(R.A[key], R.B[key], key === 's' ? rb : bb);
       // the record leaves a room early and enters late, so it never hangs over the next scene
       R.tgt.a = R.B.a < R.A.a ? lerp(R.A.a, R.B.a, smooth(0, 0.4, bb)) : lerp(R.A.a, R.B.a, smooth(0.6, 1, bb));
     } else { R.tgt.p.copy(R.A.p); R.tgt.q.copy(R.A.q); for (const key of ['s', 'a', 'dim', 'art']) R.tgt[key] = R.A[key]; }
@@ -713,26 +878,95 @@ export class Gallery {
     for (const key of ['s', 'a', 'dim', 'art']) rc[key] += (R.tgt[key] - rc[key]) * rr;
     this.playing += ((this.isPlaying ? 1 : 0) - this.playing) * damp(2);
     this.recSpin += dt * (this.reduced ? 0 : 0.20 + this.playing * 2.1);
-    R.mesh.visible = rc.a > 0.012 && rc.s > 0.01;
     R.mesh.position.copy(rc.p); R.mesh.quaternion.copy(rc.q); R.mesh.scale.setScalar(Math.max(rc.s, 0.001));
-    const light = 0.85 + this.smx * 0.5 + this.yaw * 0.4 + this.u * 0.6 + this.level * 0.35;
-    R.u.uSpin.value = k === 8 ? -this.pressAngle : this.recSpin; R.u.uOpacity.value = rc.a; R.u.uDim.value = Math.min(0.95, rc.dim + this.dimAll * 0.8);
-    R.u.uLight.value = lerp(light, .95 + Math.sin(this.time * .23) * .018, this.sw[HELIX_ROOM]); R.u.uArtMix.value = rc.art;
-    R.u.uLabel.value.lerp(R.label, damp(3));
+    const TR = this.tune.record;
+    R.record.set({ opacity: rc.s > 0.01 ? rc.a : 0, dim: Math.min(0.95, rc.dim + this.dimAll * 0.8), gloss: TR.gloss, groovesAmount: TR.grooves, rainbow: TR.rainbow });
+    R.record.spinner.rotation.z = -(k === 8 ? -this.pressAngle : this.recSpin);
+    if (TR.labelColor) R.shown.set(TR.labelColor); else R.shown.lerp(R.label, damp(3));
+    R.record.setLabel(R.shown);
 
-    // certified records
-    const w5 = this.sw[5], f5 = this.focus.milestones, x5 = lerp(0.62, 1, this.xk);
+    // the glowing floor under the crate
+    const w2 = this.sw[2] * this.tune.songs.deckLight * (1 - this.dimAll * 0.7), wPile = this.sw[6] * this.tune.ledger.glow * 0.8;
+    this.deck.visible = w2 > 0.004 || wPile > 0.004;
+    if (this.deck.visible) {
+      const DU = this.deckU, F = this.crate();
+      DU.uOpacity.value = Math.max(w2, wPile); DU.uTime.value = this.time; DU.uLevel.value = this.level; DU.uTone.value.copy(R.shown);
+      if (wPile > w2) DU.uCenter.value.set(this.pileGroup.position.x, this.pileGroup.position.z); else DU.uCenter.value.set(F.x + F.s * 0.3, F.z - 0.4);
+    }
+
+    // certified records: ten pressings standing in a ring on a glass stage; the ring turns to bring each one forward
+    const w5 = this.sw[5], f5 = this.focus.milestones, T5 = this.tune.milestones;
+    const ringR = (this.tall ? 2.3 : 3.3) * T5.ringSize, stepA = TAU / this.discs.length;
+    const C = this.stageCenter.set(this.discX(), (this.tall ? -1.0 : -1.45) - (1 - w5) * 0.9, -2.5);
     for (const d of this.discs) {
-      const dd = d.i - f5, ad = Math.abs(dd), foc = Math.max(0, 1 - ad);
-      _v.set(this.discX() + dd * 2.1 * x5, (this.tall ? 0.9 : 0.3) - (1 - w5) * 1.2, 1.3 - ad * 1.15); setEuler(_qg, -0.06 + this.smy * 0.06 * foc, -clamp(dd, -1.7, 1.7) * 0.5 + this.smx * 0.1 * foc, 0);
-      const s = lerp(0.8, this.tall ? 1.05 : 1.3, foc) * d.size, a = w5 * (dd < 0 ? 1 - smooth(1.05, 1.85, ad) : 1 - smooth(3.4, 5, ad));
+      const dd = d.i - f5, ad = Math.abs(dd), foc = easeIO(Math.max(0, 1 - ad)), phi = dd * stepA;
+      const near = (1 + Math.cos(phi)) / 2, out = ringR + foc * 0.55;
+      const s = 0.7 * d.size * T5.discSize * (this.tall ? 0.8 : 1) * lerp(1, 1.7, foc);
+      _v.set(C.x + Math.sin(phi) * out, C.y + s + 0.03 + foc * 0.3, C.z + Math.cos(phi) * out);
+      setEuler(_qg, lerp(-0.05, -0.02 + this.smy * 0.05, foc), phi * (1 - foc * 0.6) + this.smx * 0.1 * foc, 0);
+      const a = w5;
       const dr = d.first ? 1 : damp(7);
       if (d.first || !Number.isFinite(d.p.x + d.q.w)) { d.p.copy(_v); d.q.copy(_qg); d.first = false; }
       d.p.lerp(_v, dr); d.q.slerp(_qg, dr); d.s += (s - d.s) * dr; d.lit += (smooth(0.75, 0.1, dd) - d.lit) * damp(5);
-      d.mesh.visible = a > 0.012; if (!d.mesh.visible) continue;
+      if (foc > 0.5) this.certFocus.copy(d.p);
+      d.mesh.visible = a > 0.012; d.mirror.visible = d.mesh.visible && T5.reflection < 0.995;
+      if (!d.mesh.visible) continue;
+      const ad2 = (1 - near) * 0.55;
+      d.opacity = a;
       d.mesh.position.copy(d.p); d.mesh.quaternion.copy(d.q); d.mesh.scale.setScalar(d.s);
-      d.u.uOpacity.value = a; d.u.uLit.value = d.lit; d.u.uDim.value = Math.min(0.9, ad * 0.12 + this.dimAll * 0.8);
-      d.u.uLight.value = 0.7 + this.smx * 0.9 + dd * 0.35 + this.time * 0.12; d.u.uSpin.value = 0;
+      // Milestones not reached yet hang as plain dark pressings; they turn to metal as you arrive.
+      d.record.set({ opacity: a, dim: Math.min(0.9, ad2 + this.dimAll * 0.8), gloss: this.tune.record.gloss, groovesAmount: this.tune.record.grooves, rainbow: 0.5, lit: d.lit });
+      // the twin under the glass
+      d.mesh.updateMatrix();
+      _m.set(1, 0, 0, 0, 0, -1, 0, 2 * C.y, 0, 0, 1, 0, 0, 0, 0, 1);
+      d.mirror.matrix.multiplyMatrices(_m, d.mesh.matrix); d.mirror.matrixWorldNeedsUpdate = true;
+      for (const [real, copy] of d.twins) {
+        copy.color.copy(real.color); copy.opacity = real.opacity; copy.envMapIntensity = real.envMapIntensity;
+        if (real.emissive) copy.emissive.copy(real.emissive);
+        if (copy.map !== real.map) { copy.map = real.map; copy.needsUpdate = true; }
+      }
+    }
+
+    this.stage.visible = w5 > 0.004;
+    if (this.stage.visible) {
+      const SU = this.stageU, m = MILESTONES[clamp(Math.round(f5), 0, MILESTONES.length - 1)];
+      this.stage.position.y = C.y; this.stageFloor.value = C.y; SU.uCenter.value.set(C.x, C.z); SU.uR.value = ringR; SU.uOpacity.value = w5 * (1 - this.dimAll * 0.5);
+      SU.uVeil.value = T5.reflection; SU.uGlow.value = T5.stageGlow;
+      _tone.setRGB(...(m.n >= 100000 ? [0.80, 0.85, 1.0] : m.kind === 's' ? [1.0, 0.5, 0.42] : m.kind === 'a' ? [0.5, 0.9, 0.72] : [1.0, 0.72, 0.36]));
+      SU.uTone.value.lerp(_tone, damp(4));
+    }
+
+    // the stacks of sleeves
+    const w6 = this.sw[6], P = this.pile, G = this.pileGroup, TL = this.tune.ledger;
+    G.visible = w6 > 0.004;
+    if (G.visible) {
+      const scale = (this.tall ? 0.42 : 0.86) * TL.size;
+      G.position.set(this.tall ? 0.4 : 2.5 * this.xk, -1.85, this.tall ? -1 : -1.2); G.rotation.y = this.stackYaw; G.scale.setScalar(scale);
+      const grown = P.painted ? Math.round(easeOut(clamp((k === 6 ? this.u * 2.6 : k > 6 ? 1 : 0) + 0.12)) * 400) : 0;
+      if (grown !== P.grown) {
+        P.grown = grown;
+        P.items.forEach((it, i) => {
+          const up = it.j < Math.round(it.c.n * grown / 400);
+          _obj.position.set(it.c.x + it.dx, (it.j + 0.5) * P.THICK, it.c.z + it.dz); _obj.rotation.set(0, it.yaw, 0); _obj.scale.setScalar(up ? 1 : 0.0001);
+          _obj.updateMatrix(); P.mesh.setMatrixAt(i, _obj.matrix);
+        });
+        P.mesh.instanceMatrix.needsUpdate = true;
+        for (const c of P.cols) {
+          c.height = Math.round(c.n * grown / 400) * P.THICK;
+          c.top.position.set(c.x, c.height + 0.004, c.z); c.top.rotation.y = 0.07 * Math.sin(c.i * 3.1); c.top.visible = c.height > 0;
+        }
+      }
+      P.mesh.material.uniforms.uOpacity.value = w6;
+      // name tags stand at the foot of each stack, turned to the viewer
+      _qg.copy(G.quaternion).invert().multiply(this.camera.quaternion);
+      _v.copy(this.camera.position).sub(G.position).setY(0).normalize().applyQuaternion(_qg2.copy(G.quaternion).invert());
+      for (const c of P.cols) {
+        c.top.material.opacity = w6;
+        c.tag.visible = TL.labels && c.height > 0 && !!c.tag.material.map;
+        c.tag.quaternion.copy(_qg);
+        c.tag.position.set(c.x + _v.x * 0.6, 0.24, c.z + _v.z * 0.6);
+        c.tag.material.opacity = w6 * smooth(0.3, 0.9, grown / 400) * (1 - this.dimAll * 0.8);
+      }
     }
 
     this.helix.render(st, dt);
@@ -741,12 +975,21 @@ export class Gallery {
     const w3 = this.sw[ALBUM_ROOM];
     Object.assign(this.wall, this.tune.albumWall);
     this.roomU.uStep.value = this.wall.step; this.roomU.uPlate.value = this.wall.plate; this.roomU.uPlateY.value = this.wall.y;
+    const TW = this.tune.albumWall, RU = this.roomU;
+    RU.uLight.value = TW.light; RU.uWarmth.value = TW.warmth; RU.uWallTone.value = TW.wall; RU.uSpill.value = TW.spill; RU.uLabels.value = TW.labels ? 1 : 0; RU.uGloss.value = TW.floorGloss;
+    for (const { plate, mesh } of this.mirrors) {
+      const c = plate.cur, shown = w3 > 0.3 && plate.mesh.visible && k === ALBUM_ROOM || (w3 > 0.3 && plate.mesh.visible && k2 === ALBUM_ROOM);
+      mesh.visible = shown && TW.floorGloss > 0.01 && this.selected !== plate;
+      if (!mesh.visible) continue;
+      mesh.position.set(c.p.x, 2 * this.floorY - c.p.y, c.p.z); mesh.quaternion.copy(c.q); mesh.scale.set(c.s * plate.aspect, c.s, 1);
+      mesh.material.uniforms.uOpacity.value = TW.floorGloss * 0.75 * smooth(0.5, 1, w3) * (1 - c.dim * 0.8) * (1 - this.dimAll);
+    }
     this.roomU.uOn.value = w3; this.roomU.uShift.value = this.phi0() + this.focus.albums * this.wall.step; this.roomU.uFocus.value = this.focus.albums;
     this.wallMesh.visible = this.floorMesh.visible = w3 > 0.004;
 
     // the corridor
     const w4 = this.sw[4], cz = this.camPos.z;
-    this.staff.visible = w4 > 0.004; this.staffU.uOpacity.value = w4 * 0.42 * (1 - this.dimAll * 0.7);
+    this.staff.visible = w4 > 0.004; this.staffU.uOpacity.value = w4 * this.tune.months.lines * (1 - this.dimAll * 0.7);
     const sx = this.corrX(), sw = this.tall ? 0.56 : lerp(0.8, 1, this.xk);
     this.staff.position.x = sx; this.staff.scale.x = sw;
     for (const nt of this.notes) {
@@ -778,6 +1021,8 @@ export class Gallery {
     }
 
     this.snap = false;
-    this.renderer.render(this.scene, this.viewCamera || this.camera);
+    this.draw();
   }
+
+  draw() { this.look.render(this.viewCamera || this.camera); }
 }

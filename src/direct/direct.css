@@ -50,3 +50,21 @@
 .direct-notes__go small { color: #8d8981; }
 .direct-notes li.is-done .direct-notes__go { opacity: .5; }
 .direct-notes li.is-done .direct-notes__go b { color: #7fd1a8; }
+
+/* Move mode */
+.direct-moving #main .stage > *, .direct-moving .room--flow > *, .direct-moving .ledger__grid > * { pointer-events: auto !important; }
+.direct-moving, .direct-moving * { cursor: move !important; }
+.direct-moving .direct-panel, .direct-moving .direct-panel * { cursor: auto !important; }
+.direct-frame { position: fixed; z-index: 10005; pointer-events: none; outline: 1.5px dashed #ff3b6b; outline-offset: 4px; border-radius: 4px; }
+.direct-frame.is-picked { outline-style: solid; background: rgb(255 59 107 / .06); }
+.direct-frame[hidden] { display: none; }
+.direct-frame span { position: absolute; left: -4px; bottom: calc(100% + 8px); padding: 3px 8px; border-radius: 4px; white-space: nowrap;
+  font: 500 11px/1.3 ui-sans-serif, system-ui, sans-serif; color: #fff; background: #ff3b6b; }
+
+.direct-notes li.is-question .direct-notes__go b, .direct-notes li.is-question small { color: #ffc24d; }
+.direct-notes__reply { grid-column: 2; margin-top: 4px; font-style: normal; color: #b9b5ad; line-height: 1.35; }
+.direct-notes li.is-done .direct-notes__go { opacity: .72; }
+
+/* Ring editor */
+.direct-layer[data-mode="rings"] { display: block; cursor: grab; touch-action: none; }
+.direct-layer[data-mode="rings"]:active { cursor: grabbing; }

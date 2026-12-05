@@ -13,7 +13,17 @@ const readBody = (req) => new Promise((resolve, reject) => {
 
 export function directServer() {
   let root, notesFile, shotsDir, tuneFile;
-  const loadNotes = async () => { try { return JSON.parse(await fs.readFile(notesFile, 'utf8')); } catch { return []; } };
+  const readNotes = async () => { try { return JSON.parse(await fs.readFile(notesFile, 'utf8')); } catch { return []; } };
+  // Finished notes clear themselves: anything marked done is dropped, with its screenshot,
+  // the next time the list is read. Open notes and Claude's questions stay.
+  const loadNotes = async () => {
+    const all = await readNotes(), kept = all.filter((n) => n.status !== 'done');
+    if (kept.length !== all.length) {
+      for (const n of all) if (n.status === 'done' && n.shot) await fs.rm(path.join(root, n.shot), { force: true });
+      await fs.writeFile(notesFile, JSON.stringify(kept, null, 2) + '\n');
+    }
+    return kept;
+  };
   const saveNotes = (notes) => fs.writeFile(notesFile, JSON.stringify(notes, null, 2) + '\n');
   const send = (res, code, data) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(data)); };
 

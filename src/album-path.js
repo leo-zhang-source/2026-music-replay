@@ -2,6 +2,8 @@ export const TAU = Math.PI * 2;
 export const STEP = TAU / 10;
 export const COVER_ARC = STEP * 0.969;
 export const tail = Object.freeze({ top: -4.72, upperSolid: -3.94, lowerSolid: 2.75, bottom: 3.67 });
+// Arriving: how much of the coil is mid-appearance at once, and how far a sleeve slides as it settles (radians).
+const REACH = 2.6, SETTLE = 0.95;
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => {
@@ -124,32 +126,29 @@ export function pose(l, item, p, focus, clock, start = 5, entryPose) {
     };
   }
   // Three copies share the eight real textures. The 24-slot recycling seam is outside both visible ends.
+  // Later albums sit higher on the coil, so scrolling on brings each one down to the front.
   const rel = signed(i + item.copy * 8 - focus, 24),
-    theta = rel * STEP;
-  const primary = rel >= -4 && rel < 4;
-  const nudge = Math.abs(Math.sin((i - start) * 0.81)) * 0.043;
-  const t = smooth(0.045 + nudge, 0.91 + nudge, p);
+    rest = -rel * STEP;
+  // Arriving: the ribbon grows down the coil from the top, from nothing to whole. A front
+  // sweeps downward; each sleeve appears as the front reaches it and settles the last
+  // short stretch into its place, so nothing races past. It waits until the record has settled.
+  const t = smooth(0.26, 1, p),
+    front = mix(tail.top - 0.3, tail.bottom + REACH + 0.3, t),
+    q = clamp((front - rest) / REACH);
+  if (q <= 0) return null;
+  const theta = rest - Math.pow(1 - q, 3) * SETTLE;
   const mask = Math.max(
     headroom(theta - COVER_ARC * 0.5),
     headroom(theta),
     headroom(theta + COVER_ARC * 0.5)
   );
-  const birth = primary ? 1 : smooth(0.37, 0.81, t);
-  const alpha = birth * mix(primary ? 1 : mask, mask, t);
-  if (alpha < 0.003) return null;
-  const end = coilPoint(l, theta),
-    origin = from.center;
-  const center = blend3(origin, end, t);
-  const sweep = Math.sin(Math.PI * t);
-  // A modest orbit through depth lets each sleeve turn as it leaves the broad entrance arrangement.
-  center[0] += sweep * Math.sin(from.phase + theta * 0.34) * l.radius * 0.11;
-  center[1] += sweep * (-0.1 - theta * 0.028) * l.radius;
-  center[2] += sweep * Math.cos(from.phase * 0.77) * l.radius * 0.2;
+  if (mask < 0.003) return null;
+  const center = coilPoint(l, theta);
   const edge = (u, v) => {
     const q = coilPoint(l, theta + u * COVER_ARC, v);
-    return blend3(from.edge(u, v), [q[0] - end[0], q[1] - end[1], q[2] - end[2]], t);
+    return [q[0] - center[0], q[1] - center[1], q[2] - center[2]];
   };
-  return { center, vertex: edge, theta, alpha: birth, bend: t, light: from.light };
+  return { center, vertex: edge, theta, alpha: smooth(0, 0.6, q), bend: 1, light: 1 };
 }
 export function ribbonAlpha(pose, u) {
   return pose.alpha * mix(1, headroom(pose.theta + u * COVER_ARC), pose.bend);

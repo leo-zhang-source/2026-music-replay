@@ -80,7 +80,6 @@
         <header class="helix-head"><h2 id="helix-heading">Album Helix</h2></header>
         <div class="album-sheet" id="plaque-helix">
           <div class="album-sheet__index"><span>Album index</span><span data-f="position"></span></div>
-          <button class="album-neighbor" type="button" data-album-step="-1"><span></span><img alt="" width="30" height="30"><b></b></button>
           <div class="album-selection" aria-live="polite" aria-atomic="true">
             <small class="album-no" data-f="rank"></small>
             <h3><button class="album-title" type="button" data-act="detail"><span data-f="line"></span><em data-f="italic"></em></button></h3>
@@ -88,7 +87,6 @@
             <p class="album-by" data-f="artist"></p>
             <p class="album-duration" data-f="stat"></p>
           </div>
-          <button class="album-neighbor" type="button" data-album-step="1"><span></span><img alt="" width="30" height="30"><b></b></button>
         </div>
       </div>
     </section>
@@ -127,7 +125,6 @@
           <div class="plaque__body">
             <h3><button class="object-link" data-act="detail" type="button"><span data-f="title"></span><i aria-hidden="true">+</i></button></h3>
             <p class="plaque__sub" data-f="sub"></p>
-            <p class="plaque__stat"><span data-f="stat"></span><span class="plaque__note" data-f="note"></span></p>
           </div>
         </div>
         <ol class="ticks ticks--plain" id="ticks-albums" aria-label="Top albums"></ol>
@@ -185,10 +182,6 @@
           <section class="ledger__col ledger__col--wide" aria-labelledby="l-playlists">
             <h3 id="l-playlists">Playlists</h3>
             <ol class="bars" id="list-playlists"></ol>
-          </section>
-          <section class="ledger__col" aria-labelledby="l-stations">
-            <h3 id="l-stations">Stations</h3>
-            <ol class="rows" id="list-stations"></ol>
           </section>
         </div>
         <a class="room-passage" href="#room-genres"><small>Next room</small> Genre Studies <span aria-hidden="true">→</span></a>
