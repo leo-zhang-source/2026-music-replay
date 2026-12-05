@@ -301,12 +301,14 @@ export class Gallery {
     this.roomU.uWallLabels = { value: this.clear };
     // Light for one bay, baked in Blender; see tools/blender/bake_gallery_bay.py.
     const dark = new THREE.DataTexture(new Uint8Array([0, 0, 255, 255]), 1, 1); dark.needsUpdate = true;
+    this.pending = [];
     const bake = (file, name) => {
-      loadImage(import.meta.env.BASE_URL + 'light/' + file, 30000).then((img) => {
+      const arrival = loadImage(import.meta.env.BASE_URL + 'light/' + file, 30000).then((img) => {
         const tex = new THREE.Texture(img);
         tex.colorSpace = THREE.NoColorSpace; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
         this.roomU[name].value = tex;
       }).catch(() => {});
+      this.pending.push(arrival);
       return dark;
     };
     Object.assign(this.roomU, {
@@ -513,10 +515,29 @@ export class Gallery {
     let cursor = 0;
     const worker = async () => { while (cursor < jobs.length) { const n = cursor++; await run(jobs[n], n); } };
     const labels = document.fonts.ready.then(() => this.paintLabels());
-    await Promise.all([...Array.from({ length: 6 }, worker), labels]);
+    await Promise.all([...Array.from({ length: 6 }, worker), labels, ...this.pending]);
     this.rec.label.copy(this.defaultTone);
     this.paintStacks();
     ALBUMS.forEach((_, i) => this.roomU.uTones.value[i].copy(this.byId['l' + i].tone));
+  }
+
+  // Make every shader and texture ready before the doors open. Rooms that are met for the
+  // first time while scrolling would otherwise stall for a moment while the graphics card
+  // compiles and uploads them. Runs once, behind the loading screen.
+  async warmUp() {
+    const was = [];
+    this.scene.traverse((o) => { was.push([o, o.visible]); o.visible = true; });
+    const direct = this.look.small || !this.tune.look.post;
+    try {
+      this.renderer.setRenderTarget(direct ? null : this.look.renderPass.target);
+      await this.renderer.compileAsync(this.scene, this.camera);
+      this.renderer.setRenderTarget(null);
+      this.camera.updateMatrixWorld();
+      this.draw();        // one real frame with everything in it: uploads textures, compiles the lens passes
+    } finally {
+      this.renderer.setRenderTarget(null);
+      for (const [o, visible] of was) o.visible = visible;
+    }
   }
 
   start() { this.started = true; if (this.reduced) this.intro = 1; }
@@ -614,7 +635,7 @@ export class Gallery {
       }
       case ALBUM_ROOM: { // long players: a lit, curved wall
         if (pl.kind !== 'album') return this.hide(pl, o);
-        const W = this.wall, f = this.F(ALBUM_ROOM, u), phi = this.phi0() - (pl.idx - f) * W.step, R = W.R - 0.07;
+        const W = this.wall, f = this.F(ALBUM_ROOM, u), phi = this.phi0() - (pl.idx - f) * W.step, R = W.R - Math.max(0.07, W.plate * W.plate / (8 * W.R) + 0.012);   // a flat sleeve on a curved wall: far enough out that its edges stay in front
         o.p.set(W.cx + Math.sin(phi) * R, W.y, W.cz - Math.cos(phi) * R); setEuler(o.q, 0, -phi, 0);
         o.s = W.plate; o.a = 1; o.dim = 0.3 * Math.min(1, Math.abs(pl.idx - f)); o.blur = 0; o.round = 0.004; o.dis = 0; o.frame = 1; return;
       }
@@ -827,7 +848,10 @@ export class Gallery {
       else if (sel) { t.dim = Math.max(t.dim, 0.86); t.blur = Math.max(t.blur, 3); }
       const c = pl.cur;
       if (this.snap || !Number.isFinite(c.p.x + c.p.y + c.p.z + c.q.w)) { c.p.copy(t.p); c.q.copy(t.q); }
-      if (pl.kind === 'album' && k === ALBUM_ROOM && bb < 0.001 && this.sw[ALBUM_ROOM] > 0.97 && sel !== pl) { c.p.copy(t.p); c.q.copy(t.q); }
+      // A sleeve coming back from a closer look eases home; apart from that it never drifts.
+      if (sel === pl) pl.returning = true; else if (pl.returning && c.p.distanceToSquared(t.p) < 0.0004) pl.returning = false;
+      // On the album wall the light pools are painted on the wall itself, so a sleeve must stay exactly on its pool: no easing.
+      if (pl.kind === 'album' && k === ALBUM_ROOM && sel !== pl && !pl.returning) { c.p.copy(t.p); c.q.copy(t.q); c.s = t.s; }
       // Interpolating Cartesian positions separately cuts chords through the record on fast turns.
       // At rest each sleeve follows the shared angle exactly. An inspected sleeve settles from above.
       if (k === 8 && this.sw[8] > 0.985 && pl.cloud) {

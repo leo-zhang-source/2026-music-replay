@@ -6,7 +6,7 @@
 # light really falls: the soft pool on the wall, the shadow under the sleeve,
 # the bounce on the floor. The site repeats this bay for each album, so the
 # result is saved as three separate ingredients it can mix and tint live:
-#   red   = light from the lamp
+#   red   = light from the lamp (with the sleeve's drop shadow, but lit behind the sleeve)
 #   green = light bounced off the sleeve itself (tinted with the album colour)
 #   blue  = ambient occlusion (the shading where sleeve and floor meet the wall)
 # All distances are in units of the sleeve's size.
@@ -102,12 +102,26 @@ def blur(a, r=2):
 
 peaks = {}
 for obj, img, name in ((wall, wall_img, 'wall'), (floor, floor_img, 'floor')):
-    lamp.hide_render = False; face.hide_render = True
-    a = blur(bake(obj, img, 'LIGHT'))
+    # The lamp alone, with nothing hanging: the full pool of light on the bare wall.
+    lamp.hide_render = False; face.hide_render = True; sleeve.hide_render = True
+    bare = blur(bake(obj, img, 'LIGHT'))
+    # The lamp with the sleeve in place, to learn where its shadow falls.
+    sleeve.hide_render = False
+    shaded = blur(bake(obj, img, 'LIGHT'))
+    shadow = np.clip(shaded / np.maximum(bare, 1e-4), 0, 1)
     lamp.hide_render = True; face.hide_render = False
     b = blur(bake(obj, img, 'LIGHT'), 3)
     lamp.hide_render = False; face.hide_render = True
     ao = blur(bake(obj, img, 'AO'), 1)
+    if name == 'wall':
+        # Directly behind the sleeve the wall stays lit. The site hangs the sleeve a little off
+        # the wall, so from the side you glimpse the wall behind it; that must not be a black square.
+        xs = (np.arange(SIZE) + 0.5) / SIZE * 2 * W - W
+        zs = (np.arange(SIZE) + 0.5) / SIZE * (CEIL - FLOOR) + FLOOR
+        behind = np.clip((0.57 - np.abs(xs)) / 0.07, 0, 1)[None, :] * np.clip((0.57 - np.abs(zs)) / 0.07, 0, 1)[:, None]
+        shadow = shadow * (1 - behind) + behind
+        ao = ao * (1 - behind) + behind
+    a = bare * shadow
     peaks[name] = (float(a.max()), float(b.max()))
     print('BAKED', name, 'lamp peak', a.max(), 'bounce peak', b.max(), 'ao range', ao.min(), ao.max())
     packed = np.ones((SIZE, SIZE, 4), dtype=np.float32)

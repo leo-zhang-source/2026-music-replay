@@ -24,6 +24,9 @@ Code: `src/direct/` (panel, schema, move tool), `tools/direct-server.js` (Vite m
 - The Long Players room is lit by maps baked in Blender: `tools/blender/bake_gallery_bay.py` → `public/light/*.png` (red = lamp, green = bounce off the sleeve, blue = occlusion). Re-bake with `/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/bake_gallery_bay.py -- public/light` (about 2.5 minutes).
 - Anything that adds light (glow floors, reflections, bloom) must also write alpha at least as large as its brightest channel. Browsers discard colour brighter than its own alpha, which shows up as a dark hole in the glow.
 - Certified is a ring of records on a glass stage with mirrored twins (`buildStage`); Where the Minutes Went is ten instanced stacks of sleeves (`buildStacks`), spaced so they cannot touch.
+- Scrolling: Lenis smooths wheel and trackpad input and is advanced inside `frame()` in `src/main.js`, before the scene reads the page position. Use `scrollNow()`, `jumpTo()` and `glideTo()` there, never `window.scrollTo` / `scrollY` directly, or the page and the 3D layer fall out of step.
+- Start-up: `gallery.warmUp()` compiles every shader and uploads every texture behind the loading screen. Anything added to the scene later must exist before `warmUp()` runs, or its room will stall the first time it appears.
+- Don't write CSS custom properties on `body` every frame (`--tone`, `--lv`): each write restyles the whole page. They are throttled in `paintTone()` and `hear()`.
 - In dev, `window.__gallery` is the scene (`__gallery.tune` is live).
 
 ### When the owner says "do my notes" / "check my notes"

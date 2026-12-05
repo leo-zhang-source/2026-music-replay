@@ -1,7 +1,9 @@
 export const TAU = Math.PI * 2;
 export const STEP = TAU / 10;
-export const COVER_ARC = STEP * 0.969;
-export const tail = Object.freeze({ top: -4.72, upperSolid: -3.94, lowerSolid: 2.75, bottom: 3.67 });
+export const COVER_ARC = STEP * 0.957;      // a slightly wider seam, so each portrait reads as its own sleeve
+// Where the ribbon fades in at the top and out at the bottom (radians along the coil).
+// The fades are long, so neither end stops in a hard edge.
+export const tail = Object.freeze({ top: -4.72, upperSolid: -3.45, lowerSolid: 2.3, bottom: 3.67 });
 // Arriving: how much of the coil is mid-appearance at once, and how far a sleeve slides as it settles (radians).
 const REACH = 2.6, SETTLE = 0.95;
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -46,9 +48,9 @@ export function coilPoint(l, angle, v = 0) {
   const r = l.radius,
     sn = Math.sin(angle),
     cs = Math.cos(angle);
-  const pitch = r * (l.portrait ? 1.09 : 1.145);
+  const pitch = r * (l.portrait ? 1.09 : 1.145) * (l.pitchK ?? 1);
   const rise = pitch / TAU;
-  const cant = 0.035,
+  const cant = 0.05 * (l.leanK ?? 1),
     cosCant = Math.cos(cant),
     sinCant = Math.sin(cant);
   const slope = rise / r,

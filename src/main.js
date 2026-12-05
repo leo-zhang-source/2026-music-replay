@@ -3,6 +3,8 @@ import './style.css';
 import { studies, mountGenreRoom } from './genres.js';
 import { OBJECT_BY_ID, PREFIX, ROOMS, COUNTS, HELIX_ROOM, ALBUM_ROOM, albumAt, albumSlot } from './collection.js';
 import { createStillGallery } from './still-gallery.js';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 import { tune } from './tune.js';
 import { applyLayout } from './layout.js';
 import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, fmt, dur, hours, amUrl, cover, square } from './data.js';
@@ -47,16 +49,36 @@ function useStillGallery() {
 }
 canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); useStillGallery(); });
 
+/* ---------- smooth scrolling ---------- */
+// A mouse wheel moves the page in steps, and the browser scrolls on a different
+// beat from the 3D scene. Lenis turns wheel and trackpad input into a glide, and
+// it is advanced inside the same frame that draws the scene (see frame()), so
+// the page, the labels and the 3D layer always move together.
+let lenis = null;
+function startSmoothScroll() {
+  if (lenis || reduced) return;
+  lenis = new Lenis({
+    autoRaf: false, smoothWheel: true, syncTouch: false, anchors: false,
+    lerp: tune.page.scrollEase, wheelMultiplier: tune.page.scrollSpeed,
+    // Panels that scroll on their own, and Direct mode's tools, keep the browser's own scrolling.
+    prevent: (node) => !!node.closest?.('dialog, .detail, [data-lenis-prevent], [class^="direct-"], .tp-dfwv'),
+  });
+}
+const scrollNow = () => (lenis ? lenis.scroll : scrollY);
+function jumpTo(y) { if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: 'instant' }); }
+function glideTo(y) { if (lenis) lenis.scrollTo(y, { duration: 0.85, easing: (t) => 1 - Math.pow(1 - t, 4), force: true }); else scrollTo({ top: y, behavior: 'smooth' }); }
+
 /* ---------- scroll geometry ---------- */
 let logoScale = .18;
 let rooms = [], stageH = innerHeight, layoutWidth = innerWidth, layoutHeight = innerHeight;
-let presentedY = 0;
+let presentedY = 0, colophonTop = Infinity;
 function measure() {
   layoutWidth = innerWidth;
   layoutHeight = innerHeight;
   stageH = $('.stage').offsetHeight || innerHeight;
   logoScale = Math.min(1, (layoutWidth < 650 ? 23 : 30) / parseFloat(getComputedStyle($('.marquee__word')).fontSize));
   genreView?.measure(stageH);
+  colophonTop = $('.colophon').offsetTop;
   rooms = sections.map((el, i) => Object.assign(rooms[i] || { el, stage: $('.stage', el) }, { top: el.offsetTop, h: el.offsetHeight }));
 }
 function stateAt(y) {
@@ -79,8 +101,8 @@ function cancelJump() {
   jump?.cancel?.();
 }
 function landAt(y) {
-  scrollTo({ top: y, behavior: 'instant' });
-  const st = stateAt(scrollY);
+  jumpTo(y);
+  const st = stateAt(scrollNow());
   if (gallery) {
     gallery.snap = true;
     gallery.update(0, st);
@@ -94,10 +116,11 @@ async function go(y, animate) {
   if (!animate || reduced) { landAt(y); return; }
   // Keep both ends of the opening transition in the same live scene.
   const entrance = rooms[0], helix = rooms[HELIX_ROOM];
-  const entering = y === Math.round(helix.top) && scrollY < helix.top;
-  const returning = y === entrance.top && scrollY >= entrance.top && scrollY < helix.top + helix.h;
+  const here = scrollNow();
+  const entering = y === Math.round(helix.top) && here < helix.top;
+  const returning = y === entrance.top && here >= entrance.top && here < helix.top + helix.h;
   if (entering || returning) {
-    const from = scrollY, start = performance.now();
+    const from = here, start = performance.now();
     const duration = entering ? 1900 : 1350;
     let frameId;
     const jump = {cancel: () => cancelAnimationFrame(frameId)};
@@ -112,15 +135,15 @@ async function go(y, animate) {
           ? from + (endOfPin - from) * smooth(0, .20, progress)
           : endOfPin + stageH * smooth(.20, 1, progress);
       }
-      scrollTo({top: position, behavior: 'instant'});
+      jumpTo(position);
       if (progress < 1) frameId = requestAnimationFrame(travel);
       else { activeJump = null; landAt(y); }
     };
     frameId = requestAnimationFrame(travel);
     return;
   }
-  if (Math.abs(scrollY - y) <= stageH * 1.5) {
-    scrollTo({ top: y, behavior: 'smooth' });
+  if (Math.abs(here - y) <= stageH * 1.5) {
+    glideTo(y);
     queueFrame();
     return;
   }
@@ -166,7 +189,7 @@ function toItem(k, i, animateRoom = true) {
   } else {
     cancelJump();
     pendingRoom = null;
-    scrollTo({ top: dest, behavior: 'instant' });
+    jumpTo(dest);
     queueFrame();
   }
 }
@@ -187,7 +210,7 @@ function followLocation(animate = true) {
   }
 }
 addEventListener('popstate', () => followLocation());
-for (const name of ['wheel', 'touchstart']) addEventListener(name, () => { cancelJump(); pendingStep = null; pendingRoom = null; }, { passive: true });
+for (const name of ['wheel', 'touchstart']) addEventListener(name, () => { cancelJump(); pendingStep = null; pendingRoom = null; queueFrame(); }, { passive: true });
 
 /* ---------- build the wayfinding and the lists from the data ---------- */
 const navButtons = ROOM_META.map((en, i) => {
@@ -208,11 +231,11 @@ const indexLinks = ROOM_META.map((title, i) => {
 });
 openIndex.addEventListener('click', () => {
   const active = Math.max(0, cur.k);
-  indexSheet.showModal(); openIndex.setAttribute('aria-expanded', 'true');
+  indexSheet.showModal(); openIndex.setAttribute('aria-expanded', 'true'); lenis?.stop();
   indexLinks[active].focus({ preventScroll: true });
 });
 $('#close-index').addEventListener('click', () => indexSheet.close());
-indexSheet.addEventListener('close', () => openIndex.setAttribute('aria-expanded', 'false'));
+indexSheet.addEventListener('close', () => { openIndex.setAttribute('aria-expanded', 'false'); lenis?.start(); });
 indexSheet.addEventListener('click', (e) => {
   if (e.target === indexSheet) {
     const rect = indexSheet.getBoundingClientRect();
@@ -321,6 +344,7 @@ function listen() {
   } catch { analyser = null; }
 }
 const nowEl = $('#now'), nowTitle = $('#now-title'), nowTime = $('#now-time'), nowBars = $$('.now__bars i');
+let shownLevel = -1;
 function hear(dt) {
   const spec = gallery?.spec; if (!spec) return;
   const on = analyser && !audio.paused; let low = 0;
@@ -333,7 +357,9 @@ function hear(dt) {
     if (i < 5) low += spec[i];
   }
   gallery.level = low / 5;
-  body.style.setProperty('--lv', gallery.level.toFixed(3));
+  // Written on the body, this restyles the whole page, so only when it has really moved.
+  const lv = Math.round(gallery.level * 40) / 40;
+  if (lv !== shownLevel) { shownLevel = lv; body.style.setProperty('--lv', lv); }
   if (!nowEl.hidden) nowBars.forEach((el, i) => el.style.setProperty('--b', spec[1 + i * 3].toFixed(2)));
 }
 let nowPlaying = null, guideOn = false, guideTimer = 0, clipDone = false, previewFailed = false, playAttempt = 0;
@@ -483,13 +509,13 @@ function openDetail(pl) {
   $('#detail-facts').replaceChildren(...d.facts); $('#detail-actions').replaceChildren(...d.actions);
   lastFocus = document.activeElement === document.body ? $('#open-index') : document.activeElement;
   detailBackground(true);
-  detail.inert = false; detail.hidden = false; document.documentElement.style.overflow = 'hidden'; body.classList.add('is-detail');
+  detail.inert = false; detail.hidden = false; document.documentElement.style.overflow = 'hidden'; body.classList.add('is-detail'); lenis?.stop();
   requestAnimationFrame(() => { detail.classList.add('is-open'); $('.detail__close').focus({ preventScroll: true }); });
   setCursor('');
 }
 function closeDetail() {
   if (!detailPlate) return;
-  detailPlate = null; gallery?.select(null); detailBackground(false); detail.inert = true; detail.classList.remove('is-open'); document.documentElement.style.overflow = ''; body.classList.remove('is-detail');
+  detailPlate = null; gallery?.select(null); detailBackground(false); detail.inert = true; detail.classList.remove('is-open'); document.documentElement.style.overflow = ''; body.classList.remove('is-detail'); lenis?.start();
   for (const b of [...playButtons]) if (!b.isConnected) playButtons.delete(b);
   setTimeout(() => { if (!detailPlate) detail.hidden = true; }, 420);
   lastFocus?.focus?.({ preventScroll: true });
@@ -525,7 +551,7 @@ addEventListener('pointermove', (e) => {
   if (!dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { dragging = true; body.classList.add('is-grabbing'); gallery.setHover(null); setCursor(''); }
   if (!dragging) return;
   if (freeRoom()) { gallery.drag(dx, down.touch ? 0 : dy); hinted[cur.k] = true; }
-  else if (COUNTS[ROOMS[cur.k]]) scrollBy(0, -dx * 1.8);
+  else if (COUNTS[ROOMS[cur.k]]) jumpTo(scrollNow() - dx * 1.8);
 });
 const release = (e) => {
   if (!down || e.pointerId !== down.id) return;
@@ -557,7 +583,7 @@ document.addEventListener('click', (e) => {
 
 /* ---------- the colour of the room follows the object in front of you ---------- */
 const tone = [187, 167, 251], toneT = [...tone];
-let toneInk = '';
+let toneInk = '', toneText = '', toneAt = 0;
 function aimTone(st) {
   let c = null;
   const hov = gallery.hover, room = ROOMS[st.k], i = cur.idx, by = gallery.byId;
@@ -583,8 +609,12 @@ function aimTone(st) {
 function paintTone(dt) {
   const k = reduced ? 1 : 1 - Math.exp(-dt * 4.5); let ch = false;
   for (let i = 0; i < 3; i++) { const d = toneT[i] - tone[i]; if (Math.abs(d) > 0.4) { tone[i] += d * k; ch = true; } }
-  if (!ch && toneInk) return;
-  body.style.setProperty('--tone', `${tone[0] | 0} ${tone[1] | 0} ${tone[2] | 0}`);
+  // The room colour is used all over the page, so changing it restyles everything.
+  // Twenty steps a second is plenty for a slow colour drift and leaves the frames free.
+  const now = performance.now(), text = `${tone[0] | 0} ${tone[1] | 0} ${tone[2] | 0}`;
+  if (text === toneText || (toneInk && ch && now - toneAt < 50)) return;
+  toneText = text; toneAt = now;
+  body.style.setProperty('--tone', text);
   const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const L = 0.2126 * lin(tone[0]) + 0.7152 * lin(tone[1]) + 0.0722 * lin(tone[2]);
   const ink = L > 0.19 ? '#0b0a09' : '#f0ece3';
@@ -596,7 +626,7 @@ const cur = { k: 0, idx: -1, key: '' };
 const marquee = $('.marquee'), ruler = $('#ruler'), roomNo = $('#room-no');
 const ground = $('.ground');
 let lastRoom = -1, lastLight = -1, lastOpeningUI = 1;
-let genrePosition = 0;
+let genrePosition = 0, lastHelix = -1, lastMarquee = '';
 function displayIndex(k, u) {
   const n = COUNTS[ROOMS[k]];
   if (!n) return -1;
@@ -605,7 +635,7 @@ function displayIndex(k, u) {
   return k === HELIX_ROOM ? albumAt(slot) : slot;
 }
 function sync(st, dt) {
-  presentedY = scrollY;
+  presentedY = scrollNow();
   const { k, u, b } = st;
   const blend = smooth(.04, .96, b);
   const shown = b > .5 ? Math.min(k + 1, rooms.length - 1) : k;
@@ -664,13 +694,18 @@ function sync(st, dt) {
     genreView.scrub(genrePosition);
   }
   const helixWeight = k === 0 ? blend : k === HELIX_ROOM ? 1 - blend : 0;
-  ground.style.setProperty('--helix-light', helixWeight.toFixed(4));
-  marquee.style.setProperty('--mo', (k === 0 ? 1 : k === HELIX_ROOM ? 1 - blend : 0).toFixed(3));
-  const fold = k === 0 ? smooth(.035, .94, b) : 1;
-  marquee.style.setProperty('--fold', fold.toFixed(4));
-  marquee.style.setProperty('--my', (k === 0 ? -u * 70 * (1 - fold) : 0).toFixed(1) + 'px');
-  marquee.style.setProperty('--ms', ((1 - fold) * (1 + u * .05) + fold * logoScale).toFixed(4));
-  marquee.style.visibility = k <= HELIX_ROOM ? '' : 'hidden';
+  if (helixWeight !== lastHelix) { lastHelix = helixWeight; ground.style.setProperty('--helix-light', helixWeight.toFixed(4)); }
+  {
+    const fold = k === 0 ? smooth(.035, .94, b) : 1;
+    const mo = (k === 0 ? 1 : k === HELIX_ROOM ? 1 - blend : 0).toFixed(3), my = (k === 0 ? -u * 70 * (1 - fold) : 0).toFixed(1) + 'px';
+    const ms = ((1 - fold) * (1 + u * .05) + fold * logoScale).toFixed(4), key = mo + my + ms + fold.toFixed(4) + (k <= HELIX_ROOM);
+    if (key !== lastMarquee) {
+      lastMarquee = key;
+      marquee.style.setProperty('--mo', mo); marquee.style.setProperty('--fold', fold.toFixed(4));
+      marquee.style.setProperty('--my', my); marquee.style.setProperty('--ms', ms);
+      marquee.style.visibility = k <= HELIX_ROOM ? '' : 'hidden';
+    }
+  }
 
   const fk = shown, room = ROOMS[fk], n = COUNTS[room];
   const idx = fk === k ? idxHere : displayIndex(fk, 0);
@@ -723,6 +758,7 @@ function applyPageTune() {
   root.style.setProperty('--bg', P.background);
   root.style.setProperty('--helix-wash', tune.helix.wash);
   root.style.fontSize = P.textScale === 1 ? '' : P.textScale * 100 + '%';
+  if (lenis) { lenis.options.lerp = P.scrollEase; lenis.options.wheelMultiplier = P.scrollSpeed; }
   applyLayout();
 }
 applyPageTune();
@@ -734,18 +770,20 @@ function frame(now) {
   if (document.hidden) return;
   if (layoutWidth !== innerWidth || layoutHeight !== innerHeight) onResize();
   const dt = Math.min(0.06, (now - last) / 1000); last = now;
-  const st = stateAt(scrollY);
+  // Advance the glide first, so everything drawn this frame agrees on where the page is.
+  lenis?.raf(now);
+  const st = stateAt(scrollNow());
   hear(dt);
   if (!inFooter) gallery?.update(dt, st);
   sync(st, dt);
   if (!inFooter && gallery && !reduced) queueFrame();
-  else if (!audio.paused) queueFrame();
+  else if (!audio.paused || lenis?.isScrolling) queueFrame();
 }
 function queueFrame() {
   if (!frameId && !document.hidden) frameId = requestAnimationFrame(frame);
 }
 addEventListener('scroll', () => {
-  inFooter = scrollY >= $('.colophon').offsetTop - 4;
+  inFooter = scrollNow() >= colophonTop - 4;
   if (reduced && gallery) gallery.snap = true;
   queueFrame();
 }, { passive: true });
@@ -753,7 +791,7 @@ addEventListener('pointermove', queueFrame, { passive: true });
 addEventListener('click', queueFrame);
 addEventListener('keydown', queueFrame);
 document.addEventListener('visibilitychange', () => { last = performance.now(); queueFrame(); });
-motionPreference.addEventListener('change', (e) => { reduced = e.matches; if (gallery) { gallery.reduced = reduced; gallery.snap = true; } queueFrame(); });
+motionPreference.addEventListener('change', (e) => { reduced = e.matches; if (reduced) { lenis?.destroy(); lenis = null; } else startSmoothScroll(); if (gallery) { gallery.reduced = reduced; gallery.snap = true; } queueFrame(); });
 
 // one switch for the stacked layout, shared by the 3D scene and the stylesheet
 const setCompact = () => document.documentElement.classList.toggle('is-compact', gallery ? gallery.tall : innerWidth / innerHeight < 1.15 || innerWidth < 860);
@@ -782,8 +820,9 @@ function onResize() {
       cancelJump();
       y = pendingStep ? itemY(pendingStep.k, pendingStep.i) : rooms[pendingRoom].top;
     }
-    scrollTo({ top: y, behavior: 'instant' });
-    presentedY = scrollY;
+    lenis?.resize();
+    jumpTo(y);
+    presentedY = scrollNow();
     if (gallery) gallery.snap = true;
   }
   queueFrame();
@@ -806,6 +845,15 @@ async function boot() {
     useStillGallery();
   }
   onResize();
+  // Hang everything and prepare the graphics card behind the loading screen. Without this,
+  // each room stutters the first time it appears, while its shaders and textures are made ready.
+  if (gallery) {
+    const ready = gallery.load((done, total) => { loaderCount.textContent = pad(done) + ' / ' + pad(total); })
+      .then(() => gallery.warmUp().catch(() => {}), () => useStillGallery());
+    // A slow connection should not hold the doors shut for ever.
+    await Promise.race([ready, new Promise((resolve) => setTimeout(resolve, 9000))]);
+  }
+  startSmoothScroll();
   loader.classList.add('is-done'); body.classList.add('is-ready');
   gallery?.start(); queueFrame();
   if (import.meta.env.DEV) window.__gallery = gallery;
@@ -817,11 +865,6 @@ async function boot() {
       itemCount: () => COUNTS[ROOMS[cur.k]] || 0,
       goTo: (y) => landAt(y), applyPage: applyPageTune,
     }));
-  }
-  if (gallery) {
-    try {
-      await gallery.load((done, total) => { loaderCount.textContent = pad(done) + ' / ' + pad(total); queueFrame(); });
-    } catch { useStillGallery(); }
   }
   if (reduced && gallery) gallery.snap = true;
   queueFrame();

@@ -77,7 +77,12 @@ export class AlbumHelix {
   }
 
   resize(width, height) {
+    this.size = [width, height];
+    const T = this.gallery.tune.helix;
+    this.shapeKey = [T.size, T.pitch, T.lean].join();
     this.layout = dimensions(width, height);
+    // Shape set in the Direct panel: overall size, spacing between the turns, and how far the coil leans.
+    this.layout.radius *= T.size; this.layout.pitchK = T.pitch; this.layout.leanK = T.lean;
     this.scale = 10 / this.layout.d;
     this.record = recordPose(this.layout, 1);
     this.heldFocus = null;
@@ -109,6 +114,7 @@ export class AlbumHelix {
       this.arrive = k > HELIX_ROOM ? 1 : k === 0 ? 0 : this.arrive;
       return;
     }
+    { const T = this.gallery.tune.helix; if ([T.size, T.pitch, T.lean].join() !== this.shapeKey) this.resize(...this.size); }
     // The arrival also plays out in time, so a quick flick of the wheel cannot make it snap.
     const aim = entrance ? b : 1, calm = this.gallery.snap || this.gallery.reduced;
     this.arrive = this.arrive === undefined || calm ? aim : this.arrive + (aim - this.arrive) * (1 - Math.exp(-dt * 3.2));

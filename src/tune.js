@@ -21,6 +21,8 @@ export const DEFAULTS = {
     background: '#0c0c12',
     toneGlow: 1,         // how strongly the room colour washes the background
     textScale: 1,
+    scrollEase: 0.12,    // how quickly the page catches up with the wheel: lower = longer, softer glide
+    scrollSpeed: 1,      // distance per notch of the wheel
   },
   record: {
     gloss: 0.62,
@@ -41,6 +43,9 @@ export const DEFAULTS = {
   helix: {
     matchAlbum: true,    // background and label take the colour of the album in front
     wash: 1,
+    size: 0.96,          // overall size of the coil
+    pitch: 1,            // spacing between the turns
+    lean: 1,             // how far the coil leans
   },
   songs: {
     fan: 1,
