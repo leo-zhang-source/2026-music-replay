@@ -1,4 +1,4 @@
-import { ALBUMS, cover } from './data.js';
+import { HELIX } from './collection.js';
 import { OPENING_ALBUM } from './collection.js';
 import {
   TAU,
@@ -56,7 +56,7 @@ function makeLabel() {
 function createFallback(canvas, images) {
   const c = canvas.getContext('2d');
   const label = makeLabel();
-  const pieces = galleryPieces(ALBUMS.length, images.length);
+  const pieces = galleryPieces(HELIX.length, images.length);
   let l, dpr;
   return {
     resize(layout, density) {
@@ -175,9 +175,9 @@ export function createAlbumStill() {
   const canvas = document.createElement('canvas');
   canvas.className = 'album-canvas';
   canvas.setAttribute('aria-hidden', 'true');
-  const images = ALBUMS.map((album) => {
+  const images = HELIX.map((album) => {
     const img = new Image();
-    img.src = cover(album.img);
+    img.src = album.url;
     return img;
   });
   const renderer = createFallback(canvas, images);
