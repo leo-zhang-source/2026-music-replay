@@ -17,7 +17,7 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 | Room | What it shows |
 | --- | --- |
 | Entrance | Every cover orbiting a record; drag to turn |
-| Album Helix | Eight sleeves spiral around the entrance record, opening on Radiohead’s KID A MNESIA |
+| Album Helix | Eight sleeves spiral around the entrance record in the same ranked order as the album page |
 | Heavy Rotation | Top songs as a crate of sleeves, with 30-second previews |
 | The Long Players | Eight albums under spotlights, each with its rank and listening minutes printed beside the cover |
 | Month by Month | A corridor of months lined with staves |

@@ -3,7 +3,8 @@ import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, GENRES, cover, portrait, sq
 export const ROOMS = ['overture', 'helix', 'songs', 'albums', 'months', 'milestones', 'ledger', 'genres', 'finale'];
 export const ALBUM_ROOM = ROOMS.indexOf('albums');
 export const HELIX_ROOM = ROOMS.indexOf('helix');
-export const OPENING_ALBUM = ALBUMS.findIndex(album => album.title === 'KID A MNESIA');
+// Keep the spiral in the same ranked order as the deleted album page.
+export const OPENING_ALBUM = 0;
 export const albumAt = slot => (slot + OPENING_ALBUM + ALBUMS.length) % ALBUMS.length;
 export const albumSlot = index => (index - OPENING_ALBUM + ALBUMS.length) % ALBUMS.length;
 export const COUNTS = { helix: ALBUMS.length, songs: SONGS.length, albums: ALBUMS.length, months: MONTHS.length, milestones: MILESTONES.length, genres: GENRES.length };
