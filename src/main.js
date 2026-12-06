@@ -1,4 +1,5 @@
 import { HELIX } from './collection.js';
+import './tokens.css';
 import './style.css';
 import { studies, mountGenreRoom } from './genres.js';
 import { OBJECT_BY_ID, PREFIX, ROOMS, COUNTS, HELIX_ROOM, ALBUM_ROOM, albumAt, albumSlot } from './collection.js';
@@ -157,12 +158,14 @@ async function go(y, animate) {
       jump.cancel = () => transition.skipTransition();
       await transition.finished;
     } else {
-      const cover = curtain.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 155, easing: 'ease-in', fill: 'forwards' });
+      // the same length as the browser's own cross-fade (--d-base in tokens.css): two fifths to cover, three to reveal
+      const fade = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--d-base')) || 450;
+      const cover = curtain.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fade * 0.4, easing: 'ease-in', fill: 'forwards' });
       jump.cancel = () => cover.cancel();
       await cover.finished;
       if (activeJump !== jump) return;
       arrive();
-      const reveal = curtain.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 235, easing: 'ease-out' });
+      const reveal = curtain.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade * 0.6, easing: 'ease-out' });
       cover.cancel();
       jump.cancel = () => reveal.cancel();
       await reveal.finished;

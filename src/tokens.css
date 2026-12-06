@@ -1,0 +1,62 @@
+/* Design tokens: the one set of sizes, tracking, colours and timings the page text draws from.
+   Rules pick a step; they do not invent a value. Deliberate exceptions, which stay off the scale:
+   - the REPLAY wordmark and its year (.marquee__*), and the closing wordmark (.colophon__big)
+   - the album title in the Artist Helix, which is fitted to its container (.album-title)
+   - the words laid on the record deck in Month by Month (sized in pixels, scaled with the record)
+   - the genre sleeves' own print (.genre-heading h3, .genre-imprint)
+   - phone and short-window overrides that exist to make things fit */
+:root {
+  /* type: 1rem × 1.5ⁿ for headings (1.5, 2.25, 3.375, 5.06, 7.6), three small steps under body */
+  --t-micro: 0.6875rem;                         /* 11px: the tightest mono marks */
+  --t-label: 0.75rem;                           /* 12px: labels, captions, stats */
+  --t-small: 0.875rem;                          /* 14px: buttons, secondary lines */
+  --t-body: 1rem;
+  --t-lead: clamp(1.125rem, 1.9vw, 1.5rem);
+  --t-h3: clamp(1.4rem, 2.6vw, 2.25rem);
+  --t-h2: clamp(1.7rem, 3.2vw, 3.375rem);
+  --t-h1: clamp(2rem, 4.3vw, 5.0625rem);
+  --t-display: clamp(4rem, 9vw, 7.6rem);
+
+  /* tracking follows size: large type tight, small capitals open */
+  --track-tight: -0.055em;                      /* h1, h2 */
+  --track-h: -0.03em;                           /* h3, lead */
+  --track-snug: -0.015em;
+  --track-mono: 0.03em;
+  --track-label: 0.07em;                        /* small capitals */
+  --track-wide: 0.13em;
+
+  --lh-display: 0.8;
+  --lh-tight: 1;
+  --lh-snug: 1.2;
+  --lh-body: 1.5;
+
+  /* surfaces: the page, and two steps raised above it */
+  --surface-1: #17171e;
+  --surface-2: #24232c;
+  --shade: 11 10 9;                             /* scrims over the 3D layer, used with an alpha */
+  --deep: 9 9 14;                               /* the darkest wash, in the page's own cool black */
+
+  /* spacing: steps of 4, then doubling. Gaps inside a line of text are in em instead, in fifths (.2em, .4em, .6em …),
+     so they grow with the words. Where a block sits against the 3D scene (top, bottom, left, right) is not spacing
+     and stays as tuned. */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+
+  --r-sm: 2px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+
+  /* motion: one curve (--ease, in style.css), four lengths */
+  --d-fast: 200ms;                              /* hover, colour, press */
+  --d-base: 450ms;                              /* reveals, labels arriving */
+  --d-slow: 900ms;                              /* large entrances */
+  --d-scene: 1400ms;                            /* things that draw themselves in */
+}
+
+/* Narrow and near-square windows: the same steps, climbing faster with the width. */
+html.is-compact {
+  --t-h3: clamp(1.3rem, 4.2vw, 2.25rem);
+  --t-h2: clamp(1.5rem, 4.8vw, 3.375rem);
+  --t-h1: clamp(1.9rem, 6.2vw, 3.375rem);
+  --t-display: clamp(4rem, 11vw, 7.6rem);
+}

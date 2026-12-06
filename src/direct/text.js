@@ -1,7 +1,7 @@
 // Text tool: click any words on the page to rewrite them and set their size,
 // typeface and weight; drag them to move them. Saved to tune.text (and
 // tune.layout for the position) and applied by src/layout.js, which ships.
-import { applyLayout, readText, FONTS } from '../layout.js';
+import { applyLayout, readText, FONTS, STEPS } from '../layout.js';
 import { selectorFor, placeBar } from './move.js';
 
 const WORDS = 'h1, h2, h3, h4, p, li, dt, dd, small, figcaption, blockquote, button, a, b, label, span';
@@ -71,7 +71,8 @@ export function mountTextEditor({ api, tune, save, toast }) {
     box.append(
       el('p', 'direct-textbox__about', locked ? 'These words come from your Replay data, so only their look can change here.' : 'Type to rewrite. Put *stars* round a word for italics.'),
       words,
-      field('Size', sizeRow),
+      field('Size', select([['As designed', ''], ...Object.entries(STEPS).map(([k, name]) => [name, k])], v.step || '', (value) => set('step', value))),
+      field('Fine-tune', sizeRow),
       field('Typeface', select([['As designed', ''], ['Sans (Mona Sans)', 'sans'], ['Serif (Bodoni Moda)', 'serif'], ['Mono (Geist Mono)', 'mono'], ['Chinese serif', 'zh']].filter(([, k]) => !k || FONTS[k]), v.font || '', (value) => set('font', value))),
       field('Weight', select([['As designed', ''], ['Light', 300], ['Regular', 400], ['Medium', 500], ['Semibold', 600], ['Bold', 700], ['Heavy', 800]], v.weight || '', (value) => set('weight', value ? Number(value) : null))),
       field('Slant', select([['As designed', ''], ['Italic', '1'], ['Upright', '0']], v.italic == null ? '' : v.italic ? '1' : '0', (value) => set('italic', value === '' ? null : value === '1'))),
