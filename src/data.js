@@ -176,6 +176,13 @@ export const LAST_YEAR = {
   album: { then: ['3d Mic to Brain Tingles to Knock out Insomnia', 161], now: ['Blank Project', 34], unit: 'minutes' },
 };
 
+// What the audio guide plays for an artist (h1…h12, in Helix order) or a Long Player (l1…l8, in wall order):
+// the best-known song, which the owner asked for. Replay itself does not name these songs.
+export const guideTrack = (key) => {
+  const c = catalog[key];
+  return c?.preview ? { key, title: c.title, artist: c.artist, album: c.album, year: c.year, ms: c.ms, preview: c.preview, url: c.url } : null;
+};
+
 export const fmt = (n) => n.toLocaleString('en-US');
 export const dur = (ms) => {
   if (!ms) return '';

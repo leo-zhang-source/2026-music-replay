@@ -7,7 +7,7 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { tune } from './tune.js';
 import { applyLayout, layoutState } from './layout.js';
-import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, fmt, dur, hours, amUrl, cover, square } from './data.js';
+import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, fmt, dur, hours, amUrl, cover, square, guideTrack } from './data.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -480,11 +480,9 @@ guideBtn.addEventListener('click', () => {
   clearTimeout(guideTimer);
   if (guideOn) { listen(); held = false; cue(true); } else hush(0.3);
 });
-// Only songs the Replay data itself names: an artist's or an album's own entry in Heavy Rotation or Month by Month.
-const heard = [...SONGS, ...MONTHS.map((m) => m.song)].filter((song) => song.preview);
-const plain = (name) => name.toLowerCase().replace(/^the /, '');
-const helixSongs = HELIX.map((a) => heard.find((song) => plain(song.artist || '').includes(plain(a.title))));
-const albumSongs = ALBUMS.map((a) => heard.find((song) => song.album === a.title));
+// An artist and a Long Player each play their best-known song (`guideTrack` in data.js).
+const helixSongs = HELIX.map((a, i) => guideTrack('h' + (i + 1)));
+const albumSongs = ALBUMS.map((a, i) => guideTrack('l' + (i + 1)));
 function guideSong() {
   const room = ROOMS[cur.k], i = cur.idx;
   if (room === 'songs') return SONGS[i]; if (room === 'months') return MONTHS[i]?.song;
