@@ -443,7 +443,10 @@ html.is-compact { --obi: 44px; --pad: clamp(16px, 2.6vw, 26px); }
 .controls { right: var(--pad); gap: 8px; }
 .pill { min-height: 38px; font-size: .8125rem; text-transform: none; letter-spacing: 0; padding: .55em .95em; background: rgb(15 15 21 / .78); backdrop-filter: blur(12px); }
 .pill b { text-transform: lowercase; color: var(--ink-2); font-weight: 400; }
-.now { min-height: 34px; max-width: min(19vw, 18rem); }
+/* the pill takes the room between the Prev / Next steps in the middle and the guide switch, and no more */
+.now { min-height: 34px; max-width: min(18rem, calc(50vw - 300px)); }
+@media (max-width: 860px) and (min-width: 621px) { .now { max-width: none; } .now #now-title { display: none; } }
+@media (max-width: 760px) and (min-width: 621px) { .now { padding: 0 .75em; } .now #now-time { display: none; } }
 .now.is-paused .now__bars i { transform: scaleY(.42); }
 .audio-message { position: fixed; top: 68px; right: var(--pad); z-index: 10; max-width: min(22rem, 76vw); padding: .8rem 1rem; color: var(--ink); border: 1px solid var(--line-2); border-radius: 10px; background: #24232c; font-size: .875rem; }
 .is-detail .steps, .is-detail .location { visibility: hidden; }

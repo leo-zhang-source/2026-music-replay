@@ -342,7 +342,7 @@ function listen() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   try {
-    if (!actx) { actx = new AC(); analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.8; actx.createMediaElementSource(audio).connect(analyser); gain = actx.createGain(); gain.gain.value = 0.82; analyser.connect(gain); gain.connect(actx.destination); freq = new Uint8Array(analyser.frequencyBinCount); }
+    if (!actx) { actx = new AC(); analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.8; actx.createMediaElementSource(audio).connect(analyser); gain = actx.createGain(); gain.gain.value = 0; analyser.connect(gain); gain.connect(actx.destination); freq = new Uint8Array(analyser.frequencyBinCount); }
     if (actx.state === 'suspended') actx.resume().catch(() => {});
   } catch { analyser = null; }
 }
@@ -366,6 +366,7 @@ function hear(dt) {
   if (!nowEl.hidden) nowBars.forEach((el, i) => el.style.setProperty('--b', spec[1 + i * 3].toFixed(2)));
 }
 let nowPlaying = null, guideOn = false, guideTimer = 0, clipDone = false, previewFailed = false, playAttempt = 0;
+let held = false, tailing = false, swapping = false, loaded = null, queueAt = -1, messageTimer = 0;
 const playButtons = new Set();
 const message = $('#audio-message');
 function bindPlay(btn, song) {
@@ -393,64 +394,126 @@ function syncAudio() {
     const text = btn.querySelector('[data-f="playlabel"]'); if (text) text.textContent = label;
   }
 }
+// Every change of loudness is a ramp: a cut in the middle of a song is heard as a click.
+const LOUD = 0.84;
+function fade(to, secs) {
+  if (!gain) return;
+  const g = gain.gain, t = actx.currentTime;
+  if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); }
+  if (secs > 0) g.linearRampToValueAtTime(to, t + secs); else g.setValueAtTime(to, t);
+}
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const sounding = () => !audio.paused && !audio.ended && !clipDone;
+// fade down, then pause
+function hush(secs = 0.12) {
+  const attempt = ++playAttempt; swapping = false;
+  if (audio.paused) return;
+  if (!gain) { audio.pause(); return; }
+  fade(0, secs);
+  setTimeout(() => { if (attempt === playAttempt) audio.pause(); }, secs * 1000 + 30);
+}
 function finishClip() {
+  if (swapping) return;
   clipDone = true; audio.pause(); syncAudio();
+  if (guideOn) { clearTimeout(guideTimer); guideTimer = setTimeout(() => cue(false), 900); }
 }
 async function play(song, toggle = true) {
   if (!song?.preview) return;
   if (toggle) clearTimeout(guideTimer);
   const same = nowPlaying?.preview === song.preview;
-  if (same && !audio.paused && !clipDone) { if (toggle) { playAttempt++; audio.pause(); } return; }
+  if (same && sounding()) { if (toggle) { held = true; hush(); } else if (!tailing && !swapping) fade(LOUD, 0.3); return; }
   const attempt = ++playAttempt;
-  listen(); message.hidden = true;
-  if (!same || audio.error) { audio.src = song.preview; nowPlaying = song; }
-  else if (clipDone || audio.ended) audio.currentTime = 0;
-  if (!same || clipDone || audio.ended || previewFailed) nowTime.textContent = '0:00';
-  clipDone = false; previewFailed = false;
-  if (gain) {
-    gain.gain.cancelScheduledValues(actx.currentTime);
-    gain.gain.setValueAtTime(0.01, actx.currentTime);
-    gain.gain.setTargetAtTime(0.84, actx.currentTime, 0.038);
+  listen(); showMessage('');
+  held = false;
+  if (!same && sounding() && gain) {
+    // the song before steps out first; the page already shows the new one
+    swapping = true; nowPlaying = song; nowTime.textContent = '0:00'; syncAudio();
+    fade(0, 0.22); await wait(240);
+    if (attempt !== playAttempt) return;
   }
+  swapping = false;
+  // `loaded` is what the player holds, which is not what the page shows while one song hands over to the next
+  const fresh = loaded !== song.preview || !!audio.error;
+  if (fresh) { audio.src = loaded = song.preview; }
+  else if (clipDone || audio.ended) audio.currentTime = 0;
+  if (fresh || clipDone || audio.ended || previewFailed) nowTime.textContent = '0:00';
+  nowPlaying = song;
+  clipDone = false; previewFailed = false; tailing = false;
+  // a new song rises once its sound really starts, in the 'playing' listener
+  if (fresh || audio.paused) fade(0, 0); else fade(LOUD, 0.3);
   try { await audio.play(); }
   catch (error) {
     if (attempt !== playAttempt || error.name === 'AbortError') return;
-    previewError();
+    // The browser wants a tap first: leave the song waiting in the pill, where one tap starts it.
+    if (error.name !== 'NotAllowedError') previewError();
   }
   syncAudio();
 }
-const stop = () => { playAttempt++; audio.pause(); };
+audio.addEventListener('playing', () => { if (!tailing && !swapping) fade(LOUD, 0.3); });
 audio.addEventListener('timeupdate', () => {
+  if (swapping) return;
   nowTime.textContent = '0:' + pad(Math.min(30, Math.floor(audio.currentTime)));
-  if (!audio.paused && audio.currentTime >= 30) finishClip();
+  if (audio.paused) return;
+  if (audio.currentTime >= 30) finishClip();
+  else if (audio.currentTime >= 28.4 && !tailing) { tailing = true; fade(0, 1.5); }
 });
 audio.addEventListener('ended', finishClip);
+function showMessage(text) {
+  clearTimeout(messageTimer);
+  message.textContent = text; message.hidden = !text;
+  if (text) messageTimer = setTimeout(() => (message.hidden = true), 7000);
+}
 function previewError() {
-  previewFailed = true;
-  message.textContent = 'Preview unavailable. Try again or open the track in Apple Music.'; message.hidden = false;
+  previewFailed = true; swapping = false;
+  showMessage('Preview unavailable. Try again or open the track in Apple Music.');
   syncAudio();
 }
 audio.addEventListener('error', () => { if (audio.error && nowPlaying) previewError(); });
 ['play', 'pause'].forEach((event) => audio.addEventListener(event, syncAudio));
 nowEl.addEventListener('click', () => play(nowPlaying));
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="preview"]'); if (b && b._song) play(b._song); });
+
+/* ---------- audio guide: the song of whatever is in front of the visitor ---------- */
 const guideBtn = $('#guide');
 guideBtn.addEventListener('click', () => {
   guideOn = !guideOn; guideBtn.setAttribute('aria-pressed', String(guideOn)); $('#guide-state').textContent = guideOn ? 'on' : 'off';
-  if (guideOn) { listen(); guide(true); } else { clearTimeout(guideTimer); stop(); }
+  clearTimeout(guideTimer);
+  if (guideOn) { listen(); held = false; cue(true); } else hush(0.3);
 });
+// Only songs the Replay data itself names: an artist's or an album's own entry in Heavy Rotation or Month by Month.
+const heard = [...SONGS, ...MONTHS.map((m) => m.song)].filter((song) => song.preview);
+const plain = (name) => name.toLowerCase().replace(/^the /, '');
+const helixSongs = HELIX.map((a) => heard.find((song) => plain(song.artist || '').includes(plain(a.title))));
+const albumSongs = ALBUMS.map((a) => heard.find((song) => song.album === a.title));
 function guideSong() {
   const room = ROOMS[cur.k], i = cur.idx;
   if (room === 'songs') return SONGS[i]; if (room === 'months') return MONTHS[i]?.song;
   if (room === 'genres') return studies[i]?.songs.find((song) => song.preview);
-  if (room === 'overture' || room === 'finale') return SONGS[0];
+  if (room === 'helix') return helixSongs[i]; if (room === 'albums') return albumSongs[i];
   return null;
 }
-function guide(now = false) {
-  clearTimeout(guideTimer); if (!guideOn) return;
-  const cue = () => { const s = guideSong(); if (s?.preview) play(s, false); else stop(); };
-  if (now) cue(); else guideTimer = setTimeout(cue, 360);
+// Where the exhibit has no song of its own the music carries on, and after it Heavy Rotation plays in order.
+function nextInRotation() {
+  const at = SONGS.findIndex((song) => song.preview === nowPlaying?.preview);
+  if (at >= 0) queueAt = at;
+  for (let n = 0; n < SONGS.length; n++) { queueAt = (queueAt + 1) % SONGS.length; if (SONGS[queueAt].preview) return SONGS[queueAt]; }
+  return null;
 }
+function cue(moved) {
+  if (!guideOn || document.hidden) return;
+  const own = guideSong();
+  if (own?.preview) { if (moved) play(own, false); return; }
+  if (sounding()) { fade(LOUD, 0.3); return; }
+  if (!held) play(nextInRotation(), false);
+}
+function guide() {
+  clearTimeout(guideTimer); if (!guideOn) return;
+  // while the visitor walks on, the song they are leaving steps back
+  const own = guideSong();
+  if (sounding() && !tailing) fade(own?.preview && own.preview !== nowPlaying?.preview ? 0.22 : LOUD, 0.3);
+  guideTimer = setTimeout(() => cue(true), 360);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && guideOn && !sounding()) cue(false); });
 
 /* ---------- look closer ---------- */
 const detail = $('#detail');

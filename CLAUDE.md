@@ -31,6 +31,7 @@ Code: `src/direct/` (panel, schema, move tool), `tools/direct-server.js` (Vite m
 - Artist Helix: sleeves almost touch on the coil, so anything that slides one along it (as the old arrival did) cuts it through its neighbour. They arrive in place (`pose` in `src/album-path.js`).
 - Scrolling: Lenis smooths wheel and trackpad input and is advanced inside `frame()` in `src/main.js`, before the scene reads the page position. Use `scrollNow()`, `jumpTo()` and `glideTo()` there, never `window.scrollTo` / `scrollY` directly, or the page and the 3D layer fall out of step.
 - Start-up: `gallery.warmUp()` compiles every shader and uploads every texture behind the loading screen. Anything added to the scene later must exist before `warmUp()` runs, or its room will stall the first time it appears.
+- Sound (`src/main.js`): one `Audio` element through a gain node. Every change of loudness goes through `fade()`; never `audio.pause()` or swap `audio.src` on a song that is sounding (use `hush()` / `play()`), or it clicks. The Audio guide plays the song of the exhibit in front of the visitor (`guideSong()`, only songs the Replay data names). Where an exhibit has none, the music carries on, then Heavy Rotation plays in order (`nextInRotation()`); it must never fall silent or leave a paused pill behind just because the room has no song.
 - Don't write CSS custom properties on `body` every frame (`--tone`, `--lv`): each write restyles the whole page. They are throttled in `paintTone()` and `hear()`.
 - In dev, `window.__gallery` is the scene (`__gallery.tune` is live).
 
