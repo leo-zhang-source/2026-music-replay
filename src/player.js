@@ -178,7 +178,7 @@ export function makePlayer({ pivot, reach, park, play }) {
   };
 
   // the plinth: a brushed top plate on a dark moulded body, on four feet
-  const X0 = -1.34, X1 = 1.98, Y0 = -1.36, Y1 = 1.74;
+  const X0 = -1.34, X1 = 1.74, Y0 = -1.3, Y1 = 1.7;
   // Dark things on a dark page need light, not a new colour: the top plate takes more of the studio lamps than the rest,
   // a fine bright trim runs round its edge, and light spills on the floor behind and beside the player.
   const top = M({ color: 0x2b2c31, metalness: 1, roughness: 0.66, roughnessMap: T.brushed, bumpMap: T.brushed, bumpScale: 0.12, envMapIntensity: 2.6, clearcoat: 0.7, clearcoatRoughness: 0.42 }, THREE.MeshPhysicalMaterial);
@@ -263,12 +263,12 @@ export function makePlayer({ pivot, reach, park, play }) {
     for (let i = -4; i <= 4; i++) { const a = -Math.PI / 2 + i * 0.3; x.beginPath(); x.moveTo(Math.cos(a) * w * 0.4, Math.sin(a) * w * 0.4); x.lineTo(Math.cos(a) * w * (i % 2 ? 0.44 : 0.47), Math.sin(a) * w * (i % 2 ? 0.44 : 0.47)); x.stroke(); }
     x.font = `500 ${w * 0.07}px "Geist Mono", monospace`; x.fillText('PITCH', 0, w * 0.44);
   }), kx, ky, Z + 0.0009, 0.55);
-  const ax = X1 - 0.34, ay = 0.52;
+  const ax = X1 - 0.3, ay = Y1 - 0.34;
   put(turnedPart([[0.15, 0], [0.15, 0.006], [0.134, 0.006]], 64), mats.black, group, ax, ay, Z);
   put(turnedPart([[0.127, 0.004], [0.127, 0.03], [0.118, 0.04], [0.06, 0.062], [0.028, 0.062], [0.024, 0.05], [0.024, 0.004]], 64), mats.alu, group, ax, ay, Z);
   shadow(ax, ay, 0.2, 0.2, 0.5);
   // the maker's line, front right
-  flat(printed(0.9, 0.07, (x, w) => { x.font = `500 ${w * 0.034}px "Geist Mono", monospace`; x.letterSpacing = `${w * 0.006}px`; x.fillText('REPLAY 2026  ·  QUARTZ DIRECT DRIVE  ·  33⅓', 0, 0); }, 1024), 0.55, Y0 + 0.1, Z + 0.0009, 0.42);
+  flat(printed(0.9, 0.07, (x, w) => { x.font = `500 ${w * 0.024}px "Geist Mono", monospace`; x.letterSpacing = `${w * 0.004}px`; x.fillText('REPLAY 2026  ·  QUARTZ DIRECT DRIVE  ·  33⅓', 0, 0); }, 1024), 0.55, Y0 + 0.1, Z + 0.0009, 0.42);
 
   const paint = () => group.traverse((o) => o.userData.paint?.());
   return { group, platter, arm: { group: armGroup, swing: arm.swing }, top: Z, set: fader(K), paint, spill, pool: pool.material };

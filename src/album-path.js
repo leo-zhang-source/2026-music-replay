@@ -4,8 +4,8 @@ export const COVER_ARC = STEP * 0.957;      // a slightly wider seam, so each po
 // Where the ribbon fades in at the top and out at the bottom (radians along the coil).
 // The fades are long, so neither end stops in a hard edge.
 export const tail = Object.freeze({ top: -4.72, upperSolid: -3.45, lowerSolid: 2.3, bottom: 3.67 });
-// Arriving: how much of the coil is mid-appearance at once, and how far a sleeve slides as it settles (radians).
-const REACH = 2.6, SETTLE = 0.95;
+// Arriving: how much of the coil is mid-appearance at once (radians).
+const REACH = 2.6;
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => {
@@ -132,13 +132,14 @@ export function pose(l, item, p, focus, clock, start = 5, entryPose) {
   const rel = signed(i + item.copy * item.count - focus, 3 * item.count),
     rest = -rel * STEP;
   // Arriving: the ribbon grows down the coil from the top, from nothing to whole. A front
-  // sweeps downward; each sleeve appears as the front reaches it and settles the last
-  // short stretch into its place, so nothing races past. It waits until the record has settled.
+  // sweeps downward; each sleeve appears as the front reaches it, in its own place, growing the last
+  // little way to full size. Sleeves almost touch on the coil, so one that slid along it while arriving
+  // would cut through its neighbour. It waits until the record has settled.
   const t = smooth(0.26, 1, p),
     front = mix(tail.top - 0.3, tail.bottom + REACH + 0.3, t),
     q = clamp((front - rest) / REACH);
   if (q <= 0) return null;
-  const theta = rest - Math.pow(1 - q, 3) * SETTLE;
+  const theta = rest, grow = 0.84 + 0.16 * smooth(0, 0.9, q);
   const mask = Math.max(
     headroom(theta - COVER_ARC * 0.5),
     headroom(theta),
@@ -147,7 +148,7 @@ export function pose(l, item, p, focus, clock, start = 5, entryPose) {
   if (mask < 0.003) return null;
   const center = coilPoint(l, theta);
   const edge = (u, v) => {
-    const q = coilPoint(l, theta + u * COVER_ARC, v);
+    const q = coilPoint(l, theta + u * COVER_ARC * grow, v * grow);
     return [q[0] - center[0], q[1] - center[1], q[2] - center[2]];
   };
   return { center, vertex: edge, theta, alpha: smooth(0, 0.6, q), bend: 1, light: 1 };

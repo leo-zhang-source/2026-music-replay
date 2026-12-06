@@ -571,12 +571,6 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Tab') { const f = $$('button:not([tabindex="-1"]), a[href]', detail).filter((n) => !n.disabled && !n.hidden); if (!f.length) return; const a = f[0], z = f.at(-1); if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); } }
     return;
   }
-  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const sign = e.key === 'ArrowRight' ? 1 : -1;
-  if (freeRoom()) { gallery?.drag(32 * sign, 0); still?.turn(sign * 0.2); }
-  else if (COUNTS[ROOMS[cur.k]]) stepItem(sign); else return;
-  e.preventDefault();
 });
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#room-"]'); if (!a) return;
@@ -696,9 +690,12 @@ function sync(st, dt) {
       r._pinned = pinned;
       r.el.toggleAttribute('data-pinned', pinned);
     }
-    // Counter the natural movement of the two sticky viewports. Both drawings
-    // stay in the frame while scroll moves their labels a short distance apart.
-    const offset = here ? b * (stageH - drift) : next ? -(1 - b) * (stageH - drift) : 0;
+    // Every stage is fixed to the window and placed from here. (They used to scroll with the page and be pushed
+    // back each frame; the browser rounds its own scroll position, so the two never quite agreed and the text shook.)
+    // While one room hands over to the next, their labels drift a short distance apart.
+    const past = here && i === rooms.length - 1 ? Math.max(0, presentedY - (r.top + r.h - stageH)) : 0;      // the last room leaves with the page, under the footer
+    const offset = here ? -b * drift - past : next ? (1 - b) * drift : 0;
+    if (i === genreRoom && r._held !== (here || next)) { r._held = here || next; r.el.toggleAttribute('data-held', r._held); }
     if (r._o !== ink || r._y !== offset) {
       r._o = ink; r._y = offset;
       const layer = r.stage || r.el;

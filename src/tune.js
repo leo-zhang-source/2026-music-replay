@@ -79,7 +79,7 @@ export const DEFAULTS = {
     backlight: 1,        // light on the floor behind and beside the player, which sets its outline off from the page
     tint: 0.3,           // how much of the month's colour shows in the grooves (0 = plain white light)
     glow: 1,             // extra brightness on the cover that is the record's label
-    deckSize: 0.9,       // how large the player is
+    deckSize: 1,         // how large the player is (1 = the whole player in the picture)
     deckTilt: 57,        // how far the deck leans away, in degrees (0 = facing you, 90 = edge on)
   },
   camera: {

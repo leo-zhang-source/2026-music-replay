@@ -122,7 +122,7 @@ main { position: relative; z-index: 4; pointer-events: none; transition: opacity
 main a, main button { pointer-events: auto; }
 .room { position: relative; height: calc(var(--len, 3) * 100vh); height: calc(var(--len, 3) * 100svh); }
 .stage {
-  position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
+  position: fixed; inset: 0 0 auto; height: 100vh; height: 100svh; overflow: hidden;
   opacity: var(--o, 1); transform: translate3d(0, var(--y, 0px), 0);
 }
 .stage::before {
@@ -132,8 +132,8 @@ main a, main button { pointer-events: auto; }
 }
 .stage--floor::before { background: linear-gradient(to top, rgb(11 10 9 / 0.5), rgb(11 10 9 / 0) 30%); }
 .stage[data-off] { visibility: hidden; }
-/* Focusing a visible control must not scroll its sticky track to another exhibit. */
-.room[data-pinned] > .stage, .room--genres.is-pinned[data-pinned] > .genre-reel {
+/* The genre spread is held the same way while it is the room in view or the one arriving. */
+.room--genres.is-pinned[data-held] > .genre-reel {
   position: fixed;
   inset: 0 0 auto;
 }
@@ -746,23 +746,24 @@ html:not(.is-compact)[data-months="turntable"] .almanac { position: static; disp
    the sheet is scaled with the record, not with the page. */
 html:not(.is-compact)[data-months="turntable"] .almanac__main {
   position: absolute; left: 0; top: 0; width: 720px; height: 276px; transform-origin: 0 0; visibility: hidden;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; font-size: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; font-size: 16px;
 }
 html:not(.is-compact)[data-months="turntable"] .almanac__main[data-laid] { visibility: inherit; }
-html:not(.is-compact)[data-months="turntable"] .almanac h3 { font: 500 20px/1 var(--mono); font-stretch: 100%; letter-spacing: .2em; text-indent: .2em; color: var(--ink-2); }
-html:not(.is-compact)[data-months="turntable"] .almanac__song { display: grid; grid-template-columns: 1fr auto auto auto 1fr; align-items: center; justify-items: center; gap: 10px 26px; width: 100%; margin: 0; }
+html:not(.is-compact)[data-months="turntable"] .almanac h3 { font: 500 26px/1 var(--mono); font-stretch: 100%; letter-spacing: .2em; text-indent: .2em; color: var(--ink-2); }
+html:not(.is-compact)[data-months="turntable"] .almanac__song { display: grid; grid-template-columns: 1fr auto auto auto 1fr; align-items: center; justify-items: center; gap: 6px 26px; width: 100%; margin: 0; }
 html:not(.is-compact)[data-months="turntable"] .almanac__song .object-link { grid-column: 1 / -1; align-items: center; gap: 14px; text-align: center; }
-html:not(.is-compact)[data-months="turntable"] .almanac__song b { font: italic 500 48px/1.04 var(--serif); letter-spacing: -.015em; text-wrap: balance; text-decoration: underline 1.5px transparent; text-underline-offset: .16em; transition: text-decoration-color .3s; }
+html:not(.is-compact)[data-months="turntable"] .almanac__song b { font: italic 500 58px/1.02 var(--serif); letter-spacing: -.015em; text-wrap: balance; text-decoration: underline 1.5px transparent; text-underline-offset: .16em; transition: text-decoration-color .3s; }
 html:not(.is-compact)[data-months="turntable"] .almanac__song .object-link:hover b, html:not(.is-compact)[data-months="turntable"] .almanac__song .object-link:focus-visible b { text-decoration-color: rgb(var(--tone)); }
 html:not(.is-compact)[data-months="turntable"] .almanac__song .object-link i { display: none; }   /* the whole title opens the song; so does its cover on the label */
-html:not(.is-compact)[data-months="turntable"] .almanac__song span { grid-column: 1 / -1; font: 440 22px/1.2 var(--sans); letter-spacing: .01em; color: var(--ink-2); }
+html:not(.is-compact)[data-months="turntable"] .almanac__song span { grid-column: 1 / -1; font: 440 28px/1.2 var(--sans); letter-spacing: .01em; color: var(--ink-2); }
 html:not(.is-compact)[data-months="turntable"] .almanac__song .month-step { grid-column: 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--ink-2); transition: color .3s, opacity .3s; }
 html:not(.is-compact)[data-months="turntable"] .almanac__song .month-step:last-child { grid-column: 4; }
 html:not(.is-compact)[data-months="turntable"] .almanac__song .month-step:hover { color: var(--ink); }
 html:not(.is-compact)[data-months="turntable"] .almanac__song .month-step[disabled] { opacity: .25; pointer-events: none; }
 html:not(.is-compact)[data-months="turntable"] .almanac__song .btn--play { grid-column: 3; display: grid; place-items: center; width: 58px; height: 58px; margin: 0; padding: 0; }
 html:not(.is-compact)[data-months="turntable"] .almanac__song .btn--play svg { width: 17px; height: 17px; }
-html:not(.is-compact)[data-months="turntable"] .almanac__also { position: absolute; left: calc(var(--obi) + var(--pad)); bottom: var(--pad); }
+/* top artist and top album sit bottom right, clear of the player's buttons */
+html:not(.is-compact)[data-months="turntable"] .almanac__also { position: absolute; right: var(--pad); bottom: var(--pad); }
 /* the dial: every month is a label beside its mark on the platter's rim */
 html:not(.is-compact)[data-months="turntable"] .ticks--months { position: static; display: block; border: 0; }
 html:not(.is-compact)[data-months="turntable"] .ticks--months li { position: absolute; left: 0; top: 0; }

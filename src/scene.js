@@ -493,10 +493,10 @@ export class Gallery {
     const T = this.tune.months, tall = this.tall, xk = this.xk ?? 1, k = this.k, b = this.b;
     this.deckIn = k === 4 ? 1 - smooth(0, 0.62, b) : k === 3 ? smooth(0.38, 1, b) : 0;
     if (k === 3) this.deckSide = -1; else if (k === 4 && b > 0) this.deckSide = 1;      // it comes up from below and leaves over the top, the way the page moves
-    const R = (tall ? 2.6 : 4.15 * lerp(0.8, 1, smooth(0.72, 1, xk))) * T.deckSize, away = smooth(0, 1, 1 - this.deckIn);
+    // On a wide screen the whole player is in the picture, edges, feet and controls: seen any closer it stops reading as a player.
+    const R = (tall ? 2.6 : 2.5 * lerp(0.84, 1, smooth(0.72, 1, xk))) * T.deckSize, away = smooth(0, 1, 1 - this.deckIn);
     this.tableQ.setFromAxisAngle(Z_AXIS, tall ? 0.06 : 0.1).multiply(_qg.setFromAxisAngle(X_AXIS, -(T.deckTilt - (tall ? 7 : 0)) * Math.PI / 180));
-    // a smaller record sits lower, so the player still fills the bottom of the screen
-    this.tf = { R, x: tall ? -0.3 : -0.95 * xk, y: (tall ? 0.45 : 0.5 - (1 - R / (4.15 * T.deckSize)) * 3.3) + this.deckSide * away * (2.4 * R + 3), seen: smooth(0, 0.1, this.deckIn) };
+    this.tf = { R, x: tall ? -0.3 : -0.6 * xk, y: (tall ? 0.45 : 0.6) + this.deckSide * away * (2.4 * R + 3), seen: smooth(0, 0.1, this.deckIn) };
   }
   // Turntable: the month's cover is the record's label. The next month's fades in over it while the record turns.
   labelLayout(pl, d, o) {
