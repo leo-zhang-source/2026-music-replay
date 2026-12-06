@@ -75,12 +75,11 @@ export const DEFAULTS = {
     labels: true,
   },
   months: {
-    style: 'flight',     // 'flight' = fly through the covers, 'stave' = notes on a stave, 'turntable' = a record deck seen close
-    lines: 0.42,
-    coverSize: 1,
-    glow: 1,
-    deckSize: 1,         // turntable: how large the record is
-    deckTilt: 57,        // turntable: how far the deck leans away, in degrees (0 = facing you, 90 = edge on)
+    light: 0.7,          // how brightly the record player is lit
+    tint: 0.3,           // how much of the month's colour shows in the grooves (0 = plain white light)
+    glow: 1,             // extra brightness on the cover that is the record's label
+    deckSize: 0.9,       // how large the player is
+    deckTilt: 57,        // how far the deck leans away, in degrees (0 = facing you, 90 = edge on)
   },
   camera: {
     fovOffset: 0,
@@ -89,6 +88,7 @@ export const DEFAULTS = {
   },
   rooms: {},
   layout: {},          // blocks moved, resized or hidden with the Move tool
+  text: {},            // words rewritten or restyled with the Text tool
 };
 
 function merge(base, extra) {

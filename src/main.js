@@ -666,7 +666,7 @@ function layDeck(k, b, drift) {
   deckText.style.transform = `matrix3d(${X[0]},${Y[0]},0,${W[0]},${X[1]},${Y[1]},0,${W[1]},0,0,1,0,${X[2]},${Y[2]},0,1)`;
   deckText.setAttribute('data-laid', '');
   deckLabels.forEach((li, i) => {
-    const [x, y] = gallery.deckPlan.dialPoint(i, 1.2), d = m[6] * x + m[7] * y + m[8];
+    const [x, y] = gallery.deckPlan.dialPoint(i, 1.27), d = m[6] * x + m[7] * y + m[8];
     li.style.transform = `translate(${((m[0] * x + m[1] * y + m[2]) / d).toFixed(1)}px,${((m[3] * x + m[4] * y + m[5]) / d - top).toFixed(1)}px)`;
   });
 }

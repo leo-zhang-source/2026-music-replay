@@ -94,10 +94,11 @@
     "labels": true
   },
   "months": {
-    "style": "turntable",
-    "lines": 0.37999999999999995,
-    "coverSize": 0.6,
-    "glow": 0.48
+    "light": 0.7,
+    "tint": 0.3,
+    "glow": 0.19999999999999998,
+    "deckSize": 0.87,
+    "deckTilt": 50
   },
   "camera": {
     "fovOffset": 0,
@@ -105,11 +106,6 @@
     "follow": 5
   },
   "rooms": {},
-  "layout": {
-    "#plaque-milestones": {
-      "x": 2.1,
-      "y": 0.92,
-      "s": 1
-    }
-  }
+  "layout": {},
+  "text": {}
 }

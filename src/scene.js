@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { AlbumHelix } from './album-helix.js';
 import { OBJECTS, ROOMS, COUNTS, HELIX_ROOM, ALBUM_ROOM } from './collection.js';
-import { PLATE_VERT, PLATE_FRAG, DISC_VERT, DISC_FRAG, WALL_VERT, WALL_FRAG, FLOOR_FRAG, MIRROR_FRAG, DECK_FRAG, STAGE_FRAG, HARD_VERT, HARD_FRAG, STAFF_VERT, STAFF_FRAG } from './shaders.js';
+import { PLATE_VERT, PLATE_FRAG, DISC_VERT, DISC_FRAG, WALL_VERT, WALL_FRAG, FLOOR_FRAG, MIRROR_FRAG, DECK_FRAG, STAGE_FRAG, HARD_VERT, HARD_FRAG } from './shaders.js';
 import { SONGS, ALBUMS, MONTHS, MILESTONES, PLAYLISTS, KIND, OWNER, fmt } from './data.js';
 import { tune } from './tune.js';
 import { Look } from './look.js';
 import { makeRecord, labelTexture } from './record.js';
 import { buildRings, orbitPose } from './orbit.js';
+import { makePlayer, makeArm, PLINTH_TOP } from './player.js';
 
 const TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -17,12 +18,10 @@ const easeIO = (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.
 // Rests on whole numbers so every object gets a held beat while scrolling.
 const plateau = (f) => { const i = Math.floor(f); return i + smooth(0.2, 0.8, f - i); };
 
-const D = 6; // corridor spacing between months
-// Month by Month has three designs (tune.months.style). The stave: line spacing, note head and stem, in world units.
-const SCORE = { gap: 0.36, head: 0.44, stem: 1.0, lead: 1.25 };
-// The turntable, measured in record radii: label and platter size, arm length, where the arm pivots (back right),
-// and the dial of months that runs round the platter on the visitor's right (its radius, first and last angle).
-const TT = { label: 0.44, platter: 1.06, reach: 1.5, pivot: [1.42 * Math.cos(1.13), 1.42 * Math.sin(1.13)], dial: 1.14, from: 0.3, to: -1.0 };
+// Month by Month is a record player seen close (src/player.js). In record radii: the label's size, the arm's length,
+// where the arm pivots (back right), and the dial of months engraved round the platter on the visitor's right
+// (its radius, first and last angle).
+const TT = { label: 0.44, reach: 1.5, pivot: [1.42 * Math.cos(1.13), 1.42 * Math.sin(1.13)], dial: 1.2, from: 0.3, to: -1.0 };
 // What the page needs to set its own words on the deck: where the song's name lies on the record
 // (across, then from the near rim towards the label) and where each month sits on the dial.
 export const DECK = {
@@ -30,7 +29,6 @@ export const DECK = {
   dialAngle: (i) => TT.from + (TT.to - TT.from) * (i / (MONTHS.length - 1)),
   dialPoint: (i, r = TT.dial) => { const a = DECK.dialAngle(i); return [Math.cos(a) * r, Math.sin(a) * r]; },
 };
-const monthStyle = (tune) => (tune.months.style === 'stave' || tune.months.style === 'turntable' ? tune.months.style : 'flight');
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m = new THREE.Matrix4(), _e = new THREE.Euler(), _qg = new THREE.Quaternion();
 const _tone = new THREE.Color(), _obj = new THREE.Object3D(), _qg2 = new THREE.Quaternion();
@@ -128,10 +126,10 @@ export class Gallery {
     this.spec = new Float32Array(16); this.level = 0; // live spectrum of whatever is playing
     this.buildPlates(); this.buildRecord(); this.buildDiscs();
     this.helix = new AlbumHelix(this);
-    this.buildRoom(); this.buildCorridor(); this.buildDeck(); this.buildStage(); this.buildStacks(); this.buildTonearm();
-    this.buildScore(); this.buildTurntable();
+    this.buildRoom(); this.buildDeck(); this.buildStage(); this.buildStacks(); this.buildTonearm();
+    this.buildTurntable();
     this.resize();
-    this.monthStyle = monthStyle(tune); this.frameMonths();
+    this.monthStyle = 'turntable'; this.frameMonths();      // the page reads this to set its words on the deck
   }
 
   /* ---------- construction ---------- */
@@ -258,22 +256,7 @@ export class Gallery {
         x.fillText(KIND[d.data.kind].unit, 0, d.hole ? 250 : 186);
       }, { paper: css(d.paper), ink: css(d.ink) }));
     });
-    {
-      const c = document.createElement('canvas'); c.width = 282; c.height = 512; const x = c.getContext('2d');
-      x.fillStyle = '#f0ece3'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = '700 316px "Mona Sans", sans-serif'; x.fontStretch = 'condensed';
-      x.fillText('20', 141, 244); x.fillText('26', 141, 500);
-      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-      this.scoreSign.material.map = tex; this.scoreSign.material.needsUpdate = true;
-    }
-    this.monthText.forEach((t) => {
-      const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
-      x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
-      x.font = '700 330px "Mona Sans", sans-serif'; x.fontStretch = 'expanded'; x.textAlign = 'left';
-      const w = x.measureText(t.m.short).width; const sc = Math.min(1, 980 / w);
-      x.save(); x.scale(sc, 1); x.fillText(t.m.short, 10 / sc, 330); x.restore();
-      x.fontStretch = 'normal'; x.font = '500 54px "Songti SC", "Noto Serif SC", serif'; x.fillText(t.m.zh, 22, 430);
-      const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8; t.mesh.material.map = tex; t.mesh.material.needsUpdate = true;
-    });
+    this.player.paint();
     // All eight wall labels share one strip of ink on the existing wall.
     const sheet = document.createElement('canvas'), rowHeight = 128;
     sheet.width = 256; sheet.height = ALBUMS.length * rowHeight;
@@ -361,36 +344,6 @@ export class Gallery {
 
   hard(color) {
     return new THREE.ShaderMaterial({ uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: 0 } }, vertexShader: HARD_VERT, fragmentShader: HARD_FRAG, transparent: true });
-  }
-
-  buildCorridor() {
-    // two staves run down the corridor walls; each month is a bar, each top song a note
-    const seg = [], W = 3.35, ys = [-0.7, -0.35, 0, 0.35, 0.7];
-    this.notes = [];
-    const headGeo = new THREE.CircleGeometry(0.17, 28);
-    for (const side of [-1, 1]) {
-      for (const y of ys) seg.push(side * W, y, 8, side * W, y, -(MONTHS.length + 1) * D);
-      for (let m = 0; m <= MONTHS.length; m++) { const z = -m * D + D / 2; seg.push(side * W, ys[0], z, side * W, ys[4], z); }
-    }
-    MONTHS.forEach((m, i) => {
-      const side = i % 2 ? -1 : 1, step = [...m.song.title].reduce((a, c) => a + c.charCodeAt(0), 0) % 9, y = ys[0] + step * 0.175, z = -i * D, up = step < 4 ? 1 : -1;
-      seg.push(side * W, y, z - up * 0.2, side * W, y + up * 1.05, z - up * 0.2);
-      const mat = new THREE.MeshBasicMaterial({ color: 0xf0ece3, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
-      const mesh = new THREE.Mesh(headGeo, mat); mesh.visible = false; mesh.frustumCulled = false;
-      mesh.rotation.set(0.35, Math.PI / 2, 0, 'YXZ'); mesh.scale.set(1.3, 0.95, 1); this.scene.add(mesh);
-      this.notes.push({ mesh, side, y, z });
-    });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
-    this.staffU = { uOpacity: { value: 0 } }; this.staffW = W;
-    this.staff = new THREE.LineSegments(g, new THREE.ShaderMaterial({ uniforms: this.staffU, vertexShader: STAFF_VERT, fragmentShader: STAFF_FRAG, transparent: true, depthWrite: false }));
-    this.staff.visible = false; this.staff.frustumCulled = false; this.scene.add(this.staff);
-    const signShape = new THREE.PlaneGeometry(2.55, 1.275);
-    this.monthText = MONTHS.map((m, i) => {
-      const material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-      const mesh = new THREE.Mesh(signShape, material);
-      mesh.visible = false; this.scene.add(mesh);
-      return { m, i, mesh };
-    });
   }
 
   buildDeck() {
@@ -499,150 +452,51 @@ export class Gallery {
     P.painted = true; P.grown = -1;
   }
 
-  // A tonearm pivoting at (px, py). The stylus sits 4.28 along the arm and 0.11 above the arm's own floor.
-  makeArm(px, py) {
-    const g = new THREE.Group(); g.visible = false;
-    const mats = [this.hard(0xd9d5cc), this.hard(0x1a1917)];
-    const [metal, dark] = mats, add = (geo, mat, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.frustumCulled = false; parent.add(m); return m; };
-    const zc = (r, h) => { const c = new THREE.CylinderGeometry(r, r, h, 40); c.rotateX(Math.PI / 2); return c; };
-    const xc = (r, h) => { const c = new THREE.CylinderGeometry(r, r, h, 24); c.rotateZ(Math.PI / 2); return c; };
-    const pivot = new THREE.Group();
-    pivot.position.set(px, py, 0);
-    g.add(pivot);
-    add(zc(0.34, 0.14), dark, g, px, py, 0.08);
-    add(zc(0.21, 0.37), metal, g, px, py, 0.31);
-    add(xc(0.036, 4.35), metal, pivot, 1.91, 0, 0.47);
-    add(xc(0.15, 0.44), dark, pivot, -0.41, 0, 0.47);
-    add(new THREE.BoxGeometry(0.45, 0.20, 0.08), metal, pivot, 4.12, 0, 0.40);
-    add(new THREE.BoxGeometry(0.24, 0.145, 0.17), dark, pivot, 4.22, 0, 0.28);
-    add(zc(0.018, 0.085), metal, pivot, 4.28, 0, 0.152);
-    return { group: g, pivot, mats };
-  }
-
+  // The arm over the closing pressing: the same model as the one on the record player, scaled to reach 4.28.
   buildTonearm() {
-    const arm = this.makeArm(4.48, 2.90);
-    this.arm = arm.group; this.armPivot = arm.pivot; this.armMats = arm.mats; this.scene.add(this.arm);
-  }
-
-  // Month by Month as sheet music: one stave across the room and a note for every month.
-  // A song keeps its own line, so a note that comes back to the same height is the same song on top again.
-  buildScore() {
-    const g = (this.score = new THREE.Group()); g.visible = false; this.scene.add(g);
-    const heard = [];
-    this.staveStep = MONTHS.map((m) => { let i = heard.indexOf(m.song.title); if (i < 0) i = heard.push(m.song.title) - 1; return Math.min(i, 8); });
-    const ink = (this.scoreInk = new THREE.MeshBasicMaterial({ color: 0xf0ece3, transparent: true, opacity: 0, depthWrite: false }));
-    const unit = new THREE.PlaneGeometry(1, 1);
-    const stroke = () => { const m = new THREE.Mesh(unit, ink); m.frustumCulled = false; m.renderOrder = -1; g.add(m); return m; };
-    this.scoreLines = [0, 1, 2, 3, 4].map(stroke);
-    this.scoreBars = Array.from({ length: MONTHS.length + 2 }, stroke);   // a bar line a month, and a heavy one to close the piece
-    this.scoreStems = MONTHS.map(stroke);
-    // where a score carries its time signature, this one carries the year: 20 over 26
-    this.scoreSign = new THREE.Mesh(new THREE.PlaneGeometry(2 * SCORE.gap * 1.1, 4 * SCORE.gap), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
-    this.scoreSign.frustumCulled = false; this.scoreSign.renderOrder = -1; g.add(this.scoreSign);
+    const arm = makeArm({ reach: TT.reach, floor: -0.07 }), scale = 4.28 / TT.reach;
+    this.arm = new THREE.Group(); this.arm.visible = false; this.scene.add(this.arm);
+    arm.group.position.set(4.48, 2.90, 0.1095 - 0.0095 * scale); arm.group.scale.setScalar(scale); this.arm.add(arm.group);
+    this.armPivot = arm.swing; this.armLift = 0.42 / scale; this.armSet = arm.set; this.armOpacity = 0;
   }
 
   // Month by Month as a record deck seen close: the month's cover is the label, the arm plays a track a month,
-  // and the months run round the platter like a dial. Everything here is measured in record radii.
+  // and the months are engraved round the platter like a dial. Everything here is measured in record radii.
   buildTurntable() {
     const g = (this.table = new THREE.Group()); g.visible = false; this.scene.add(g);
-    this.tableQ = new THREE.Quaternion(); this.deckSpin = 0; this.deckTurn = 0;
+    this.tableQ = new THREE.Quaternion(); this.deckSpin = 0; this.deckTurn = 0; this.deckIn = 0; this.deckSide = -1;
     this.yearTone = this.defaultTone.clone();
+    const player = (this.player = makePlayer({ pivot: TT.pivot, reach: TT.reach, park: this.armAngle(1.32), play: [this.armAngle(0.95), this.armAngle(TT.label + 0.09)] }));
+    g.add(player.group);
     const record = (this.yearRecord = makeRecord({ labelR: TT.label, tracks: MONTHS.length, even: true }));
     record.group.traverse((o) => { if (o.isMesh) o.renderOrder = -1; });      // drawn before the cover that lies on its label
     g.add(record.group);
-    const fade = (this.deckMats = []);
-    const mat = (params) => { const m = new THREE.MeshStandardMaterial({ transparent: true, ...params }); fade.push(m); return m; };
-    const part = (geo, material, parent, order) => { const m = new THREE.Mesh(geo, material); m.frustumCulled = false; m.renderOrder = order; parent.add(m); return m; };
-    const up = (r, h, seg = 48) => new THREE.CylinderGeometry(r, r, h, seg).rotateX(Math.PI / 2);          // axis rising from the deck
-    const along = (r, len, seg = 32) => new THREE.CylinderGeometry(r, r, len, seg).rotateZ(Math.PI / 2);   // axis along the arm
-    const steel = mat({ color: 0xd2d0cb, metalness: 1, roughness: 0.26 }), iron = mat({ color: 0x1d1d22, metalness: 0.9, roughness: 0.42 });
-
-    // light spilling from under the platter, in the month's colour
-    this.deckGlowU = { uTone: { value: new THREE.Color(1, 1, 1) }, uOpacity: { value: 0 } };
-    const glow = part(new THREE.PlaneGeometry(5, 5), new THREE.ShaderMaterial({
-      uniforms: this.deckGlowU, transparent: true, depthWrite: false,
-      vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 uTone; uniform float uOpacity; varying vec2 vP;
-        void main(){ float r = length(vP);
-          float halo = exp(-max(r - 1.0, 0.0) * 2.1) * (1.0 - smoothstep(1.7, 2.5, r));
-          gl_FragColor = vec4(uTone, halo * uOpacity);      // colour never brighter than its own alpha, so the page keeps it
-          #include <colorspace_fragment>
-        }`,
-    }), g, -6);
-    glow.position.z = -0.1;
-
-    // the platter: a turned slab with a bevelled rim, and the strobe dots on its edge
-    const P = TT.platter, profile = [[P - 0.03, -0.1], [P, -0.086], [P, -0.026], [P - 0.014, -0.0125], [0, -0.0125]];
-    this.yearPlatter = part(new THREE.LatheGeometry(profile.map(([r, z]) => new THREE.Vector2(r, z)), 160).rotateX(Math.PI / 2), mat({ color: 0x8d8d96, metalness: 1, roughness: 0.4 }), g, -3);
-    const c = document.createElement('canvas'); c.width = 32; c.height = 64;
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; for (const y of [18, 46]) { x.beginPath(); x.arc(16, y, 6.5, 0, TAU); x.fill(); }
-    const dots = new THREE.CanvasTexture(c); dots.wrapS = THREE.RepeatWrapping; dots.repeat.set(150, 1); dots.anisotropy = 8;
-    this.deckDots = part(new THREE.CylinderGeometry(P + 0.0008, P + 0.0008, 0.05, 160, 1, true).rotateX(Math.PI / 2),
-      new THREE.MeshBasicMaterial({ map: dots, transparent: true, depthWrite: false }), g, -2);
-    this.deckDots.position.z = -0.056;
-    // the spindle comes up through the cover
-    part(up(0.0165, 0.06, 24), steel, g, 2).position.z = 0.012;
-    part(new THREE.SphereGeometry(0.0165, 24, 10, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2), steel, g, 2).position.z = 0.042;
-
-    // the dial: a fine line round the platter with a mark for every month and a bead on the month in hand
+    // the dial: a fine line engraved in the plinth, a mark for every month, and a bead on the month in hand
+    const part = (geo, material, order) => { const m = new THREE.Mesh(geo, material); m.frustumCulled = false; m.renderOrder = order; m.position.z = PLINTH_TOP + 0.0012; g.add(m); return m; };
     this.deckInk = new THREE.MeshBasicMaterial({ color: 0xf0ece3, transparent: true, opacity: 0, depthWrite: false });
-    part(new THREE.RingGeometry(TT.dial - 0.0018, TT.dial + 0.0018, 120, 1, TT.to - 0.045, TT.from - TT.to + 0.09), this.deckInk, g, -2).position.z = -0.0125;
+    part(new THREE.RingGeometry(TT.dial - 0.0018, TT.dial + 0.0018, 120, 1, TT.to - 0.045, TT.from - TT.to + 0.09), this.deckInk, -2);
     MONTHS.forEach((m, i) => {
-      const a = DECK.dialAngle(i), mark = part(new THREE.PlaneGeometry(0.03, 0.0036), this.deckInk, g, -2);
-      mark.position.set(Math.cos(a) * (TT.dial - 0.015), Math.sin(a) * (TT.dial - 0.015), -0.0125); mark.rotation.z = a;
+      const a = DECK.dialAngle(i), mark = part(new THREE.PlaneGeometry(0.03, 0.0036), this.deckInk, -2);
+      mark.position.x = Math.cos(a) * (TT.dial - 0.015); mark.position.y = Math.sin(a) * (TT.dial - 0.015); mark.rotation.z = a;
     });
-    this.deckBead = part(new THREE.CircleGeometry(0.0135, 32), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), g, -1);
-
-    // the arm. Its pivot is the group's origin; the stylus sits TT.reach along +x and just clears the grooves.
-    const arm = new THREE.Group(), swing = new THREE.Group(), L = TT.reach, H = 0.105;
-    arm.position.set(TT.pivot[0], TT.pivot[1], 0); arm.add(swing); g.add(arm);
-    const put = (geo, material, parent, px = 0, py = 0, pz = 0) => { const m = part(geo, material, parent, 2); m.position.set(px, py, pz); return m; };
-    put(up(0.115, 0.03), iron, arm, 0, 0, -0.03);                               // base
-    put(up(0.048, 0.12), steel, arm, 0, 0, 0.035);                              // pillar
-    put(up(0.066, 0.058), iron, swing, 0, 0, H);                                // bearing
-    put(up(0.032, 0.012), steel, swing, 0, 0, H + 0.035);
-    put(along(0.0115, L - 0.01), steel, swing, (L - 0.27) / 2, 0, H);           // tube, from behind the pivot to the headshell
-    put(along(0.055, 0.12), iron, swing, -0.215, 0, H);                         // counterweight
-    put(along(0.0575, 0.012), steel, swing, -0.15, 0, H);
-    put(along(0.018, 0.045), steel, swing, L - 0.155, 0, H);                    // collar
-    const shell = new THREE.Shape();
-    shell.moveTo(L - 0.175, -0.014); shell.lineTo(L - 0.105, -0.037); shell.lineTo(L + 0.04, -0.037); shell.lineTo(L + 0.04, 0.037); shell.lineTo(L - 0.105, 0.037); shell.lineTo(L - 0.175, 0.014); shell.closePath();
-    put(new THREE.ExtrudeGeometry(shell, { depth: 0.009, bevelEnabled: false }), steel, swing, 0, 0, H - 0.014);     // headshell
-    const lift = put(new THREE.BoxGeometry(0.013, 0.09, 0.006), steel, swing, L + 0.012, 0.078, H - 0.001); lift.rotation.x = 0.22;   // finger lift
-    put(new THREE.BoxGeometry(0.105, 0.058, 0.05), iron, swing, L - 0.025, 0, H - 0.039);                           // cartridge
-    this.deckTip = mat({ color: 0x111114, roughness: 0.5, emissive: 0xffffff });
-    put(new THREE.BoxGeometry(0.004, 0.058, 0.05), this.deckTip, swing, L + 0.0295, 0, H - 0.039);                  // its face takes the month's colour
-    put(new THREE.ConeGeometry(0.0055, 0.034, 12).rotateX(-Math.PI / 2), steel, swing, L, 0, 0.0265);               // stylus
-    this.yearArm = { group: arm, pivot: swing };
+    this.deckBead = part(new THREE.CircleGeometry(0.0135, 32), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), -1);
+    this.deckBead.position.z += 0.0006;
   }
   // The arm's angle when its stylus is r from the spindle.
   armAngle(r) {
     const [px, py] = TT.pivot, d = Math.hypot(px, py), L = TT.reach;
     return Math.atan2(-py, -px) + Math.acos(clamp((d * d + L * L - r * r) / (2 * d * L), -1, 1));
   }
-  // Sizes and places for the stave and the turntable on this screen. Covers never grow past the room they have.
+  // Where the deck stands on this screen. It is a close-up: the record is wider than a phone's screen and most of a desktop's.
+  // The deck rides the scroll in and out of the room in one piece (deckIn: 0 away, 1 in place), never see-through.
   frameMonths() {
-    const T = this.tune.months, tall = this.tall, xk = this.xk ?? 1;
-    const cover = Math.min(3 * T.coverSize, tall ? 1.5 : 2.7);
-    this.sf = { cover, step: Math.max(tall ? 1.45 : 2.2, (cover + SCORE.head) / 2 + 0.5), x: tall ? 0 : 0.5 * xk, y: tall ? 0.9 : 0.5, turn: tall ? 0.12 : 0.22 };
-    // The deck is a close-up: the record is wider than a phone's screen and most of a desktop's.
-    const R = (tall ? 2.6 : 4.15 * lerp(0.8, 1, smooth(0.72, 1, xk))) * T.deckSize, arrive = easeIO(clamp(this.sw[4]));
+    const T = this.tune.months, tall = this.tall, xk = this.xk ?? 1, k = this.k, b = this.b;
+    this.deckIn = k === 4 ? 1 - smooth(0, 0.62, b) : k === 3 ? smooth(0.38, 1, b) : 0;
+    if (k === 3) this.deckSide = -1; else if (k === 4 && b > 0) this.deckSide = 1;      // it comes up from below and leaves over the top, the way the page moves
+    const R = (tall ? 2.6 : 4.15 * lerp(0.8, 1, smooth(0.72, 1, xk))) * T.deckSize, away = smooth(0, 1, 1 - this.deckIn);
     this.tableQ.setFromAxisAngle(Z_AXIS, tall ? 0.06 : 0.1).multiply(_qg.setFromAxisAngle(X_AXIS, -(T.deckTilt - (tall ? 7 : 0)) * Math.PI / 180));
-    // a smaller record sits lower, so its near rim always runs off the bottom of the screen
-    this.tf = { R, x: tall ? -0.3 : -0.95 * xk, y: (tall ? 0.45 : 0.5 - (1 - R / (4.15 * T.deckSize)) * 3.3) - (1 - arrive) * 0.9, arrive };
-  }
-  // A point on the stave (along it, up it, out of it) in the room.
-  scorePoint(lx, ly, lz, out) {
-    const S = this.sf, c = Math.cos(S.turn), n = Math.sin(S.turn);
-    return out.set(S.x + c * lx + n * lz, S.y + ly, -n * lx + c * lz);
-  }
-  // Stave: the month in hand is its cover; the others shrink to note heads on their lines.
-  noteLayout(pl, d, o) {
-    const S = this.sf, far = Math.abs(d), near = 1 - smooth(0, 1, far);
-    this.scorePoint(d * S.step, (this.staveStep[pl.idx] - 4) * SCORE.gap / 2, 0.02 + 0.4 * near, o.p);
-    setEuler(o.q, 0, S.turn, 0);
-    o.s = lerp(SCORE.head, S.cover, near); o.a = 1 - smooth(5, 6.5, far);
-    o.dim = (1 - near) * Math.min(0.5, 0.14 + far * 0.07); o.blur = 0; o.round = lerp(0.5, 0.012, near); o.dis = 0; o.frame = 0;
+    // a smaller record sits lower, so the player still fills the bottom of the screen
+    this.tf = { R, x: tall ? -0.3 : -0.95 * xk, y: (tall ? 0.45 : 0.5 - (1 - R / (4.15 * T.deckSize)) * 3.3) + this.deckSide * away * (2.4 * R + 3), seen: smooth(0, 0.1, this.deckIn) };
   }
   // Turntable: the month's cover is the record's label. The next month's fades in over it while the record turns.
   labelLayout(pl, d, o) {
@@ -650,7 +504,7 @@ export class Gallery {
     _v.set(0, 0, (0.0125 + pl.idx * 0.0006) * F.R).applyQuaternion(this.tableQ);
     o.p.set(F.x + _v.x, F.y + _v.y, _v.z);
     o.q.copy(this.tableQ).multiply(_qg.setFromAxisAngle(Z_AXIS, this.deckTurn));
-    o.s = 2 * TT.label * F.R * 0.965;
+    o.s = 2 * TT.label * F.R * 0.982;
     o.a = d > 0 ? 1 - smooth(0.25, 0.75, d) : 1 - smooth(0.75, 0.98, -d);
     o.dim = 0.05; o.blur = 0; o.round = 0.5; o.dis = 0; o.frame = 0;
   }
@@ -811,18 +665,9 @@ export class Gallery {
         o.p.set(W.cx + Math.sin(phi) * R, W.y, W.cz - Math.cos(phi) * R); setEuler(o.q, 0, -phi, 0);
         o.s = W.plate; o.a = 1; o.dim = 0.3 * Math.min(1, Math.abs(pl.idx - f)); o.blur = 0; o.round = 0.004; o.dis = 0; o.frame = 1; return;
       }
-      case 4: { // month by month: one cover at a time fills the corridor, and you fly through it to reach the next
+      case 4: { // month by month: the month's cover is the label of the record on the player
         if (pl.kind !== 'msong') return this.hide(pl, o);
-        const T = this.tune.months, m = pl.idx, d = m - this.F(4, u);
-        if (this.monthStyle === 'stave') return this.noteLayout(pl, d, o);
-        if (this.monthStyle === 'turntable') return this.labelLayout(pl, d, o);
-        const through = clamp(-d), ahead = clamp(d);
-        o.p.set(this.corrX(), tall ? 0.5 : 0.2, -m * D);
-        setEuler(o.q, 0, 0, 0);
-        o.s = (tall ? 2.1 : 3.0) * T.coverSize;
-        o.a = d > 1.7 ? 0 : 1 - smooth(0.5, 0.95, through);
-        o.dim = smooth(0, 1, ahead) * 0.6; o.blur = smooth(0.15, 1, ahead) * 2.4;
-        o.round = 0.012; o.dis = smooth(0.35, 0.95, through) * 0.8; o.frame = 0; return;
+        return this.labelLayout(pl, pl.idx - this.F(4, u), o);
       }
       case 7: return this.hide(pl, o); // The printed sleeves are drawn in the room itself.
       case 8: { // All sleeves rotate in one plane around the same spindle.
@@ -844,7 +689,6 @@ export class Gallery {
 
   phi0() { return this.tall ? 0 : this.wall.phi0; }
   discX() { return this.tall ? 0 : 1.15 * this.xk; }
-  corrX() { return this.tall ? 0 : -0.9 * this.xk; }
   cloudX() { return this.tall ? 0.2 : 0.3; }
   cloudY() { return this.tall ? -0.04 : -0.28; }
   crate() { return this.tall ? { x: -0.6, y: -0.55, z: 0.4, s: 2.0 } : { x: -2.3 * this.xk, y: -0.55, z: 1.2, s: 2.4 }; }
@@ -867,7 +711,7 @@ export class Gallery {
         break;
       }
       case ALBUM_ROOM: o.p.set(0, 0.2, -5); setEuler(o.q, 0, 0, 0); o.s = 1; o.a = 0; break;
-      case 4: o.p.set(this.corrX(), 0.3, 4 - this.F(4, u) * D); setEuler(o.q, 0, 0, 0); o.s = 1; o.a = 0; break;
+      case 4: o.p.set(0, 0.3, 4); setEuler(o.q, 0, 0, 0); o.s = 1; o.a = 0; break;
       case 5: o.p.set(0, 0.2, -7); setEuler(o.q, 0, 0, 0); o.s = 3.6; o.a = 0; break;
       case 6: o.p.set(0, -0.2, -6); setEuler(o.q, 0, 0, 0); o.s = 2; o.a = 0; break;
       case 7: o.p.set(0, -0.2, -6); setEuler(o.q, 0, 0, 0); o.s = 2; o.a = 0; break;
@@ -893,8 +737,7 @@ export class Gallery {
         if (this.tall) { pos.set(5.6, 0.45, 1.0); look.set(-0.3, -0.2, -6.9); fov = 52; } else { pos.set(5.2, 0.5, 2.6); look.set(-1.5, -0.25, -6.7); fov = 44; }
         break;
       case 4:
-        if (this.monthStyle !== 'flight') { pos.set(0, 0.15, 10); look.set(0, 0.08, 0); break; }      // the stave and the turntable move; the camera stands still
-        { const z = 10 - this.F(4, u) * D, x = this.corrX(); pos.set(x, 0.15, z); look.set(x, 0.1, z - 10); fov = 40; break; }
+        pos.set(0, 0.15, 10); look.set(0, 0.08, 0); break;      // the record turns; the camera stands still
       case 5: pos.set(0, this.tall ? 1.3 : 1.9, 10.4); look.set(this.discX() * 0.5, -0.4, 0); break;   // raised, so the ring reads as a ring
       case 6: pos.set(0, this.tall ? 2.0 : 3.1, 10.4); look.set(this.tall ? 0 : 0.2 * this.xk, -0.35, 0); break;
       case 8: pos.set(0, 0.6, 12.4); look.set(0, 0, 0); break;
@@ -919,7 +762,7 @@ export class Gallery {
       if (disc.mesh.visible && disc.opacity >= 0.45) disc.mesh.traverse((o) => { if (o.isMesh) targets.push(o); });
     }
     if (this.rec.mesh.visible && this.rec.cur.a >= 0.45) this.rec.mesh.traverse((o) => { if (o.isMesh) targets.push(o); });
-    if (this.arm.visible && this.armMats[0].uniforms.uOpacity.value >= 0.45) {
+    if (this.arm.visible && this.armOpacity >= 0.45) {
       this.arm.traverseVisible((object) => { if (object.isMesh) targets.push(object); });
     }
     const hits = this.ray.intersectObjects(targets, false);
@@ -965,8 +808,7 @@ export class Gallery {
     if (this.reduced) this.snap = true;
     dt = Math.min(dt, 0.06); if (!this.reduced) this.time += dt;
     this.k = st.k; this.u = st.u; this.b = st.b;
-    this.monthStyle = monthStyle(this.tune); this.frameMonths();
-    const fixedMonths = this.monthStyle !== 'flight';
+    this.frameMonths();
     if (this.started && this.intro < 1) this.intro = Math.min(1, this.intro + dt / 1.0);
     const k = this.k, n = ROOMS.length, bb = easeIO(this.b), k2 = Math.min(k + 1, n - 1);
     const damp = (rate) => (this.snap ? 1 : 1 - Math.exp(-dt * rate));
@@ -994,7 +836,7 @@ export class Gallery {
     if (bb > 0) { fov = lerp(fov, this.camLayout(k2, 0, this._cp[1], this._cl[1]), bb); this._cp[0].lerp(this._cp[1], bb); this._cl[0].lerp(this._cl[1], bb); }
     this.fov = this.snap || !this.fov ? fov : this.fov + (fov - this.fov) * (1 - Math.exp(-dt * 5));
     if (Math.abs(this.camera.fov - this.fov) > 0.01) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
-    const ck = damp(k === 4 || k2 === 4 ? 9 : this.tune.camera.follow);
+    const ck = damp(this.tune.camera.follow);
     if (this.snap || !Number.isFinite(this.camPos.x + this.camLook.x)) { this.camPos.copy(this._cp[0]); this.camLook.copy(this._cl[0]); this.smx = this.smy = 0; }
     else { this.camPos.lerp(this._cp[0], ck); this.camLook.lerp(this._cl[0], ck); }
     const par = this.reduced ? 0 : 1;
@@ -1024,22 +866,18 @@ export class Gallery {
         if (pl.A.a < 0.02 || pl.B.a < 0.02) t.dis = Math.max(t.dis, pl.A.a < 0.02 ? 1 - s : s);
         // Sleeves on the album wall are already hanging when the room comes into view; they never fly in.
         if (pl.kind === 'album' && (k === ALBUM_ROOM || k2 === ALBUM_ROOM)) { const wall = k === ALBUM_ROOM ? pl.A : pl.B; t.p.copy(wall.p); t.q.copy(wall.q); t.s = wall.s; t.round = wall.round; t.frame = wall.frame; t.blur = 0; t.dis = 0; t.dim = wall.dim; t.a = k === ALBUM_ROOM ? 1 - smooth(0.25, 0.8, bb) : smooth(0.3, 0.85, bb); pl.cur.p.copy(wall.p); pl.cur.q.copy(wall.q); pl.cur.s = wall.s; pl.cur.frame = wall.frame; pl.cur.dis = 0; }
-        // On the stave and beside the turntable a cover belongs to a fixed arrangement: it fades in where it lives and never flies in.
-        if (fixedMonths && pl.kind === 'msong' && (k === 4 || k2 === 4)) {
+        // A month's cover is the label of the record on the player: it travels with the deck and never flies in by itself.
+        if (pl.kind === 'msong' && (k === 4 || k2 === 4)) {
           const home = k === 4 ? pl.A : pl.B;
           t.p.copy(home.p); t.q.copy(home.q); t.s = home.s; t.round = home.round; t.dim = home.dim; t.blur = 0; t.dis = 0; t.frame = 0;
-          t.a = home.a * (k === 4 ? 1 - smooth(0.15, 0.7, bb) : smooth(0.4, 0.95, bb));
+          t.a = home.a * this.tf.seen;
         }
       } else mixState(t, pl.A, pl.A, 0);
       if (sel === pl) { t.p.copy(this._selP); t.q.copy(this.camera.quaternion); t.s = (this.tall ? 1.5 : 2.1) / Math.max(pl.aspect, 0.8) * (pl.aspect < 1 ? 0.92 : 1); t.a = 1; t.dim = 0; t.blur = 0; t.dis = 0; t.round = 0.02; t.frame = 0; }
       else if (sel) { t.dim = Math.max(t.dim, 0.86); t.blur = Math.max(t.blur, 3); }
       const c = pl.cur;
       if (this.snap || !Number.isFinite(c.p.x + c.p.y + c.p.z + c.q.w)) { c.p.copy(t.p); c.q.copy(t.q); }
-      if (fixedMonths && pl.kind === 'msong' && (k === 4 || k2 === 4) && sel !== pl && !pl.returning) {
-        c.q.copy(t.q);                                                              // always square to the stave or the deck
-        if (this.monthStyle === 'turntable') { c.p.copy(t.p); c.s = t.s; c.round = t.round; }     // a label never leaves its record
-        if (c.a < 0.03) { c.p.copy(t.p); c.s = t.s; c.round = t.round; }         // unseen: already in place when it appears
-      }
+      if (pl.kind === 'msong' && (k === 4 || k2 === 4) && sel !== pl && !pl.returning) { c.p.copy(t.p); c.q.copy(t.q); c.s = t.s; c.round = t.round; }     // a label never leaves its record
       // A sleeve coming back from a closer look eases home; apart from that it never drifts.
       if (sel === pl) pl.returning = true; else if (pl.returning && c.p.distanceToSquared(t.p) < 0.0004) pl.returning = false;
       // On the album wall the light pools are painted on the wall itself, so a sleeve must stay exactly on its pool: no easing.
@@ -1120,7 +958,7 @@ export class Gallery {
       const s = 0.7 * d.size * T5.discSize * (this.tall ? 0.8 : 1) * lerp(1, 1.7, foc);
       _v.set(C.x + Math.sin(phi) * out, C.y + s + 0.03 + foc * 0.3, C.z + Math.cos(phi) * out);
       setEuler(_qg, lerp(-0.05, -0.02 + this.smy * 0.05, foc), phi * (1 - foc * 0.6) + this.smx * 0.1 * foc, 0);
-      const a = w5;
+      const a = smooth(0.42, 0.8, w5);      // solid quickly: half-faded records show each other through
       const dr = d.first ? 1 : damp(7);
       if (d.first || !Number.isFinite(d.p.x + d.q.w)) { d.p.copy(_v); d.q.copy(_qg); d.first = false; }
       d.p.lerp(_v, dr); d.q.slerp(_qg, dr); d.s += (s - d.s) * dr; d.lit += (smooth(0.75, 0.1, dd) - d.lit) * damp(5);
@@ -1203,17 +1041,6 @@ export class Gallery {
     this.roomU.uOn.value = w3; this.roomU.uShift.value = this.phi0() + this.focus.albums * this.wall.step; this.roomU.uFocus.value = this.focus.albums;
     this.wallMesh.visible = this.floorMesh.visible = w3 > 0.004;
 
-    // the corridor
-    const style = this.monthStyle, w4 = style === 'flight' ? this.sw[4] : 0, cz = this.camPos.z;
-    this.staff.visible = w4 > 0.004; this.staffU.uOpacity.value = w4 * this.tune.months.lines * (1 - this.dimAll * 0.7);
-    const sx = this.corrX(), sw = this.tall ? 0.56 : lerp(0.8, 1, this.xk);
-    this.staff.position.x = sx; this.staff.scale.x = sw;
-    for (const nt of this.notes) {
-      const dz = cz - nt.z, o = w4 * smooth(2.5, 7, dz) * (1 - smooth(20, 44, dz)) * 0.9 * (1 - this.dimAll * 0.7);
-      nt.mesh.visible = o > 0.004; if (!nt.mesh.visible) continue;
-      nt.mesh.position.set(sx + nt.side * this.staffW * sw, nt.y, nt.z); nt.mesh.material.opacity = o;
-    }
-
     // the tonearm comes down on the finished pressing
     const w8 = this.sw[8]; this.arm.visible = w8 > 0.004;
     if (this.arm.visible) {
@@ -1223,71 +1050,31 @@ export class Gallery {
       this.arm.scale.setScalar(sc);
       const play = lerp(213, 220, easeIO(this.k === 8 ? this.u : 0));
       this.armPivot.rotation.z = lerp(272, play, easeIO(w8)) * Math.PI / 180;
-      this.armPivot.position.z = (1 - easeIO(w8)) * 0.42;
-      for (const m of this.armMats) m.uniforms.uOpacity.value = w8 * (1 - this.dimAll * 0.85);
+      this.armPivot.position.z = (1 - easeIO(w8)) * this.armLift;
+      this.armOpacity = w8 * (1 - this.dimAll * 0.85); this.armSet({ opacity: this.armOpacity });
     }
-    // the stave
-    const wScore = style === 'stave' ? this.sw[4] : 0, fm = this.focus.months, NM = MONTHS.length;
-    this.score.visible = wScore > 0.004;
-    if (this.score.visible) {
-      const S = this.sf, G = SCORE.gap, x0 = (-0.5 - fm) * S.step - SCORE.lead, x1 = (NM - 0.5 - fm) * S.step + 0.14;
-      this.score.position.set(S.x, S.y, 0); this.score.rotation.y = S.turn;
-      this.scoreInk.opacity = wScore * Math.min(1, this.tune.months.lines * 1.7) * (1 - this.dimAll * 0.7);
-      this.scoreLines.forEach((line, i) => { line.position.set((x0 + x1) / 2, (i - 2) * G, 0); line.scale.set(x1 - x0, 0.012, 1); });
-      // the first line opens the stave, ahead of the year; the last, heavy one closes it
-      this.scoreBars.forEach((bar, i) => { const last = i === NM + 1; bar.position.set(last ? x1 - 0.035 : i ? (i - 0.5 - fm) * S.step : x0, 0, 0); bar.scale.set(last ? 0.07 : 0.012, 4 * G + 0.012, 1); });
-      this.scoreSign.visible = !!this.scoreSign.material.map; this.scoreSign.position.set(x0 + SCORE.lead * 0.5, 0, 0); this.scoreSign.material.opacity = this.scoreInk.opacity;
-      this.scoreStems.forEach((stem, i) => {
-        // low notes carry their stem up on the right, high notes down on the left; it draws in as the cover grows
-        const d = i - fm, up = this.staveStep[i] < 4 ? 1 : -1, len = SCORE.stem * smooth(0, 1, Math.abs(d));
-        stem.visible = len > 0.01;
-        stem.position.set(d * S.step + up * (SCORE.head / 2 - 0.012), (this.staveStep[i] - 4) * G / 2 + up * len / 2, 0.01); stem.scale.set(0.02, Math.max(len, 0.001), 1);
-      });
-    }
-
-    // the turntable
-    const wTable = style === 'turntable' ? this.sw[4] : 0;
-    this.table.visible = wTable > 0.004;
+    // the record player
+    const fm = this.focus.months, NM = MONTHS.length, F = this.tf;
+    this.table.visible = F.seen > 0.004;
     if (this.table.visible) {
-      const F = this.tf, TR = this.tune.record, arm = this.yearArm, seen = wTable * (1 - this.dimAll * 0.85);
+      const TR = this.tune.record, TM = this.tune.months, arm = this.player.arm, light = TM.light * (1 - this.dimAll * 0.8);
       this.table.position.set(F.x, F.y, 0); this.table.quaternion.copy(this.tableQ); this.table.scale.setScalar(F.R);
       this.table.updateMatrixWorld();
-      // one track a month, played from the outside in; the arm waits beside the platter until the room has arrived
-      const band = (0.95 - TT.label - 0.09) / NM, r = 0.95 - (clamp(fm, 0, NM - 1) + 0.5) * band;
-      arm.pivot.rotation.z = lerp(this.armAngle(1.17), this.armAngle(r), F.arrive); arm.pivot.position.z = (1 - F.arrive) * 0.05;
+      // one track a month, played from the outside in; the arm leaves its rest once the deck is nearly in place
+      const band = (0.95 - TT.label - 0.09) / NM, r = 0.95 - (clamp(fm, 0, NM - 1) + 0.5) * band, down = easeIO(smooth(0.6, 1, this.deckIn));
+      arm.swing.rotation.z = lerp(this.armAngle(1.32), this.armAngle(r), down); arm.swing.position.z = (1 - down) * 0.035;
       const tone = this.yearTone.lerp(this.byId['ms' + clamp(Math.round(fm), 0, NM - 1)].tone, damp(4));
-      this.yearRecord.spinner.rotation.z = this.deckDots.rotation.z = this.deckTurn;
-      // the grooves pick up the month's colour, the way a record shows the light of its room
-      this.yearRecord.set({ opacity: wTable, dim: this.dimAll * 0.8, gloss: TR.gloss, groovesAmount: TR.grooves, rainbow: TR.rainbow, tint: _tone.copy(WHITE).lerp(tone, 0.78) });
-      this.yearRecord.setLabel(tone);
-      for (const m of this.deckMats) { m.opacity = seen; m.depthWrite = seen > 0.85; }
-      this.deckTip.emissive.copy(tone).multiplyScalar(1.5);
-      this.deckDots.material.color.copy(tone).lerp(WHITE, 0.3); this.deckDots.material.opacity = seen * 0.85;
-      this.deckGlowU.uTone.value.copy(tone); this.deckGlowU.uOpacity.value = 0.7 * Math.min(1.4, this.tune.months.glow) * wTable * (1 - this.dimAll * 0.8);
+      this.yearRecord.spinner.rotation.z = this.player.platter.rotation.z = this.deckTurn;
+      // the grooves pick up a little of the month's colour, the way a record shows the light of its room
+      this.yearRecord.set({ opacity: F.seen, dim: this.dimAll * 0.8, gloss: TR.gloss * TM.light, groovesAmount: TR.grooves, rainbow: TR.rainbow * TM.tint, tint: _tone.copy(WHITE).lerp(tone, TM.tint) });
+      this.yearRecord.setLabel(tone, 0.55);
+      this.player.set({ opacity: F.seen, light });
       // the dial belongs to wide screens; on a phone the months stay in a row along the bottom
-      const dial = this.tall ? 0 : seen;
-      this.deckInk.opacity = dial * 0.34;
+      const dial = this.tall ? 0 : F.seen * (1 - this.dimAll * 0.85);
+      this.deckInk.opacity = dial * 0.4;
       const a = TT.from + (TT.to - TT.from) * (clamp(fm, 0, NM - 1) / (NM - 1));
-      this.deckBead.position.set(Math.cos(a) * TT.dial, Math.sin(a) * TT.dial, -0.012);
-      this.deckBead.material.color.copy(tone).lerp(WHITE, 0.25); this.deckBead.material.opacity = dial;
-    }
-
-    const tw = lerp(0.5, 1, this.xk);
-    for (const t of this.monthText) {
-      if (style === 'stave') {
-        // each bar is signed with its month, under the stave
-        const d = t.i - fm, o = wScore * smooth(0, 1, Math.abs(d)) * (1 - smooth(3, 5, Math.abs(d))) * 0.5 * (1 - this.dimAll * 0.8);
-        t.mesh.visible = o > 0.004 && !!t.mesh.material.map; if (!t.mesh.visible) continue;
-        this.scorePoint((d - 0.5) * this.sf.step + 0.42, -2 * SCORE.gap - 0.42, 0, t.mesh.position);
-        t.mesh.rotation.set(0, this.sf.turn, 0); t.mesh.scale.setScalar(0.24); t.mesh.material.opacity = o;
-        continue;
-      }
-      const z = -t.i * D, side = t.i % 2 ? 1 : -1, dz = cz - z;
-      const o = w4 * smooth(5.5, 8.5, dz) * (1 - (this.tall ? smooth(10.5, 13, dz) : smooth(12, 19, dz))) * 0.9;
-      t.mesh.visible = o > 0.004 && !!t.mesh.material.map; if (!t.mesh.visible) continue;
-      if (this.tall) { t.mesh.position.set(0.25, 1.72, z - 0.5); t.mesh.rotation.set(0, 0, 0); t.mesh.scale.setScalar(0.56); }
-      else { t.mesh.position.set(2.0 * tw, 1.95, z - 1.1); t.mesh.rotation.set(0, 0, 0); t.mesh.scale.setScalar(lerp(0.7, 0.96, this.xk)); }
-      t.mesh.material.opacity = o * 0.54 * (1 - this.dimAll * 0.8);
+      this.deckBead.position.x = Math.cos(a) * TT.dial; this.deckBead.position.y = Math.sin(a) * TT.dial;
+      this.deckBead.material.color.copy(tone).lerp(WHITE, 0.35); this.deckBead.material.opacity = dial;
     }
 
     this.snap = false;

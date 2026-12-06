@@ -271,23 +271,6 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// The staves along the corridor fade with distance instead of ending.
-export const STAFF_VERT = /* glsl */ `
-varying float vD;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vD = -mv.z;
-  gl_Position = projectionMatrix * mv;
-}`;
-export const STAFF_FRAG = /* glsl */ `
-uniform float uOpacity;
-varying float vD;
-void main() {
-  float a = uOpacity * smoothstep(1.0, 7.0, vD) * (1.0 - smoothstep(26.0, 60.0, vD));
-  gl_FragColor = vec4(0.94, 0.92, 0.88, a);
-}`;
-
-// Heavy Rotation: the floor is one enormous record. Its grooves glow in the
 // colour of the song in hand and send out a pulse with every beat of a preview.
 export const DECK_FRAG = /* glsl */ `
 uniform vec3 uTone;

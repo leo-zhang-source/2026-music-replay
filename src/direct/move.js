@@ -5,7 +5,7 @@ import { applyLayout } from '../layout.js';
 const BLOCKS = '.stage > *, .room--flow > *, .ledger__grid > *, .location, .steps, .controls, .marquee__set, .colophon > *';
 const round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
 
-function selectorFor(el) {
+export function selectorFor(el) {
   if (el.id) return '#' + CSS.escape(el.id);
   const parts = [];
   let node = el;
@@ -22,6 +22,9 @@ export function mountMover({ api, tune, save, toast }) {
   let on = false, hover = null, picked = null, drag = null;
   const frame = document.createElement('div'); frame.className = 'direct-frame'; frame.hidden = true;
   const tag = document.createElement('span'); frame.append(tag); document.body.append(frame);
+  // a button anyone can find, for putting the picked block back where it was designed
+  const back = document.createElement('button'); back.type = 'button'; back.className = 'direct-frame__reset'; back.textContent = 'Reset position'; back.hidden = true; frame.append(back);
+  back.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); resetPicked(); }, true);
   const rooms = [...document.querySelectorAll('.room')];
 
   function blockAt(x, y) {
@@ -41,14 +44,19 @@ export function mountMover({ api, tune, save, toast }) {
     const r = el.getBoundingClientRect();
     Object.assign(frame.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
     frame.classList.toggle('is-picked', el === picked);
+    back.hidden = el !== picked || !tune.layout[selectorFor(el)];
     tag.textContent = el === picked ? 'drag to move · [ ] to resize · Delete hides · 0 resets' : 'click to select';
   }
   const entry = (el) => (tune.layout[selectorFor(el)] ||= { x: 0, y: 0, s: 1 });
   const commit = () => { applyLayout(); save(); requestAnimationFrame(() => outline(picked || hover)); };
+  function resetPicked() {
+    if (!picked) return toast('Click a block first, then reset it');
+    delete tune.layout[selectorFor(picked)]; commit(); toast('Back where it was designed');
+  }
 
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
   addEventListener('pointerdown', (e) => {
-    if (!on || e.button || e.target.closest?.('.direct-panel')) return;
+    if (!on || e.button || e.target.closest?.('.direct-panel, .direct-frame__reset')) return;
     const el = blockAt(e.clientX, e.clientY);
     picked = el; outline(el);
     if (!el) return;
@@ -88,6 +96,7 @@ export function mountMover({ api, tune, save, toast }) {
   const inRoom = (selector) => { const el = document.querySelector(selector); const room = el?.closest('.room'); return !room || rooms.indexOf(room) === api.room; };
   return {
     set(value) { on = value; document.body.classList.toggle('direct-moving', on); if (!on) { picked = hover = drag = null; outline(null); } },
+    resetPicked,
     showHidden() { for (const [sel, v] of Object.entries(tune.layout)) if (v.hidden && inRoom(sel)) delete v.hidden; commit(); },
     resetRoom() { for (const sel of Object.keys(tune.layout)) if (inRoom(sel)) delete tune.layout[sel]; picked = null; commit(); },
   };

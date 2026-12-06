@@ -6,10 +6,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { DEFAULTS } from '../tune.js';
 import { SCHEMA } from './schema.js';
 import { mountMover } from './move.js';
+import { mountTextEditor } from './text.js';
 import { mountRingEditor } from './rings.js';
 import './direct.css';
 
-const FIXED_ROOMS = new Set([1, 4]); // the helix and the corridor move their own camera
+const FIXED_ROOMS = new Set([1]); // the helix moves its own camera
 const round = (v, d = 3) => Math.round(v * 10 ** d) / 10 ** d;
 const vec = (v) => [round(v.x), round(v.y), round(v.z)];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -39,7 +40,8 @@ export function mount(api) {
   const toast = (text) => { setBanner(text); clearTimeout(toastTimer); toastTimer = setTimeout(() => setBanner(modeHint()), 1600); };
   const modeHint = () => mode === 'pin' ? 'Pin mode · click anything to leave a note · Esc to stop'
     : mode === 'free' ? 'Free camera · drag to orbit · right-drag to pan · scroll to zoom · Esc to stop'
-    : mode === 'move' ? 'Move mode · click any text or control, then drag it · Esc to stop'
+    : mode === 'move' ? 'Move mode · click any text or control, then drag it · “Reset position” puts it back · Esc to stop'
+    : mode === 'text' ? 'Text mode · click any words to rewrite or restyle them · drag to move them · Esc to stop'
     : mode === 'rings' ? 'Ring editor · click a ring to pick it · drag sideways to turn it, up or down to open or flatten it · scroll to resize · Esc to stop' : '';
 
   /* ---------- the panel ---------- */
@@ -49,6 +51,8 @@ export function mount(api) {
   const pinBtn = pane.addButton({ title: 'Pin a note   N' });
   const freeBtn = pane.addButton({ title: 'Free camera   C' });
   const moveBtn = pane.addButton({ title: 'Move things   M' });
+  const textBtn = pane.addButton({ title: 'Edit text   T' });
+  textBtn.on('click', () => setMode(mode === 'text' ? null : 'text'));
   moveBtn.on('click', () => setMode(mode === 'move' ? null : 'move'));
   pinBtn.on('click', () => setMode(mode === 'pin' ? null : 'pin'));
   freeBtn.on('click', () => setMode(mode === 'free' ? null : 'free'));
@@ -80,9 +84,10 @@ export function mount(api) {
       pane.refresh(); saveTune();
     });
   }
-  const layoutFolder = pane.addFolder({ title: 'Layout (Move mode)', expanded: false });
+  const layoutFolder = pane.addFolder({ title: 'Layout and text (Move, Edit text)', expanded: false });
+  layoutFolder.addButton({ title: 'Reset the selected block’s position' }).on('click', () => { if (mode !== 'move') setMode('move'); mover.resetPicked(); });
   layoutFolder.addButton({ title: 'Show hidden things in this room' }).on('click', () => mover.showHidden());
-  layoutFolder.addButton({ title: 'Put this room back as designed' }).on('click', () => mover.resetRoom());
+  layoutFolder.addButton({ title: 'Put this room back as designed' }).on('click', () => { mover.resetRoom(); texter.resetRoom(); });
   let openRoom = -1;
   const followRoom = (k) => {
     if (k === openRoom) return; openRoom = k;
@@ -106,7 +111,9 @@ export function mount(api) {
     if (mode === 'free' && next !== 'free') stopFree();
     mode = next;
     if (mode === 'free') startFree();
-    layer.dataset.mode = mode === 'move' ? '' : mode || '';
+    layer.dataset.mode = mode === 'move' || mode === 'text' ? '' : mode || '';
+    texter.set(mode === 'text');
+    textBtn.title = mode === 'text' ? 'Stop editing text   Esc' : 'Edit text   T';
     ringEditor.set(mode === 'rings');
     mover.set(mode === 'move');
     moveBtn.title = mode === 'move' ? 'Stop moving   Esc' : 'Move things   M';
@@ -251,6 +258,7 @@ export function mount(api) {
     if (key === 'n') setMode(mode === 'pin' ? null : 'pin');
     else if (key === 'c') setMode(mode === 'free' ? null : 'free');
     else if (key === 'm') setMode(mode === 'move' ? null : 'move');
+    else if (key === 't') setMode(mode === 'text' ? null : 'text');
     else if (key === 'r') { if (mode !== 'rings') api.goTo(0); setMode(mode === 'rings' ? null : 'rings'); }
     else if (key === 'h') shell.hidden = !shell.hidden;
     else if (e.key === 'Escape' && mode && !draft) setMode(null);
@@ -274,6 +282,7 @@ export function mount(api) {
     if (n) setTimeout(() => showNote(n), 600); else drawPins();
   });
   const mover = mountMover({ api, tune, save: () => saveTune(), toast });
+  const texter = mountTextEditor({ api, tune, save: () => saveTune(), toast });
   const ringEditor = mountRingEditor({ api: { ...api, setMode: (m) => { if (m === 'rings') api.goTo(0); setMode(m); } }, gallery, tune, pane, layer, save: () => saveTune(), toast });
   roomFolders.push({ folder: ringEditor.folder, room: 0 });
   setMode(null);

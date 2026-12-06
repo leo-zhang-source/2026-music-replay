@@ -1,44 +1,7 @@
 [
   {
-    "id": 1,
-    "status": "open",
-    "created": "2026-12-05T23:41:35.750Z",
-    "text": "I need a way to directly edit the texts. including content, size, font, position etc",
-    "room": {
-      "index": 0,
-      "name": "Entrance"
-    },
-    "item": null,
-    "target": null,
-    "scrollY": 0,
-    "viewport": [
-      875,
-      997
-    ],
-    "point": [
-      489,
-      817
-    ],
-    "camera": {
-      "pos": [
-        0.044,
-        -0.106,
-        11.948
-      ],
-      "look": [
-        0,
-        0,
-        0
-      ],
-      "fov": 34.99
-    },
-    "freeCamera": false,
-    "hash": "#room-overture",
-    "shot": "direction/shots/001.jpg"
-  },
-  {
     "id": 2,
-    "status": "open",
+    "status": "question",
     "created": "2026-12-05T23:43:15.774Z",
     "text": "I need the text to explain the content of the page. for example: this page contains the songs that I listen to the most every month. I do not a random fact. This applies to all text in this website.",
     "room": {
@@ -74,86 +37,7 @@
     },
     "freeCamera": false,
     "hash": "#room-months",
-    "shot": "direction/shots/002.jpg"
-  },
-  {
-    "id": 3,
-    "status": "open",
-    "created": "2026-12-05T23:43:57.838Z",
-    "text": "The text needs to be useful. and useful text should be seen.",
-    "room": {
-      "index": 4,
-      "name": "Month by Month"
-    },
-    "item": {
-      "index": 9,
-      "of": 11
-    },
-    "target": null,
-    "scrollY": 24313,
-    "viewport": [
-      875,
-      997
-    ],
-    "point": [
-      283,
-      474
-    ],
-    "camera": {
-      "pos": [
-        -0.11,
-        0.166,
-        10.862
-      ],
-      "look": [
-        0,
-        0.08,
-        0
-      ],
-      "fov": 35.01
-    },
-    "freeCamera": false,
-    "hash": "#room-months",
-    "shot": "direction/shots/003.jpg"
-  },
-  {
-    "id": 4,
-    "status": "open",
-    "created": "2026-12-05T23:46:00.922Z",
-    "text": "reset the position of this text. I need this function in the direct mode",
-    "room": {
-      "index": 5,
-      "name": "Certified"
-    },
-    "item": {
-      "index": 3,
-      "of": 10
-    },
-    "target": null,
-    "scrollY": 27268,
-    "viewport": [
-      1686,
-      997
-    ],
-    "point": [
-      947,
-      849
-    ],
-    "camera": {
-      "pos": [
-        0.052,
-        1.775,
-        10.4
-      ],
-      "look": [
-        0.575,
-        -0.4,
-        0
-      ],
-      "fov": 35.01
-    },
-    "freeCamera": false,
-    "hash": "#room-milestones",
-    "shot": "direction/shots/004.jpg"
+    "shot": "direction/shots/002.jpg",
+    "reply": "Done for the room sentences: each now says what the room holds. Still open: the one-line comment under each artist in Artist Helix. Shall I replace those with a short background on each artist (who they are, where they are from, what they are known for)? I would write them from general knowledge unless you would rather supply them."
   }
 ]

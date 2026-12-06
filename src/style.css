@@ -331,7 +331,6 @@ h2 em, .statement em, .colophon__big em { font: italic 500 1.06em/1 var(--serif)
 
 @media (max-height: 620px) and (min-width: 861px) {
   .wall h2 { font-size: clamp(1.8rem, 3.6vw, 3rem); }
-  .wall p { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -396,14 +395,12 @@ html.is-compact { --obi: 44px; --pad: clamp(16px, 2.6vw, 26px); }
 .is-compact .detail dl { margin-top: 1.1em; }
 .is-compact .detail dl > div { padding: 0.55em 0; }
 .is-compact .detail__actions { margin-top: 1.2em; }
-.is-compact #room-albums .wall p { display: none; }
 
 @media (max-width: 600px) {
   html.is-compact { --obi: 40px; --pad: 16px; }
   .obi__tip, .dial { display: none; }
   .pill { padding: 0.62em 0.85em; font-size: 0.64rem; }
   .wall p { font-size: 0.94rem; }
-  #room-months .wall p { display: none; }
   .plaque__sub { font-size: 0.9rem; }
   .plaque__stat { margin-top: 0.6em; font-size: 0.68rem; }
   .ticks--plain button { padding: 0 7px 8px; }
@@ -591,7 +588,6 @@ body:has(.index-sheet[open]) { overflow: hidden; }
   .entry__stats dd, .is-compact .entry__stats dd { font-size: 1.3rem; }
   .orbit-hint { display: none; }
   .is-compact .wall, .is-compact .wall--tr, .wall--tl, .wall--tr { top: 50px; }
-  .wall p { display: none; }
 }
 
 .detail:not(.is-open) { pointer-events: none; }
@@ -745,7 +741,6 @@ body[data-room="helix"] .steps { left: auto; right: var(--pad); transform: none;
    to read from, so the words keep their usual place under it and only the picture changes. */
 .month-step { display: none; }
 html:not(.is-compact)[data-months="turntable"] #room-months .stage::before { background: linear-gradient(to bottom, rgb(11 10 9 / .55), rgb(11 10 9 / 0) 30%), linear-gradient(to right, rgb(11 10 9 / .4), rgb(11 10 9 / 0) 30%); }
-[data-months="turntable"] #room-months .wall p { display: block; }
 html:not(.is-compact)[data-months="turntable"] .almanac { position: static; display: block; }
 /* A fixed sheet of 720 by 276 pixels, laid on the vinyl between the label and the near rim. Sizes are in pixels on purpose:
    the sheet is scaled with the record, not with the page. */
