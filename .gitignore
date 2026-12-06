@@ -6,3 +6,4 @@ dist/
 
 # Direct mode screenshots (notes.json is kept)
 direction/shots/
+.playwright-mcp/
