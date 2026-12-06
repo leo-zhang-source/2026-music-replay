@@ -44,7 +44,14 @@ function textures() {
     x.fillStyle = g; x.fillRect(0, 0, w, w);
   });
   shade.wrapS = shade.wrapT = THREE.ClampToEdgeWrapping;
-  return (TEX = { brushed, grain, knurl, turned, shade });
+  // a soft pool of lamplight
+  const pool = make(128, 128, (x, w) => {
+    const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, w);
+  });
+  pool.wrapS = pool.wrapT = THREE.ClampToEdgeWrapping;
+  return (TEX = { brushed, grain, knurl, turned, shade, pool });
 }
 const tiled = (texture, rx, ry) => { const t = texture.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return t; };
 
@@ -172,8 +179,27 @@ export function makePlayer({ pivot, reach, park, play }) {
 
   // the plinth: a brushed top plate on a dark moulded body, on four feet
   const X0 = -1.34, X1 = 1.98, Y0 = -1.36, Y1 = 1.74;
-  const top = M({ color: 0x2b2c31, metalness: 1, roughness: 0.78, roughnessMap: T.brushed, bumpMap: T.brushed, bumpScale: 0.12 });
+  // Dark things on a dark page need light, not a new colour: the top plate takes more of the studio lamps than the rest,
+  // a fine bright trim runs round its edge, and light spills on the floor behind and beside the player.
+  const top = M({ color: 0x2b2c31, metalness: 1, roughness: 0.66, roughnessMap: T.brushed, bumpMap: T.brushed, bumpScale: 0.12, envMapIntensity: 2.6, clearcoat: 0.7, clearcoatRoughness: 0.42 }, THREE.MeshPhysicalMaterial);
   put(slab(roundedRect(X0, Y0, X1, Y1, 0.16), 0.05, Z, 0.012), top, group);
+  put(slab(roundedRect(X0 - 0.007, Y0 - 0.007, X1 + 0.007, Y1 + 0.007, 0.167), 0.012, Z - 0.018, 0.004), M({ color: 0xc9cace, metalness: 1, roughness: 0.3, envMapIntensity: 1.6 }), group);
+  // a lamp's pool of light across the top plate, strongest front right where the deck is in view
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: T.pool, transparent: true, depthWrite: false }));
+  flat(pool, 0.75, -0.25, Z + 0.0005, 0.13).scale.set(5.2, 4.6, 1);
+  const spill = { uTone: { value: new THREE.Color(1, 1, 1) }, uOpacity: { value: 0 }, uHalf: { value: new THREE.Vector2((X1 - X0) / 2, (Y1 - Y0) / 2) } };
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 + 7, Y1 - Y0 + 7), new THREE.ShaderMaterial({
+    uniforms: spill, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 uTone; uniform float uOpacity; uniform vec2 uHalf; varying vec2 vP;
+      void main(){
+        vec2 q = abs(vP) - uHalf + 0.16; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.16;      // distance from the plinth's outline
+        float halo = exp(-max(d, 0.0) * 1.15) * (1.0 - smoothstep(2.2, 3.4, d));
+        gl_FragColor = vec4(uTone, halo * uOpacity);      // colour never brighter than its own alpha, so the page keeps it
+        #include <colorspace_fragment>
+      }`,
+  }));
+  floor.position.set((X0 + X1) / 2, (Y0 + Y1) / 2, Z - 0.44); floor.renderOrder = -6; floor.frustumCulled = false; group.add(floor);
   put(slab(roundedRect(X0 + 0.02, Y0 + 0.02, X1 - 0.02, Y1 - 0.02, 0.15), 0.3, Z - 0.05, 0.02), mats.moulded, group);
   for (const [x, y] of [[X0 + 0.32, Y0 + 0.3], [X1 - 0.32, Y0 + 0.3], [X0 + 0.32, Y1 - 0.3], [X1 - 0.32, Y1 - 0.3]]) {
     put(turnedPart([[0.15, -0.1], [0.17, -0.085], [0.17, -0.02], [0.14, 0]], 48), mats.black, group, x, y, Z - 0.35);
@@ -245,5 +271,5 @@ export function makePlayer({ pivot, reach, park, play }) {
   flat(printed(0.9, 0.07, (x, w) => { x.font = `500 ${w * 0.034}px "Geist Mono", monospace`; x.letterSpacing = `${w * 0.006}px`; x.fillText('REPLAY 2026  ·  QUARTZ DIRECT DRIVE  ·  33⅓', 0, 0); }, 1024), 0.55, Y0 + 0.1, Z + 0.0009, 0.42);
 
   const paint = () => group.traverse((o) => o.userData.paint?.());
-  return { group, platter, arm: { group: armGroup, swing: arm.swing }, top: Z, set: fader(K), paint };
+  return { group, platter, arm: { group: armGroup, swing: arm.swing }, top: Z, set: fader(K), paint, spill, pool: pool.material };
 }

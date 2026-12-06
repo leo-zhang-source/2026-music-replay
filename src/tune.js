@@ -76,6 +76,7 @@ export const DEFAULTS = {
   },
   months: {
     light: 0.7,          // how brightly the record player is lit
+    backlight: 1,        // light on the floor behind and beside the player, which sets its outline off from the page
     tint: 0.3,           // how much of the month's colour shows in the grooves (0 = plain white light)
     glow: 1,             // extra brightness on the cover that is the record's label
     deckSize: 0.9,       // how large the player is

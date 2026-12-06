@@ -59,6 +59,7 @@ export const SCHEMA = [
   ] },
   { title: 'Month by Month', room: 4, rows: [
     ['months.light', 'lighting', 0.2, 1.5, 0.01],
+    ['months.backlight', 'light behind the player', 0, 2, 0.01],
     ['months.tint', 'colour in the grooves', 0, 1, 0.01],
     ['months.glow', 'label brightness', 0, 2, 0.01],
     ['months.deckSize', 'player size', 0.5, 1.4, 0.01],

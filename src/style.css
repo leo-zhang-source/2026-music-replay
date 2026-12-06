@@ -740,7 +740,7 @@ body[data-room="helix"] .steps { left: auto; right: var(--pad); transform: none;
    round the platter; main.js places both from the scene every frame (layDeck). On a phone the deck is too small
    to read from, so the words keep their usual place under it and only the picture changes. */
 .month-step { display: none; }
-html:not(.is-compact)[data-months="turntable"] #room-months .stage::before { background: linear-gradient(to bottom, rgb(11 10 9 / .55), rgb(11 10 9 / 0) 30%), linear-gradient(to right, rgb(11 10 9 / .4), rgb(11 10 9 / 0) 30%); }
+html:not(.is-compact)[data-months="turntable"] #room-months .stage::before { background: linear-gradient(to bottom, rgb(11 10 9 / .3), rgb(11 10 9 / 0) 24%), linear-gradient(to right, rgb(11 10 9 / .32), rgb(11 10 9 / 0) 28%); }
 html:not(.is-compact)[data-months="turntable"] .almanac { position: static; display: block; }
 /* A fixed sheet of 720 by 276 pixels, laid on the vinyl between the label and the near rim. Sizes are in pixels on purpose:
    the sheet is scaled with the record, not with the page. */

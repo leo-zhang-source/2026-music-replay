@@ -1,18 +1,19 @@
 import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, GENRES, cover, portrait, square } from './data.js';
 
+// Each artist: name, minutes listened, portrait, and a line of background (who they are, where they are from, what they are known for).
 export const HELIX = [
-  ["Radiohead", 3791, "art/portrait-radiohead.webp", "Guitars dissolve into electronic textures beneath Thom Yorke’s voice."],
-  ["Nujabes", 1750, "art/portrait-nujabes.webp", "Warm jazz samples drift over unhurried hip-hop drums."],
-  ["Pink Floyd", 1490, "art/portrait-pinkfloyd.webp", "Patient guitar lines unfold across atmospheric arrangements."],
-  ["C418", 1454, "art/portrait-c418.webp", "Spare piano melodies leave room for silence in Minecraft."],
-  ["FKJ", 1450, "art/portrait-fkj.webp", "Keys, bass and guitar interlock in supple jazz grooves."],
-  ["Queen", 1339, "art/portrait-queen.webp", "Layered harmonies give their rock songs a theatrical scale."],
-  ["The Weeknd", 1305, "art/portrait-weeknd.webp", "A high, clear voice cuts through nocturnal synths and pulsing R&B rhythms."],
-  ["The Rah Band", 1139, "art/portrait-rahband.webp", "Space-age synthesizers meet the bounce of funk and disco."],
-  ["Mild High Club", 1101, "art/portrait-mildhighclub.webp", "Hazy vocals and winding chords lend their pop a dreamlike sway."],
-  ["The Beatles", 1064, "art/portrait-beatles.webp", "Close vocal harmonies anchor songs full of studio experiments."],
-  ["久石让", 1030, "art/artist-hisaishi.webp", "Recurring piano themes bloom into orchestral landscapes in his film scores."],
-  ["Michael Jackson", 1008, "art/artist-mj.webp", "Crisp vocal accents and syncopated bass lines turn rhythm into melody."]
+  ["Radiohead", 3791, "art/portrait-radiohead.webp", "English rock band formed in Abingdon, Oxfordshire, in 1985. Known for OK Computer, Kid A and In Rainbows."],
+  ["Nujabes", 1750, "art/portrait-nujabes.webp", "Jun Seba (1974–2010), a Tokyo producer and DJ who shaped jazz-led instrumental hip-hop and scored Samurai Champloo."],
+  ["Pink Floyd", 1490, "art/portrait-pinkfloyd.webp", "English rock band formed in London in 1965. Known for The Dark Side of the Moon, Wish You Were Here and The Wall."],
+  ["C418", 1454, "art/portrait-c418.webp", "Daniel Rosenfeld, a German composer and producer, best known for writing the original Minecraft soundtrack."],
+  ["FKJ", 1450, "art/portrait-fkj.webp", "French Kiwi Juice is Vincent Fenton, a French multi-instrumentalist and producer from Tours, known for “Tadow” with Masego."],
+  ["Queen", 1339, "art/portrait-queen.webp", "British rock band formed in London in 1970 and fronted by Freddie Mercury. Known for “Bohemian Rhapsody”."],
+  ["The Weeknd", 1305, "art/portrait-weeknd.webp", "Abel Tesfaye, a Canadian singer and songwriter from Toronto. Known for After Hours and “Blinding Lights”."],
+  ["The Rah Band", 1139, "art/portrait-rahband.webp", "A British studio project begun in 1977 by arranger Richard Anthony Hewson. Known for “The Crunch” and “Clouds Across the Moon”."],
+  ["Mild High Club", 1101, "art/portrait-mildhighclub.webp", "American psychedelic pop group led by Alexander Brettin and based in Los Angeles. Known for Timeline and Skiptracing."],
+  ["The Beatles", 1064, "art/portrait-beatles.webp", "English band formed in Liverpool in 1960: John Lennon, Paul McCartney, George Harrison and Ringo Starr."],
+  ["久石让", 1030, "art/artist-hisaishi.webp", "Joe Hisaishi, a Japanese composer born in Nagano in 1950, who scored Studio Ghibli films such as My Neighbor Totoro and Spirited Away."],
+  ["Michael Jackson", 1008, "art/artist-mj.webp", "American singer, songwriter and dancer from Gary, Indiana (1958–2009). Thriller is the best-selling album ever released."]
 ].map(([title, minutes, file, description], i) => ({
   title, minutes, description, rank: i + 1, url: import.meta.env.BASE_URL + file,
 }));

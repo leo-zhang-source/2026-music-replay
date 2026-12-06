@@ -1069,6 +1069,8 @@ export class Gallery {
       this.yearRecord.set({ opacity: F.seen, dim: this.dimAll * 0.8, gloss: TR.gloss * TM.light, groovesAmount: TR.grooves, rainbow: TR.rainbow * TM.tint, tint: _tone.copy(WHITE).lerp(tone, TM.tint) });
       this.yearRecord.setLabel(tone, 0.55);
       this.player.set({ opacity: F.seen, light });
+      // light on the floor round the player, so its dark edge reads against the dark page
+      this.player.spill.uTone.value.copy(WHITE).lerp(tone, 0.3 + 0.4 * TM.tint); this.player.pool.color.copy(WHITE).lerp(tone, 0.12); this.player.spill.uOpacity.value = 0.5 * TM.backlight * F.seen * (1 - this.dimAll * 0.8);
       // the dial belongs to wide screens; on a phone the months stay in a row along the bottom
       const dial = this.tall ? 0 : F.seen * (1 - this.dimAll * 0.85);
       this.deckInk.opacity = dial * 0.4;
