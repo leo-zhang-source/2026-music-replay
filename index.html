@@ -136,13 +136,15 @@
       <div class="stage">
         <header class="wall wall--tl">
           <h2>Month <em>by</em> Month</h2>
-          <p>Aruarian Dance opened the year, then came back in September and November.</p>
+          <p>The song I listened to most in each month of 2026.</p>
         </header>
         <div class="almanac" id="plaque-months" aria-live="polite">
           <div class="almanac__main">
             <h3 data-f="month"></h3>
             <p class="almanac__song"><button class="object-link" data-act="detail" type="button"><b data-f="song"></b><i aria-hidden="true">+</i></button><span data-f="songby"></span>
-              <button class="btn btn--play btn--small" type="button" data-act="preview" aria-label="Play 30 seconds"><svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z" fill="currentColor"/><path class="i-pause" d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg></button></p>
+              <button class="month-step" type="button" data-month-step="-1" aria-label="Previous month"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 2.5v11L5 8zM3 2.5h1.6v11H3z" fill="currentColor"/></svg></button>
+              <button class="btn btn--play btn--small" type="button" data-act="preview" aria-label="Play 30 seconds"><svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z" fill="currentColor"/><path class="i-pause" d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg></button>
+              <button class="month-step" type="button" data-month-step="1" aria-label="Next month"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 2.5v11L11 8zM11.4 2.5H13v11h-1.6z" fill="currentColor"/></svg></button></p>
           </div>
           <ul class="almanac__also">
             <li data-f="artistrow"><img class="is-round" data-f="artistimg" alt="" width="52" height="52"><span><small>Top artist</small><b data-f="artist"></b></span></li>

@@ -123,7 +123,7 @@ export function makeRecord({ labelR = 0.36, hole = 0.018, metal = null, tracks =
   return {
     group, spinner, wax, vinyl, label, labelR, hole,
     hit: wax,
-    set({ opacity = state.opacity, dim = state.dim, gloss = 0.62, groovesAmount = 0.9, rainbow = 0.35, lit = 1 } = {}) {
+    set({ opacity = state.opacity, dim = state.dim, gloss = 0.62, groovesAmount = 0.9, rainbow = 0.35, lit = 1, tint = null } = {}) {
       state.opacity = opacity; state.dim = dim;
       const shade = 1 - Math.min(0.95, dim);
       for (const m of [vinyl, label, bore.material]) { m.opacity = opacity; m.depthWrite = opacity > 0.85; }
@@ -132,6 +132,7 @@ export function makeRecord({ labelR = 0.36, hole = 0.018, metal = null, tracks =
       vinyl.anisotropy = groovesAmount; vinyl.iridescence = rainbow;
       gleam.value = (0.25 + gloss * 1.5) * shade * groovesAmount;
       if (metal) sheen.value.copy(WHITE).lerp(base, 0.65 * lit).multiplyScalar(0.55 + 0.7 * lit);
+      else if (tint) sheen.value.copy(tint);      // coloured light in the grooves, for a record lit by its own room
       label.envMapIntensity = 0.5 * shade;
       label.userData.lit = shade;
       if (metal) label.color.setScalar(shade * (0.3 + 0.7 * lit));

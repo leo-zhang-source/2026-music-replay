@@ -58,10 +58,12 @@ export const SCHEMA = [
     ['albumWall.labels', 'rank cards on wall'],
   ] },
   { title: 'Month by Month', room: 4, rows: [
-    ['months.style', 'room design', { options: { 'Fly-through': 'flight', 'Notes on the stave': 'stave', 'Turntable seasons': 'turntable' } }],
+    ['months.style', 'room design', { options: { 'Fly-through': 'flight', 'Notes on the stave': 'stave', 'Turntable close-up': 'turntable' } }],
     ['months.lines', 'stave lines', 0, 1, 0.01],
     ['months.coverSize', 'cover size', 0.6, 1.5, 0.01],
-    ['months.glow', 'cover glow', 0, 2, 0.01],
+    ['months.glow', 'glow', 0, 2, 0.01],
+    ['months.deckSize', 'turntable size', 0.6, 1.4, 0.01],
+    ['months.deckTilt', 'turntable tilt', 30, 75, 0.5],
   ] },
   { title: 'Certified', room: 5, rows: [
     ['milestones.ringSize', 'ring size', 0.6, 1.4, 0.01],

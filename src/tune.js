@@ -75,10 +75,12 @@ export const DEFAULTS = {
     labels: true,
   },
   months: {
-    style: 'flight',     // 'flight' = fly through the covers, 'stave' = notes on a stave, 'turntable' = the year as one record
+    style: 'flight',     // 'flight' = fly through the covers, 'stave' = notes on a stave, 'turntable' = a record deck seen close
     lines: 0.42,
     coverSize: 1,
     glow: 1,
+    deckSize: 1,         // turntable: how large the record is
+    deckTilt: 57,        // turntable: how far the deck leans away, in degrees (0 = facing you, 90 = edge on)
   },
   camera: {
     fovOffset: 0,

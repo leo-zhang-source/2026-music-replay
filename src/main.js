@@ -288,6 +288,8 @@ function pace(m, i) {
   return i === MILESTONES.length - 1 ? `≈ ${hm(m.n / m.day)} a day` : '';
 }
 
+const monthSteps = $$('[data-month-step]');
+for (const b of monthSteps) b.addEventListener('click', () => stepItem(Number(b.dataset.monthStep)));
 const plaques = { helix: $('#plaque-helix'), songs: $('#plaque-songs'), albums: $('#plaque-albums'), months: $('#plaque-months'), milestones: $('#plaque-milestones') };
 function showFocus(room, i) {
   ticks[room]?.forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
@@ -325,6 +327,7 @@ function showFocus(room, i) {
     if (m.artist) q('artistimg').src = square(m.artist[1], 120);
     if (m.album) q('albumimg').src = cover(m.album[2], 120);
     bindPlay(P.querySelector('[data-act="preview"]'), m.song);
+    monthSteps.forEach((b) => (b.disabled = i + Number(b.dataset.monthStep) < 0 || i + Number(b.dataset.monthStep) >= MONTHS.length));
   } else if (room === 'milestones') {
     const m = MILESTONES[i];
     setFields(P, { n: fmt(m.n), kind: KIND[m.kind].en, date: `Reached ${m.date}`, pace: pace(m, i) });
@@ -634,6 +637,40 @@ function displayIndex(k, u) {
   const slot = Math.round(u * (n - 1));
   return k === HELIX_ROOM ? albumAt(slot) : slot;
 }
+/* Month by Month as a turntable: the song's name lies on the record and the months sit round the platter.
+   Both are ordinary page text. Each frame they are placed from where the scene says the deck is,
+   so they stay on it while the view drifts with the pointer or the room arrives. */
+const monthsRoom = ROOMS.indexOf('months'), deckText = $('.almanac__main'), deckLabels = $$('#ticks-months li');
+const deckMap = new Float64Array(9), DECK_W = 720, DECK_H = 276;
+let deckStyle = '', deckKey = '', deckLaid = false;
+function layDeck(k, b, drift) {
+  const style = gallery?.monthStyle || '';
+  if (style !== deckStyle) { deckStyle = style; document.documentElement.dataset.months = style; }
+  // only a wide screen has room for words on the record; a phone keeps them underneath
+  const laid = style === 'turntable' && !gallery.tall;
+  if (laid !== deckLaid) {
+    deckLaid = laid; deckKey = '';
+    if (!laid) { deckText.style.transform = ''; deckText.removeAttribute('data-laid'); deckLabels.forEach((li) => (li.style.transform = '')); }
+  }
+  const here = k === monthsRoom, next = k + 1 === monthsRoom && b > 0;
+  if (!laid || (!here && !next)) return;
+  const m = gallery.deckMap(deckMap), T = gallery.deckPlan.text, top = here ? -b * drift : (1 - b) * drift;
+  const key = Array.from(m, (n) => n.toPrecision(6)).join() + top.toFixed(1);
+  if (key === deckKey) return;
+  deckKey = key;
+  // the block's own pixels → a patch of the record → the screen, as one matrix
+  const kx = (T.x1 - T.x0) / DECK_W, ky = (T.y0 - T.y1) / DECK_H, w = m[6] * T.x0 + m[7] * T.y1 + m[8];
+  const col = (r) => [m[r] * kx / w, m[r + 1] * ky / w, (m[r] * T.x0 + m[r + 1] * T.y1 + m[r + 2]) / w];
+  const X = col(0), Y = col(3), W = col(6);
+  for (let i = 0; i < 3; i++) Y[i] -= top * W[i];
+  deckText.style.transform = `matrix3d(${X[0]},${Y[0]},0,${W[0]},${X[1]},${Y[1]},0,${W[1]},0,0,1,0,${X[2]},${Y[2]},0,1)`;
+  deckText.setAttribute('data-laid', '');
+  deckLabels.forEach((li, i) => {
+    const [x, y] = gallery.deckPlan.dialPoint(i, 1.2), d = m[6] * x + m[7] * y + m[8];
+    li.style.transform = `translate(${((m[0] * x + m[1] * y + m[2]) / d).toFixed(1)}px,${((m[3] * x + m[4] * y + m[5]) / d - top).toFixed(1)}px)`;
+  });
+}
+
 function sync(st, dt) {
   presentedY = scrollNow();
   const { k, u, b } = st;
@@ -678,6 +715,7 @@ function sync(st, dt) {
       }
     }
   });
+  layDeck(k, b, drift);
   const light = k === 5 ? 1 - blend : k + 1 === 5 ? blend : 0;
   if (light !== lastLight) { ground.style.setProperty('--archive-light', light.toFixed(4)); lastLight = light; }
   if (shown !== lastRoom) {

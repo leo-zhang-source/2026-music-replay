@@ -14,7 +14,9 @@
     "grain": 0.17,
     "background": "#0c0c12",
     "toneGlow": 1,
-    "textScale": 1
+    "textScale": 1,
+    "scrollEase": 0.12,
+    "scrollSpeed": 1
   },
   "record": {
     "gloss": 0.62,
@@ -59,7 +61,10 @@
   },
   "helix": {
     "matchAlbum": true,
-    "wash": 1
+    "wash": 1,
+    "size": 0.96,
+    "pitch": 1,
+    "lean": 1
   },
   "songs": {
     "fan": 1,
@@ -89,6 +94,7 @@
     "labels": true
   },
   "months": {
+    "style": "turntable",
     "lines": 0.37999999999999995,
     "coverSize": 0.6,
     "glow": 0.48
@@ -99,5 +105,11 @@
     "follow": 5
   },
   "rooms": {},
-  "layout": {}
+  "layout": {
+    "#plaque-milestones": {
+      "x": 2.1,
+      "y": 0.92,
+      "s": 1
+    }
+  }
 }
