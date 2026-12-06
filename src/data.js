@@ -85,7 +85,7 @@ export const ARTISTS = [
 
 const song = (key, title, artist, plays, img) => {
   const c = catalog[key] || {};
-  return { key, title, artist, plays, img, album: c.album, year: c.year, ms: c.ms, preview: c.preview, url: c.url, genre: c.genre };
+  return { key, title, artist, plays, img, album: c.album, year: c.year, ms: c.ms, preview: c.preview, url: c.url, genre: c.genre, lufs: c.lufs };
 };
 
 export const SONGS = [
@@ -121,7 +121,7 @@ export const ALBUMS = [
 const S = Object.fromEntries(SONGS.map((s) => [s.key, s]));
 const msong = (key, title, artist, img) => {
   const c = catalog[key] || {};
-  return { key, title, artist: artist || c.artist, img, album: c.album, year: c.year, ms: c.ms, preview: c.preview, url: c.url };
+  return { key, title, artist: artist || c.artist, img, album: c.album, year: c.year, ms: c.ms, preview: c.preview, url: c.url, lufs: c.lufs };
 };
 
 export const MONTHS = [
@@ -180,7 +180,7 @@ export const LAST_YEAR = {
 // the best-known song, which the owner asked for. Replay itself does not name these songs.
 export const guideTrack = (key) => {
   const c = catalog[key];
-  return c?.preview ? { key, title: c.title, artist: c.artist, album: c.album, year: c.year, ms: c.ms, preview: c.preview, url: c.url } : null;
+  return c?.preview ? { key, title: c.title, artist: c.artist, album: c.album, year: c.year, ms: c.ms, preview: c.preview, url: c.url, lufs: c.lufs } : null;
 };
 
 export const fmt = (n) => n.toLocaleString('en-US');

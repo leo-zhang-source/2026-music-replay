@@ -337,12 +337,17 @@ function showFocus(room, i) {
 /* ---------- thirty seconds of the real thing ---------- */
 const audio = new Audio(); audio.preload = 'none'; audio.crossOrigin = 'anonymous';
 // the previews are served with open CORS, so the page can listen to what it plays
-let actx = null, analyser = null, gain = null, freq = null;
+// player → trim (this song's own level) → analyser → gain (the fades) → limiter → speakers
+let actx = null, analyser = null, gain = null, trim = null, freq = null;
+// Every clip is brought to one loudness, or a quiet recording after a loud master sends the visitor to the volume
+// knob. `lufs` in catalog.json is measured by tools/loudness.py; the limiter catches the few peaks a lift pushes over.
+const LEVEL = -16;
+const trimFor = (song) => Math.min(16, Math.max(0.05, 10 ** ((LEVEL - (song?.lufs ?? -14)) / 20)));
 function listen() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   try {
-    if (!actx) { actx = new AC(); analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.8; actx.createMediaElementSource(audio).connect(analyser); gain = actx.createGain(); gain.gain.value = 0; analyser.connect(gain); gain.connect(actx.destination); freq = new Uint8Array(analyser.frequencyBinCount); }
+    if (!actx) { actx = new AC(); analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.8; trim = actx.createGain(); actx.createMediaElementSource(audio).connect(trim); trim.connect(analyser); gain = actx.createGain(); gain.gain.value = 0; analyser.connect(gain); const limit = actx.createDynamicsCompressor(); limit.threshold.value = -3; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.1; gain.connect(limit); limit.connect(actx.destination); freq = new Uint8Array(analyser.frequencyBinCount); }
     if (actx.state === 'suspended') actx.resume().catch(() => {});
   } catch { analyser = null; }
 }
@@ -396,7 +401,7 @@ function syncAudio() {
   }
 }
 // Every change of loudness is a ramp: a cut in the middle of a song is heard as a click.
-const LOUD = 0.84;
+const LOUD = 1;
 function fade(to, secs) {
   if (!gain) return;
   const g = gain.gain, t = actx.currentTime;
@@ -444,7 +449,7 @@ async function play(song, toggle = true) {
   swapping = false;
   // `loaded` is what the player holds, which is not what the page shows while one song hands over to the next
   const fresh = loaded !== song.preview || !!audio.error;
-  if (fresh) { audio.src = loaded = song.preview; }
+  if (fresh) { audio.src = loaded = song.preview; if (trim) trim.gain.value = trimFor(song); } // set while the fade is at silence
   else if (clipDone || audio.ended) audio.currentTime = 0;
   if (fresh || clipDone || audio.ended || previewFailed) nowTime.textContent = '0:00';
   nowPlaying = song;
