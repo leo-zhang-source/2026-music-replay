@@ -376,7 +376,8 @@ function bindPlay(btn, song) {
   syncAudio();
 }
 function syncAudio() {
-  const on = !audio.paused && !audio.ended && !clipDone && !previewFailed && !audio.error;
+  // while one song hands over to the next the music counts as on, or the pill blinks out between them
+  const on = swapping || (!audio.paused && !audio.ended && !clipDone && !previewFailed && !audio.error);
   const paused = nowPlaying && !on && !clipDone && !audio.ended && !previewFailed && !audio.error;
   if (gallery) gallery.isPlaying = on;
   nowEl.hidden = !nowPlaying || (!on && !paused);
@@ -412,10 +413,19 @@ function hush(secs = 0.12) {
   fade(0, secs);
   setTimeout(() => { if (attempt === playAttempt) audio.pause(); }, secs * 1000 + 30);
 }
+// A preview never just stops, which the owner asked for. At its end it goes round again; only where the audio
+// guide is on and the exhibit has no song of its own does it hand on to the next song in Heavy Rotation.
+// Apple's clip is thirty seconds cut from the middle of the song, so "again" can only mean the start of the clip.
+let roundAt = 0;
 function finishClip() {
-  if (swapping) return;
-  clipDone = true; audio.pause(); syncAudio();
-  if (guideOn) { clearTimeout(guideTimer); guideTimer = setTimeout(() => cue(false), 900); }
+  if (swapping || audio.paused && !audio.ended) return;
+  if (performance.now() - roundAt < 1500) return;      // the last 'timeupdate' and 'ended' both arrive here
+  roundAt = performance.now();
+  if (guideOn && !guideSong()?.preview) { const next = nextInRotation(); if (next && next.preview !== nowPlaying?.preview) { play(next, false); return; } }
+  tailing = false; nowTime.textContent = '0:00';
+  audio.currentTime = 0;
+  if (audio.paused) audio.play().catch(() => {});
+  fade(LOUD, 0.6);
 }
 async function play(song, toggle = true) {
   if (!song?.preview) return;
@@ -454,8 +464,11 @@ audio.addEventListener('timeupdate', () => {
   if (swapping) return;
   nowTime.textContent = '0:' + pad(Math.min(30, Math.floor(audio.currentTime)));
   if (audio.paused) return;
-  if (audio.currentTime >= 30) finishClip();
-  else if (audio.currentTime >= 28.4 && !tailing) { tailing = true; fade(0, 1.5); }
+  // The clip dips to silence just before its end and goes round from there, so the player never reaches
+  // the end of the file, pauses itself and flashes the pill.
+  const end = Math.min(30, audio.duration || 30);
+  if (audio.currentTime >= end - 0.35) finishClip();
+  else if (audio.currentTime >= end - 1.8 && !tailing) { tailing = true; fade(0, 1.4); }
 });
 audio.addEventListener('ended', finishClip);
 function showMessage(text) {
