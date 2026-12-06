@@ -6,7 +6,7 @@ import { createStillGallery } from './still-gallery.js';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { tune } from './tune.js';
-import { applyLayout } from './layout.js';
+import { applyLayout, layoutState } from './layout.js';
 import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, fmt, dur, hours, amUrl, cover, square } from './data.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -636,7 +636,7 @@ function displayIndex(k, u) {
    so they stay on it while the view drifts with the pointer or the room arrives. */
 const monthsRoom = ROOMS.indexOf('months'), deckText = $('.almanac__main'), deckLabels = $$('#ticks-months li');
 const deckMap = new Float64Array(9), DECK_W = 720, DECK_H = 276;
-let deckStyle = '', deckKey = '', deckLaid = false;
+let deckStyle = '', deckKey = '', deckLaid = false, deckStamp = -1, deckScale = [];
 function layDeck(k, b, drift) {
   const style = gallery?.monthStyle || '';
   if (style !== deckStyle) { deckStyle = style; document.documentElement.dataset.months = style; }
@@ -648,6 +648,9 @@ function layDeck(k, b, drift) {
   }
   const here = k === monthsRoom, next = k + 1 === monthsRoom && b > 0;
   if (!laid || (!here && !next)) return;
+  // A size set with the Move tool is applied by the browser before the placement below, about the stage's corner.
+  // Reading it here lets each piece be placed so that it grows about its own middle instead.
+  if (deckStamp !== layoutState.stamp) { deckStamp = layoutState.stamp; deckKey = ''; deckScale = [deckText, ...deckLabels].map((el) => parseFloat(getComputedStyle(el).scale) || 1); }
   const m = gallery.deckMap(deckMap), T = gallery.deckPlan.text, top = here ? -b * drift : (1 - b) * drift;
   const key = Array.from(m, (n) => n.toPrecision(6)).join() + top.toFixed(1);
   if (key === deckKey) return;
@@ -657,11 +660,13 @@ function layDeck(k, b, drift) {
   const col = (r) => [m[r] * kx / w, m[r + 1] * ky / w, (m[r] * T.x0 + m[r + 1] * T.y1 + m[r + 2]) / w];
   const X = col(0), Y = col(3), W = col(6);
   for (let i = 0; i < 3; i++) Y[i] -= top * W[i];
-  deckText.style.transform = `matrix3d(${X[0]},${Y[0]},0,${W[0]},${X[1]},${Y[1]},0,${W[1]},0,0,1,0,${X[2]},${Y[2]},0,1)`;
+  const s0 = deckScale[0], mx = (T.x0 + T.x1) / 2, my = (T.y0 + T.y1) / 2, md = m[6] * mx + m[7] * my + m[8];
+  const hold = s0 === 1 ? '' : `translate(${(((m[0] * mx + m[1] * my + m[2]) / md) * (1 / s0 - 1)).toFixed(2)}px,${((((m[3] * mx + m[4] * my + m[5]) / md) - top) * (1 / s0 - 1)).toFixed(2)}px) `;
+  deckText.style.transform = `${hold}matrix3d(${X[0]},${Y[0]},0,${W[0]},${X[1]},${Y[1]},0,${W[1]},0,0,1,0,${X[2]},${Y[2]},0,1)`;
   deckText.setAttribute('data-laid', '');
   deckLabels.forEach((li, i) => {
-    const [x, y] = gallery.deckPlan.dialPoint(i, 1.27), d = m[6] * x + m[7] * y + m[8];
-    li.style.transform = `translate(${((m[0] * x + m[1] * y + m[2]) / d).toFixed(1)}px,${((m[3] * x + m[4] * y + m[5]) / d - top).toFixed(1)}px)`;
+    const [x, y] = gallery.deckPlan.dialPoint(i, 1.27), d = m[6] * x + m[7] * y + m[8], s = deckScale[i + 1];
+    li.style.transform = `translate(${((m[0] * x + m[1] * y + m[2]) / d / s).toFixed(1)}px,${(((m[3] * x + m[4] * y + m[5]) / d - top) / s).toFixed(1)}px)`;
   });
 }
 

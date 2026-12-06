@@ -4,6 +4,7 @@
 import { Pane } from 'tweakpane';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { DEFAULTS } from '../tune.js';
+import { applyLayout } from '../layout.js';
 import { SCHEMA } from './schema.js';
 import { mountMover } from './move.js';
 import { mountTextEditor } from './text.js';
@@ -40,8 +41,8 @@ export function mount(api) {
   const toast = (text) => { setBanner(text); clearTimeout(toastTimer); toastTimer = setTimeout(() => setBanner(modeHint()), 1600); };
   const modeHint = () => mode === 'pin' ? 'Pin mode · click anything to leave a note · Esc to stop'
     : mode === 'free' ? 'Free camera · drag to orbit · right-drag to pan · scroll to zoom · Esc to stop'
-    : mode === 'move' ? 'Move mode · click any text or control, then drag it · “Reset position” puts it back · Esc to stop'
-    : mode === 'text' ? 'Text mode · click any words to rewrite or restyle them · drag to move them · Esc to stop'
+    : mode === 'move' ? 'Move mode · click any text or control, then drag it · “Reset position” on the block puts it back · ⌘Z undoes · Esc to stop'
+    : mode === 'text' ? 'Text mode · click any words to rewrite or restyle them · drag to move them · ⌘Z undoes · Esc to stop'
     : mode === 'rings' ? 'Ring editor · click a ring to pick it · drag sideways to turn it, up or down to open or flatten it · scroll to resize · Esc to stop' : '';
 
   /* ---------- the panel ---------- */
@@ -52,6 +53,7 @@ export function mount(api) {
   const freeBtn = pane.addButton({ title: 'Free camera   C' });
   const moveBtn = pane.addButton({ title: 'Move things   M' });
   const textBtn = pane.addButton({ title: 'Edit text   T' });
+  pane.addButton({ title: 'Undo last move or edit   ⌘Z' }).on('click', () => undo());
   textBtn.on('click', () => setMode(mode === 'text' ? null : 'text'));
   moveBtn.on('click', () => setMode(mode === 'move' ? null : 'move'));
   pinBtn.on('click', () => setMode(mode === 'pin' ? null : 'pin'));
@@ -87,7 +89,7 @@ export function mount(api) {
   const layoutFolder = pane.addFolder({ title: 'Layout and text (Move, Edit text)', expanded: false });
   layoutFolder.addButton({ title: 'Reset the selected block’s position' }).on('click', () => { if (mode !== 'move') setMode('move'); mover.resetPicked(); });
   layoutFolder.addButton({ title: 'Show hidden things in this room' }).on('click', () => mover.showHidden());
-  layoutFolder.addButton({ title: 'Put this room back as designed' }).on('click', () => { mover.resetRoom(); texter.resetRoom(); });
+  layoutFolder.addButton({ title: 'Put this room back as designed' }).on('click', () => { mover.resetRoom(); texter.resetRoom(); saveLayout(); });
   let openRoom = -1;
   const followRoom = (k) => {
     if (k === openRoom) return; openRoom = k;
@@ -116,6 +118,7 @@ export function mount(api) {
     textBtn.title = mode === 'text' ? 'Stop editing text   Esc' : 'Edit text   T';
     ringEditor.set(mode === 'rings');
     mover.set(mode === 'move');
+    if (mode === 'move' || mode === 'text') layoutFolder.expanded = true;
     moveBtn.title = mode === 'move' ? 'Stop moving   Esc' : 'Move things   M';
     pinBtn.title = mode === 'pin' ? 'Stop pinning   Esc' : 'Pin a note   N';
     freeBtn.title = mode === 'free' ? 'Back to the tour   Esc' : 'Free camera   C';
@@ -251,6 +254,27 @@ export function mount(api) {
     setMode(null); api.goTo(n.scrollY); requestAnimationFrame(drawPins);
   }
 
+  /* ---------- undo for the Move and Text tools ---------- */
+  const shape = () => JSON.stringify({ layout: tune.layout, text: tune.text });
+  const past = []; let present = shape();
+  function saveLayout() {
+    const now = shape();
+    if (now !== present) { past.push(present); if (past.length > 400) past.shift(); present = now; }
+    saveTune();
+  }
+  function undo() {
+    const back = past.pop();
+    if (!back) return toast('Nothing to undo');
+    const was = JSON.parse(back);
+    for (const key of ['layout', 'text']) { for (const k of Object.keys(tune[key])) delete tune[key][k]; Object.assign(tune[key], was[key]); }
+    present = back; applyLayout(); saveTune(); toast('Undone');
+    requestAnimationFrame(() => { mover.refresh(); texter.refresh(); });
+  }
+  addEventListener('keydown', (e) => {
+    if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z' || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault(); undo();
+  }, true);
+
   /* ---------- keys ---------- */
   addEventListener('keydown', (e) => {
     if (e.target.closest?.('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -281,8 +305,8 @@ export function mount(api) {
     const n = wanted && notes.find((m) => m.id === wanted);
     if (n) setTimeout(() => showNote(n), 600); else drawPins();
   });
-  const mover = mountMover({ api, tune, save: () => saveTune(), toast });
-  const texter = mountTextEditor({ api, tune, save: () => saveTune(), toast });
+  const mover = mountMover({ api, tune, save: saveLayout, toast });
+  const texter = mountTextEditor({ api, tune, save: saveLayout, toast });
   const ringEditor = mountRingEditor({ api: { ...api, setMode: (m) => { if (m === 'rings') api.goTo(0); setMode(m); } }, gallery, tune, pane, layer, save: () => saveTune(), toast });
   roomFolders.push({ folder: ringEditor.folder, room: 0 });
   setMode(null);

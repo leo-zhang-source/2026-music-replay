@@ -2,7 +2,7 @@
 // typeface and weight; drag them to move them. Saved to tune.text (and
 // tune.layout for the position) and applied by src/layout.js, which ships.
 import { applyLayout, readText, FONTS } from '../layout.js';
-import { selectorFor } from './move.js';
+import { selectorFor, placeBar } from './move.js';
 
 const WORDS = 'h1, h2, h3, h4, p, li, dt, dd, small, figcaption, blockquote, button, a, b, label, span';
 const INLINE = new Set(['EM', 'BR']);
@@ -38,7 +38,7 @@ export function mountTextEditor({ api, tune, save, toast }) {
     frame.hidden = !node; if (!node) return;
     const r = node.getBoundingClientRect();
     Object.assign(frame.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    frame.classList.toggle('is-picked', node === picked);
+    frame.classList.toggle('is-picked', node === picked); placeBar(frame, r);
     tag.textContent = node === picked ? 'drag to move' : 'click to edit · drag to move';
   }
   const commit = () => { applyLayout(); save(); requestAnimationFrame(() => outline(picked || hover)); };
@@ -65,7 +65,9 @@ export function mountTextEditor({ api, tune, save, toast }) {
     const reset = el('button', null, 'Reset this text'); reset.type = 'button';
     reset.addEventListener('click', () => { delete tune.text[selector]; delete tune.layout[selector]; commit(); open(node); toast('Back as designed'); });
     const done = el('button', 'is-primary', 'Done'); done.type = 'button'; done.addEventListener('click', close);
-    const buttons = el('div', 'direct-textbox__buttons'); buttons.append(reset, done);
+    const place = el('button', null, 'Reset position'); place.type = 'button'; place.hidden = !tune.layout[selector];
+    place.addEventListener('click', () => { delete tune.layout[selector]; commit(); open(node); toast('Back where it was designed'); });
+    const buttons = el('div', 'direct-textbox__buttons'); buttons.append(reset, place, done);
     box.append(
       el('p', 'direct-textbox__about', locked ? 'These words come from your Replay data, so only their look can change here.' : 'Type to rewrite. Put *stars* round a word for italics.'),
       words,
@@ -119,6 +121,7 @@ export function mountTextEditor({ api, tune, save, toast }) {
   const inRoom = (selector) => { const node = document.querySelector(selector); const room = node?.closest('.room'); return !room || rooms.indexOf(room) === api.room; };
   return {
     set(value) { on = value; document.body.classList.toggle('direct-texting', on); if (!on) { hover = press = null; close(); outline(null); } },
+    refresh() { if (picked && !box.hidden) open(picked); else outline(picked || hover); },
     resetRoom() { for (const selector of Object.keys(tune.text)) if (inRoom(selector)) delete tune.text[selector]; close(); commit(); },
   };
 }

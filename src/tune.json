@@ -95,8 +95,11 @@
   },
   "months": {
     "light": 0.7,
+    "backlight": 1,
     "tint": 0.3,
     "glow": 0.19999999999999998,
+    "spin": 2,
+    "deckSize": 1,
     "deckTilt": 50
   },
   "camera": {
@@ -106,5 +109,9 @@
   },
   "rooms": {},
   "layout": {},
-  "text": {}
+  "text": {
+    "#room-overture > div:nth-child(1) > div:nth-child(1) > h1:nth-child(2)": {
+      "text": "Leo Zhang’s year *in sound,*\n"
+    }
+  }
 }

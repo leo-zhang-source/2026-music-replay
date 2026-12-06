@@ -6,6 +6,7 @@ import { tune } from './tune.js';
 
 export const FONTS = { sans: 'var(--sans)', serif: 'var(--serif)', mono: 'var(--mono)', zh: 'var(--zh)' };
 let sheet;
+export const layoutState = { stamp: 0 };   // goes up whenever the rules change, for code that places elements itself
 const original = new Map();     // selector → the element and what it said before it was rewritten
 
 // Text is stored plain: *word* is emphasis, a new line is a line break. Nothing is ever read as markup.
@@ -37,4 +38,5 @@ export function applyLayout() {
     el.replaceChildren(...nodes); original.delete(selector);
   }
   sheet.textContent = rules.join('\n');
+  layoutState.stamp++;
 }

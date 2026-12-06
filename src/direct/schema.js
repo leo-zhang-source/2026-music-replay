@@ -62,6 +62,7 @@ export const SCHEMA = [
     ['months.backlight', 'light behind the player', 0, 2, 0.01],
     ['months.tint', 'colour in the grooves', 0, 1, 0.01],
     ['months.glow', 'label brightness', 0, 2, 0.01],
+    ['months.spin', 'idle turning (turns a minute)', 0, 12, 0.1],
     ['months.deckSize', 'player size', 0.5, 1.4, 0.01],
     ['months.deckTilt', 'player tilt', 30, 75, 0.5],
   ] },
