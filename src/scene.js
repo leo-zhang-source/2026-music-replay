@@ -828,7 +828,7 @@ export class Gallery {
     for (let i = 0; i < n; i++) { this.weights[i] = i === k ? 1 - bb : i === k2 && k2 !== k ? bb : 0; this.sw[i] += (this.weights[i] - this.sw[i]) * damp(5); }
     for (const room of ['songs', 'albums', 'months', 'milestones']) { const r = ROOMS.indexOf(room); this.focus[room] = r === k ? this.F(r, this.u) : r < k ? COUNTS[room] - 1 : 0; }
     // The record is always turning: slowly by itself, at 33⅓ while a song plays, and once more for every month scrolled.
-    if (!this.reduced) this.deckSpin = (this.deckSpin + dt * lerp(this.tune.months.spin * TAU / 60, 3.49, this.playing)) % TAU;
+    if (!this.reduced) this.deckSpin = (this.deckSpin + dt * lerp(this.tune.months.spin, this.tune.months.playSpin, this.playing) * TAU / 60) % TAU;
     this.deckTurn = -(this.deckSpin + (this.reduced ? 0 : this.focus.months * TAU));
 
     // camera

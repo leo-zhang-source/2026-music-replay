@@ -98,7 +98,8 @@
     "backlight": 1,
     "tint": 0.3,
     "glow": 0.19999999999999998,
-    "spin": 2,
+    "spin": 0.7,
+    "playSpin": 12.999999999999996,
     "deckSize": 1,
     "deckTilt": 50
   },

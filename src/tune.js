@@ -80,6 +80,7 @@ export const DEFAULTS = {
     tint: 0.3,           // how much of the month's colour shows in the grooves (0 = plain white light)
     glow: 1,             // extra brightness on the cover that is the record's label
     spin: 2,             // turns a minute the record makes by itself when nothing is playing (0 = still)
+    playSpin: 33.3,      // turns a minute while a song plays (a real LP turns at 33⅓)
     deckSize: 1,         // how large the player is (1 = the whole player in the picture)
     deckTilt: 57,        // how far the deck leans away, in degrees (0 = facing you, 90 = edge on)
   },

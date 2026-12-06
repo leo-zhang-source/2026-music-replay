@@ -53,7 +53,7 @@ export function mount(api) {
   const freeBtn = pane.addButton({ title: 'Free camera   C' });
   const moveBtn = pane.addButton({ title: 'Move things   M' });
   const textBtn = pane.addButton({ title: 'Edit text   T' });
-  pane.addButton({ title: 'Undo last move or edit   ⌘Z' }).on('click', () => undo());
+  pane.addButton({ title: 'Undo last move, edit or reset   ⌘Z' }).on('click', () => undo());
   textBtn.on('click', () => setMode(mode === 'text' ? null : 'text'));
   moveBtn.on('click', () => setMode(mode === 'move' ? null : 'move'));
   pinBtn.on('click', () => setMode(mode === 'pin' ? null : 'pin'));
@@ -82,8 +82,12 @@ export function mount(api) {
       folder.addBinding(obj, key, min == null ? { label } : typeof min === 'object' ? { label, ...min } : { label, min, max, step });
     }
     folder.addButton({ title: 'Reset this group' }).on('click', () => {
-      for (const [path] of group.rows) { const [obj, def, key] = at(path); obj[key] = def[key]; }
+      // a slip of the hand here used to throw the owner's settings away, so the reset can be undone
+      const before = group.rows.map(([path]) => { const [obj, , key] = at(path); return [obj, key, structuredClone(obj[key])]; });
+      for (const [path] of group.rows) { const [obj, def, key] = at(path); obj[key] = structuredClone(def[key]); }
       pane.refresh(); saveTune();
+      past.push(() => { for (const [obj, key, value] of before) obj[key] = value; pane.refresh(); saveTune(); });
+      setTimeout(() => toast(`${group.title} reset · ⌘Z brings your settings back`), 400);
     });
   }
   const layoutFolder = pane.addFolder({ title: 'Layout and text (Move, Edit text)', expanded: false });
@@ -265,6 +269,7 @@ export function mount(api) {
   function undo() {
     const back = past.pop();
     if (!back) return toast('Nothing to undo');
+    if (typeof back === 'function') { back(); setTimeout(() => toast('Undone'), 400); return; }
     const was = JSON.parse(back);
     for (const key of ['layout', 'text']) { for (const k of Object.keys(tune[key])) delete tune[key][k]; Object.assign(tune[key], was[key]); }
     present = back; applyLayout(); saveTune(); toast('Undone');

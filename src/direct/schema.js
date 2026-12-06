@@ -63,6 +63,7 @@ export const SCHEMA = [
     ['months.tint', 'colour in the grooves', 0, 1, 0.01],
     ['months.glow', 'label brightness', 0, 2, 0.01],
     ['months.spin', 'idle turning (turns a minute)', 0, 12, 0.1],
+    ['months.playSpin', 'turning while a song plays (turns a minute)', 0, 60, 0.1],
     ['months.deckSize', 'player size', 0.5, 1.4, 0.01],
     ['months.deckTilt', 'player tilt', 30, 75, 0.5],
   ] },
