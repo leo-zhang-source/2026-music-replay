@@ -95,7 +95,6 @@ em { font-style: italic; }
   padding: .6em .8em; border-radius: var(--r-pill); background: var(--ink); color: var(--bg);
   font: 600 var(--t-label)/var(--lh-tight) var(--sans); font-stretch: 108%; letter-spacing: var(--track-mono); transition: opacity var(--d-fast), transform var(--d-base) var(--ease);
 }
-.obi__tip [lang] { margin-left: .6em; font-weight: 600; opacity: 0.7; }
 .obi__rooms button:hover .obi__tip, .obi__rooms button:focus-visible .obi__tip { opacity: 1; transform: translate(0, -50%); }
 .obi__count { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); font: 500 var(--t-micro)/var(--lh-tight) var(--mono); font-variant-numeric: tabular-nums; }
 .obi__count span + span { padding-top: var(--s-1); border-top: 1px solid currentColor; opacity: 0.6; }
@@ -139,7 +138,7 @@ main a, main button { pointer-events: auto; }
 }
 
 h2, .statement { font-weight: 600; font-stretch: 112%; letter-spacing: var(--track-h); text-wrap: balance; }
-h2 em, .statement em, .colophon__big em { font: italic 500 1.06em/1 var(--serif); letter-spacing: -0.02em; }
+h2 em, .statement em { font: italic 500 1.06em/1 var(--serif); letter-spacing: -0.02em; }
 /* 31rem breaks "Month by Month" after "by" on very wide screens, which keeps it clear of the record player's foot */
 .wall { position: absolute; max-width: min(31rem, 40vw); }
 .wall--tl { left: calc(var(--obi) + var(--pad)); top: clamp(56px, 10vh, 116px); }
@@ -159,16 +158,12 @@ html:not(.is-compact) #room-months .wall p { max-width: 22ch; }
 .lead { position: absolute; left: calc(var(--obi) + var(--pad)); bottom: var(--pad); max-width: min(34rem, 46vw); }
 .statement { font-size: var(--t-h2); line-height: var(--lh-tight); font-stretch: 106%; font-weight: 560; letter-spacing: var(--track-h); }
 .entry { position: absolute; right: var(--pad); bottom: var(--pad); width: min(21rem, 34vw); color: var(--ink-2); font-size: var(--t-body); }
-.hint { display: flex; align-items: center; gap: 1em; margin-top: 1.2em; font: 600 var(--t-label)/var(--lh-snug) var(--sans); font-stretch: 110%; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink); }
-.hint__line { flex: none; width: 1px; height: 34px; background: linear-gradient(var(--ink), var(--ink)) no-repeat 0 0 / 100% 40%, var(--line); animation: drip 2.2s var(--ease) infinite; }
-@keyframes drip { from { background-position: 0 -40%; } to { background-position: 0 140%; } }
 .lead, .entry { opacity: 0; transform: translateY(18px); }
 .is-ready .lead, .is-ready .entry { opacity: 1; transform: none; transition: opacity var(--d-base) .08s, transform var(--d-slow) var(--ease) .08s; }
 .is-ready .entry { transition-delay: .14s; }
 
 /* object labels */
 .plaque { position: absolute; display: flex; align-items: flex-end; gap: clamp(14px, 1.7vw, var(--s-6)); }
-.plaque--bl { left: calc(var(--obi) + var(--pad)); bottom: calc(var(--pad) + 44px); max-width: min(44rem, 52vw); }
 .plaque--br { right: var(--pad); bottom: calc(var(--pad) + 74px); width: min(40rem, 40vw); }
 .plaque__rank { flex: none; font: 250 var(--t-display)/var(--lh-display) var(--sans); font-stretch: 75%; letter-spacing: var(--track-snug); font-variant-numeric: tabular-nums; }
 .plaque__body { min-width: 0; padding-bottom: .2em; }
@@ -177,8 +172,6 @@ html:not(.is-compact) #room-months .wall p { max-width: 22ch; }
 .plaque__stat { display: flex; flex-wrap: wrap; gap: .2em 1.4em; margin-top: 1em; font: 500 var(--t-label)/var(--lh-body) var(--mono); letter-spacing: var(--track-mono); text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .plaque__note { color: var(--ink-3); }
 .plaque__actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8em 1.4em; margin-top: 1.2em; }
-.swap { animation: swap var(--d-base) var(--ease) both; }
-@keyframes swap { from { opacity: 0; transform: translateY(0.5em); filter: blur(5px); } }
 
 .btn {
   display: inline-flex; align-items: center; gap: .6em; padding: .8em 1.2em; border-radius: var(--r-pill); border: 1px solid var(--line-2);
@@ -217,22 +210,6 @@ html:not(.is-compact) #room-months .wall p { max-width: 22ch; }
 .ticks--months [aria-current="true"] { color: var(--ink); }
 .ticks--months [aria-current="true"]::before { transform: none; }
 
-/* the dial of residents */
-.dial { position: absolute; right: clamp(270px, 23.5vw, 350px); top: 50%; width: 0; height: 0; }
-.dial::before {
-  content: ""; position: absolute; width: 96px; height: 96px; left: -48px; top: -48px; border-radius: 50%;
-  background: radial-gradient(circle, rgb(var(--tone)) 0 7px, transparent 7.5px);
-}
-.dial::after {
-  content: ""; position: absolute; width: 142px; height: 142px; left: -71px; top: -71px; border-radius: 50%;
-  background: repeating-conic-gradient(from -0.5deg, var(--line-2) 0 1deg, transparent 1deg 7.2deg);
-  -webkit-mask: radial-gradient(circle, transparent 0 62px, #000 62.5px 70px, transparent 70.5px); mask: radial-gradient(circle, transparent 0 62px, #000 62.5px 70px, transparent 70.5px);
-  transform: rotate(var(--turn, 0deg));
-}
-.dial li { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: rotate(calc(var(--d, 0) * 13deg)) translateX(86px); }
-.dial button { display: block; transform: translateY(-50%); padding: 7px 8px; white-space: nowrap; font: 500 var(--t-body)/var(--lh-tight) var(--sans); letter-spacing: var(--track-snug); color: var(--ink); transition: font-size var(--d-base) var(--ease), font-weight var(--d-fast); }
-.dial .is-on button { font-size: var(--t-lead); font-weight: 620; font-stretch: 106%; letter-spacing: var(--track-h); }
-
 /* months */
 .almanac { position: absolute; left: calc(var(--obi) + var(--pad)); right: var(--pad); bottom: calc(var(--pad) + 56px); display: flex; align-items: flex-end; justify-content: space-between; gap: clamp(20px, 4vw, var(--s-8)); }
 .almanac h3 { font: 250 var(--t-h1)/var(--lh-display) var(--sans); font-stretch: 75%; letter-spacing: var(--track-snug); text-transform: uppercase; }
@@ -268,15 +245,12 @@ html:not(.is-compact) #room-months .wall p { max-width: 22ch; }
 .ledger .wall { position: static; max-width: 36rem; margin-bottom: clamp(48px, 9vh, var(--s-9)); }
 .ledger__grid { display: grid; grid-template-columns: 1.3fr 0.9fr; gap: clamp(40px, 7vh, var(--s-8)) clamp(28px, 4.5vw, var(--s-8)); }
 .ledger h3 { padding-bottom: var(--s-3); border-bottom: 1px solid var(--line-2); }
-.bars li, .rows li { position: relative; display: grid; grid-template-columns: 2.2em 1fr auto; align-items: baseline; gap: .6em; padding: .8em 0; border-bottom: 1px solid var(--line); }
+.bars li { position: relative; display: grid; grid-template-columns: 2.2em 1fr auto; align-items: baseline; gap: .6em; padding: .8em 0; border-bottom: 1px solid var(--line); }
 .bars li::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: calc(var(--v) * 100%); background: rgb(var(--tone)); transform: scaleX(0); transform-origin: left; transition: transform var(--d-scene) var(--ease) calc(var(--i) * 60ms); }
 .is-in .bars li::after { transform: none; }
 .bars b { font: 560 var(--t-lead)/var(--lh-snug) var(--sans); letter-spacing: var(--track-snug); overflow-wrap: anywhere; }
-.rows li { padding: .6em 0; }
-.rows b { font-weight: 500; font-size: var(--t-body); line-height: var(--lh-snug); }
-.bars span, .rows span, .bars small, .rows small { font: 500 var(--t-label)/var(--lh-snug) var(--mono); letter-spacing: var(--track-mono); font-variant-numeric: tabular-nums; color: var(--ink-3); }
-.bars small, .rows small { color: var(--ink-2); text-transform: uppercase; }
-
+.bars span, .bars small { font: 500 var(--t-label)/var(--lh-snug) var(--mono); letter-spacing: var(--track-mono); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.bars small { color: var(--ink-2); text-transform: uppercase; }
 
 /* exit */
 .closing { position: absolute; left: calc(var(--obi) + var(--pad)); bottom: calc(var(--pad) + 8px); max-width: min(33rem, 44vw); }
@@ -289,7 +263,6 @@ html:not(.is-compact) #room-months .wall p { max-width: 22ch; }
 }
 .colophon ::selection { background: var(--tone-ink); color: rgb(var(--tone)); }
 .colophon__big { font: 800 clamp(2.4rem, 11vw, 14rem) / 0.86 var(--sans); font-stretch: 125%; letter-spacing: -0.045em; text-transform: uppercase; white-space: nowrap; margin-left: -0.04em; }
-.colophon__big em { font: 800 0.36em/1 var(--zh); font-style: normal; letter-spacing: 0.1em; vertical-align: 0.62em; margin-left: 0.25em; }
 .colophon__line { margin-top: clamp(28px, 6vh, var(--s-8)); padding-top: var(--s-4); border-top: 1px solid currentColor; font-size: var(--t-small); line-height: var(--lh-body); }
 
 /* ---------- look closer ---------- */
@@ -379,16 +352,12 @@ html.is-compact { --obi: 44px; --pad: clamp(16px, 2.6vw, 26px); }
 .is-compact .stage--floor::before { background: linear-gradient(to top, rgb(var(--shade) / 0.6), rgb(var(--shade) / 0) 30%), linear-gradient(to bottom, rgb(var(--shade) / 0.7), rgb(var(--shade) / 0) 20%); }
 .is-compact .lead { right: var(--pad); max-width: 30rem; bottom: calc(var(--pad) + 104px); }
 .is-compact .entry { left: calc(var(--obi) + var(--pad)); right: var(--pad); width: auto; }
-.is-compact .hint { margin-top: .8em; }
-.is-compact .hint__line { height: 22px; }
-.is-compact .plaque--bl, .is-compact .plaque--br { left: calc(var(--obi) + var(--pad)); right: var(--pad); width: auto; max-width: none; bottom: calc(var(--pad) + 52px); gap: var(--s-3); }
+.is-compact .plaque--br { left: calc(var(--obi) + var(--pad)); right: var(--pad); width: auto; max-width: none; bottom: calc(var(--pad) + 52px); gap: var(--s-3); }
 .is-compact .plaque--song { bottom: calc(var(--pad) + 72px); }
 .is-compact .ticks, .is-compact .plaque--br ~ .ticks { left: calc(var(--obi) + var(--pad) - 6px); right: calc(var(--pad) - 6px); width: auto; }
 .is-compact .ticks--plain { justify-content: flex-start; }
 .is-compact .ticks--months { left: calc(var(--obi) + var(--pad)); right: var(--pad); }
 .is-compact .ruler .ticks { left: 0; right: 0; }
-/* the turning list of residents sits low, under the ring of portraits */
-.is-compact .dial { right: auto; left: 66%; top: auto; bottom: clamp(150px, 19vh, 215px); }
 .is-compact .almanac { flex-direction: column; align-items: flex-start; gap: var(--s-4); }
 .is-compact .cert { bottom: calc(var(--pad) + 84px); }
 .is-compact .room--flow { padding-top: 16vh; padding-bottom: 20vh; }
@@ -404,7 +373,7 @@ html.is-compact { --obi: 44px; --pad: clamp(16px, 2.6vw, 26px); }
 
 @media (max-width: 600px) {
   html.is-compact { --obi: 40px; --pad: 16px; }
-  .obi__tip, .dial { display: none; }
+  .obi__tip { display: none; }
   .pill { padding: .6em .8em; font-size: var(--t-micro); }
   .wall p { font-size: var(--t-body); }
   .plaque__sub { font-size: var(--t-small); }
@@ -506,7 +475,7 @@ body:has(.index-sheet[open]) { overflow: hidden; }
 .ledger { pointer-events: auto; }
 .ledger .wall { margin-bottom: clamp(32px, 6vh, var(--s-8)); }
 .ledger h3, .almanac__also small, .detail dt { font: 450 var(--t-label)/var(--lh-snug) var(--mono); color: var(--ink-2); letter-spacing: var(--track-label); }
-.bars small, .rows small { font-size: var(--t-label); }
+.bars small { font-size: var(--t-label); }
 .detail__card { max-height: 85dvh; overflow-y: auto; overflow-x: hidden; padding: 0 0 var(--s-2); border-top: 0; scrollbar-width: thin; }
 .detail__close { position: relative; top: 0; right: auto; transform: none !important; margin-left: auto; margin-bottom: var(--s-3); width: 40px; height: 40px; }
 .detail__image { justify-self: center; width: min(28vw, 350px); max-height: 52vh; object-fit: contain; }
@@ -535,6 +504,8 @@ body:has(.index-sheet[open]) { overflow: hidden; }
 .is-compact .entry { bottom: max(21px, env(safe-area-inset-bottom)); max-width: none; border-top: 1px solid var(--line); padding-top: var(--s-3); }
 .is-compact .entry__stats { justify-content: space-between; gap: var(--s-3); }
 .is-compact .orbit-hint { bottom: 31.3svh; }
+/* on a tablet the ring of covers hangs lower and ran through the hint, so it moves to the free end of the Enter button's line */
+@media (min-width: 621px) { .is-compact .orbit-hint { left: auto; right: var(--pad); transform: none; bottom: calc(clamp(110px, 15.8svh, 166px) + 10px); } }
 .is-compact .location, .is-compact .controls, .is-compact .steps { top: max(10px, env(safe-area-inset-top)); }
 .is-compact .controls { right: var(--pad); }
 .is-compact .wall, .is-compact .wall--tr { top: 88px; }
@@ -581,6 +552,8 @@ body:has(.index-sheet[open]) { overflow: hidden; }
   .wall p, .is-compact .wall p { font-size: var(--t-small); }
 }
 @media (max-height: 480px) and (orientation: landscape) {
+  /* a phone on its side: the headings step down, so each room's words clear one another */
+  html.is-compact { --t-h1: 1.75rem; --t-h2: 1.4rem; --t-h3: 1.2rem; --t-display: 3rem; }
   .obi__title { display: none; }
   .obi__rooms { margin: auto 0; }
   .obi__rooms button { height: 18px; }
@@ -600,7 +573,6 @@ body:has(.index-sheet[open]) { overflow: hidden; }
 .almanac__also:not(:has(li:not([hidden]))) { display:none; }
 #room-albums .stage--floor::before { background: linear-gradient(to top, rgb(var(--deep) / .86), rgb(var(--deep) / .50) 17%, transparent 38%), linear-gradient(to bottom, rgb(var(--deep) / .40), transparent 18%); }
 html:not(.is-compact) #plaque-albums, html:not(.is-compact) #plaque-helix { bottom: calc(var(--pad) + 36px); }
-html:not(.is-compact) #plaque-artists { bottom: calc(var(--pad) + 26px); }
 @media (max-width: 620px) {
   .ruler { bottom: calc(var(--pad) + 24px); }
   .ruler .ticks { display: flex; align-items:center; justify-content:space-between; top: 6px; bottom: auto; height: 28px; }
@@ -608,6 +580,8 @@ html:not(.is-compact) #plaque-artists { bottom: calc(var(--pad) + 26px); }
   .ruler .ticks button { position: static; transform: none; justify-content: center; align-items: center; padding: 0; width: 100%; height: 28px; }
   .ruler .ticks i { width: 3px; height: 7px; }
   .ruler .ticks [aria-current="true"] i { height: 16px; }
+  /* the marker runs down through the ticks, which sit under the line here, and stops short of the month names above it */
+  .ruler__head { top: -6px; }
 }
 
 
@@ -626,13 +600,6 @@ html:not(.is-compact) #plaque-artists { bottom: calc(var(--pad) + 26px); }
 .ground::after{content:"";position:absolute;inset:0;opacity:var(--archive-light,0);background:radial-gradient(ellipse 78% 66% at 68% 38%,#36313d,#25212b 52%,#0e0e15 100%)}
 .still-archive{position:absolute;inset:8% -4% 10%;z-index:-1;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;justify-items:center;gap:1.2rem;overflow:hidden;opacity:.37;background:radial-gradient(ellipse at 68% 35%,#403846,transparent 77%);transform:perspective(1100px) rotateY(-9deg)}
 .still-archive img{width:min(15vw,135px);aspect-ratio:1;object-fit:cover;filter:saturate(.74) brightness(.82);border:1px solid #ffffff50}
-.still-meter{pointer-events:none;position:absolute;top:24%;left:40%;height:min(13vh,90px);display:flex;align-items:end;gap:5px;transform:translateX(-50%) skewY(4deg);border-bottom:5px solid #6e737f}
-.still-meter i{position:relative;width:clamp(7px,1vw,14px);background:linear-gradient(100deg,#99a2b1,#6f798b);box-shadow:inset .5px 0 #c5cedc}
-.still-meter i:before,.still-meter i:after{position:absolute;content:""}
-.still-meter i:before{inset:auto -4px 100% 0;height:4px;background:#d1d7e0;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
-.still-meter i:after{left:100%;top:-2px;bottom:2px;width:4px;transform:skewY(-40deg);background:#424b58}
-.still-meter i.is-current{background:rgb(var(--tone))}
-@media(max-width:700px){.still-meter{left:50%;top:24%}}
 @media(max-width:700px){.listener-credit{margin-bottom:var(--s-2);font-size:.75rem}}
 
 .room-curtain { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: var(--surface-1); opacity: 0; }
@@ -673,13 +640,6 @@ html:not(.is-compact) #plaque-artists { bottom: calc(var(--pad) + 26px); }
   container-type: inline-size; color: #f5eee6; }
 .album-sheet__index { display: flex; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid #dfc7b947;
   color: #c9b9ad; font: 500 clamp(.65rem, .9vw, .85rem)/1.2 var(--mono); text-transform: uppercase; letter-spacing: .13em; }
-.album-neighbor { display: flex; gap: .75em; align-items: center; justify-self: start; max-width: 100%;
-  min-height: 44px; text-align: left; padding: 0 var(--s-3); pointer-events: auto; color: #c9b9ad;
-  font: 500 clamp(.79rem, 1.2vw, 1.2rem)/1.15 var(--sans); }
-.album-neighbor span { font: 450 .68em/1 var(--mono); color: #b9aaa0; }
-.album-neighbor img { width: clamp(20px, 2.1vw, 33px); height: auto; aspect-ratio: 1; object-fit: cover; }
-.album-neighbor b { font-weight: 520; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.album-neighbor:hover, .album-neighbor:focus-visible { color: #fff7ed; }
 .album-no, .album-duration { color: #e3aa9a; font: 500 clamp(.65rem, .85vw, .83rem)/1.25 var(--mono); }
 .album-no { display: flex; gap: 8px; align-items: center; margin-bottom: 1.15em; }
 .album-no::after { content: ''; height: 1px; background: currentColor; width: 2.3em; }
@@ -701,7 +661,6 @@ body[data-room="helix"] .steps { left: auto; right: var(--pad); transform: none;
   .album-sheet { left: calc(var(--obi) + 4.5%); right: 5.5%; width: auto; top: 51%; bottom: max(55px, 8svh);
     grid-template-rows: auto minmax(22px, 1fr) auto minmax(22px, 1fr); }
   .album-sheet__index { padding-bottom: 5px; font-size: .67rem; }
-  .album-neighbor { padding: 0; min-height: 32px; font-size: .84rem; }
   .album-no { display: none; }
   .album-title span { font-size: min(12cqw, calc(175cqw / var(--line-ch, 6)), 5.5svh); }
   .album-title em { font-size: min(12.5cqw, calc(190cqw / var(--italic-ch, 6)), 5.7svh); }
@@ -712,7 +671,6 @@ body[data-room="helix"] .steps { left: auto; right: var(--pad); transform: none;
   .marquee, .is-compact .marquee { --wordmark-top: 47px; }
   .album-sheet { top: 17%; bottom: 12%; }
   .album-sheet__index { padding-bottom: 4px; }
-  .album-neighbor { min-height: 26px; }
   .album-no { margin-bottom: .35em; }
 }
 

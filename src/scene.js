@@ -1013,8 +1013,12 @@ export class Gallery {
     const w6 = this.sw[6], P = this.pile, G = this.pileGroup, TL = this.tune.ledger;
     G.visible = w6 > 0.004;
     if (G.visible) {
-      const scale = (this.tall ? 0.42 : 0.86) * TL.size;
-      G.position.set(this.tall ? 0.4 : 2.5 * this.xk, -1.85, this.tall ? -1 : -1.2); G.rotation.y = this.stackYaw; G.scale.setScalar(scale);
+      // The stacks turn in the part of the window the list of playlists leaves free. `listEdge` is where that list ends, as a
+      // share of the window's width (measured in main.js). The two factors were fitted by projecting every sleeve through a
+      // whole turn at a dozen window sizes: with them no sleeve crosses the list or leaves the window, whatever the turn.
+      const edge = this.listEdge ?? 0.41;
+      const scale = (this.tall ? 0.42 : Math.min(0.86, 0.815 * (1 - edge) * this.aspect)) * TL.size;
+      G.position.set(this.tall ? 0.4 : 4.08 * edge * this.aspect, -1.85, this.tall ? -1 : -1.2); G.rotation.y = this.stackYaw; G.scale.setScalar(scale);
       const grown = P.painted ? Math.round(easeOut(clamp((k === 6 ? this.u * 2.6 : k > 6 ? 1 : 0) + 0.12)) * 400) : 0;
       if (grown !== P.grown) {
         P.grown = grown;

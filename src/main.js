@@ -1,8 +1,7 @@
-import { HELIX } from './collection.js';
 import './tokens.css';
 import './style.css';
 import { studies, mountGenreRoom } from './genres.js';
-import { OBJECT_BY_ID, PREFIX, ROOMS, COUNTS, HELIX_ROOM, ALBUM_ROOM, albumAt, albumSlot } from './collection.js';
+import { HELIX, OBJECT_BY_ID, PREFIX, ROOMS, COUNTS, HELIX_ROOM, ALBUM_ROOM, albumAt, albumSlot } from './collection.js';
 import { createStillGallery } from './still-gallery.js';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
@@ -80,6 +79,7 @@ function measure() {
   logoScale = Math.min(1, (layoutWidth < 650 ? 23 : 30) / parseFloat(getComputedStyle($('.marquee__word')).fontSize));
   genreView?.measure(stageH);
   colophonTop = $('.colophon').offsetTop;
+  if (gallery) gallery.listEdge = $('.ledger').getBoundingClientRect().right / layoutWidth;   // the stacks of sleeves keep to the right of it
   rooms = sections.map((el, i) => Object.assign(rooms[i] || { el, stage: $('.stage', el) }, { top: el.offsetTop, h: el.offsetHeight }));
 }
 function stateAt(y) {
@@ -155,6 +155,8 @@ async function go(y, animate) {
     if (document.startViewTransition) {
       // The browser composites both real views, including the WebGL canvas.
       const transition = document.startViewTransition(arrive);
+      // A fade the browser gives up on (another jump, the window resized, the tab put away) still lands; it is not an error.
+      transition.ready.catch(() => {});
       jump.cancel = () => transition.skipTransition();
       await transition.finished;
     } else {
@@ -267,11 +269,6 @@ const ticks = {
   milestones: buildTicks('#ticks-milestones', 5, MILESTONES, (m) => `${fmt(m.n)} ${KIND[m.kind].en}, ${m.date}`, (m, i) => `--at:${(m.day / 365 + (i % 2 ? 0.006 : -0.006) * (m.day < 30 ? 1 : 0)).toFixed(4)}`),
 };
 
-const albumNeighbors = $$('.album-neighbor');
-for (const button of albumNeighbors) {
-  button.addEventListener('click', () => stepItem(Number(button.dataset.albumStep)));
-}
-
 PLAYLISTS.forEach((p, i) => $('#list-playlists').append(h('li', { style: `--v:${(p.minutes / PLAYLISTS[0].minutes).toFixed(3)};--i:${i}` }, h('span', {}, pad(p.rank)), h('b', {}, p.name), h('small', {}, `${fmt(p.minutes)} min`))));
 new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('is-in')), { threshold: 0.25 }).observe($('.ledger__grid'));
 
@@ -282,7 +279,6 @@ function setFields(root, map) {
     const text = v ?? '';
     if (n.textContent === text) continue;
     n.textContent = text;
-
   }
 }
 const hm = (min) => `${Math.floor(min / 60)} h ${pad(Math.round(min % 60))} min`;
@@ -312,14 +308,6 @@ function showFocus(room, i) {
     title.style.setProperty('--line-ch', line.length);
     title.style.setProperty('--italic-ch', 1);
     title.setAttribute('aria-label', 'View details for ' + a.title);
-    for (const button of albumNeighbors) {
-      const adjacent = (i + Number(button.dataset.albumStep) + HELIX.length) % HELIX.length;
-      const neighbor = HELIX[adjacent];
-      $('span', button).textContent = pad(neighbor.rank);
-      $('img', button).src = neighbor.url;
-      $('b', button).textContent = neighbor.title;
-      button.setAttribute('aria-label', (Number(button.dataset.albumStep) < 0 ? 'Previous artist, ' : 'Next artist, ') + neighbor.title);
-    }
   } else if (room === 'albums') {
     const a = ALBUMS[i];
     setFields(P, { rank: pad(a.rank), title: a.title, sub: a.artist });
@@ -622,8 +610,10 @@ function closeDetail() {
   setTimeout(() => { if (!detailPlate) detail.hidden = true; }, 420);
   lastFocus?.focus?.({ preventScroll: true });
 }
+// everything that lies behind the detail panel, and behind the loading screen
+const backdrop = [$('#main'), $('.obi'), $('.location'), $('#steps'), $('.controls'), $('.colophon'), $('#still-gallery')];
 function detailBackground(inert) {
-  for (const el of [$('#main'), $('.obi'), $('.location'), $('#steps'), $('.controls'), $('.colophon'), $('#still-gallery')]) el.inert = inert;
+  for (const el of backdrop) el.inert = inert;
 }
 document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-act="detail"]')) return;
@@ -975,6 +965,9 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 genreView = mountGenreRoom(sections[genreRoom], (i) => toItem(genreRoom, i), bindPlay);
 const loader = $('#loader'), loaderCount = $('#loader-count');
 async function boot() {
+  // Until the doors open, the Tab key stays on the loading screen instead of wandering through the rooms behind it.
+  const behind = [$('.skip'), ...backdrop];
+  for (const el of behind) el.inert = true;
   measure();
   if (location.hash) followLocation(false);
   try {
@@ -1000,6 +993,7 @@ async function boot() {
     loader.classList.add('is-waiting'); start.focus({ preventScroll: true });
     await new Promise((resolve) => start.addEventListener('click', resolve, { once: true }));
   }
+  for (const el of behind) el.inert = false;
   entered = true; startGuide();
   document.documentElement.classList.remove('is-gated');
   startSmoothScroll();
