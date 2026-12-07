@@ -148,6 +148,12 @@ h2 em, .statement em, .colophon__big em { font: italic 500 1.06em/1 var(--serif)
 .wall--bl { left: calc(var(--obi) + var(--pad)); bottom: var(--pad); }
 .wall h2 { font-size: var(--t-h1); line-height: var(--lh-tight); margin-bottom: .4em; }
 .wall p, .closing p, .entry p:first-child { max-width: 34ch; font-size: var(--t-body); line-height: var(--lh-body); color: var(--ink-2); text-wrap: pretty; }
+/* The sentence that says what a room holds is set larger than body text, on --t-wall: the smaller the window, the smaller
+   the words. The stacked layout keeps body size, where the heading is smaller too. */
+.wall p { font-size: var(--t-wall); }
+.is-compact .wall p { font-size: var(--t-body); }
+/* the platter's rim is close beside the sentence in Month by Month, so it turns the line sooner there */
+html:not(.is-compact) #room-months .wall p { max-width: 22ch; }
 
 /* entrance */
 .lead { position: absolute; left: calc(var(--obi) + var(--pad)); bottom: var(--pad); max-width: min(34rem, 46vw); }
@@ -275,7 +281,7 @@ h2 em, .statement em, .colophon__big em { font: italic 500 1.06em/1 var(--serif)
 /* exit */
 .closing { position: absolute; left: calc(var(--obi) + var(--pad)); bottom: calc(var(--pad) + 8px); max-width: min(33rem, 44vw); }
 .closing h2 { font-size: var(--t-h1); line-height: var(--lh-tight); margin-bottom: .4em; }
-.closing__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1em 1.6em; margin-top: 1.6em; }
+.closing__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1em 1.6em; margin-top: .8em; }
 
 .colophon {
   position: relative; z-index: 8; background: rgb(var(--tone)); color: var(--tone-ink);
@@ -317,6 +323,11 @@ h2 em, .statement em, .colophon__big em { font: italic 500 1.06em/1 var(--serif)
 .loader__ring .loader__arc { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p, 0)); transition: stroke-dashoffset var(--d-base) var(--ease); }
 .loader__ring .loader__label { fill: rgb(var(--tone)); stroke: none; }
 .loader__text { font: 600 var(--t-label)/var(--lh-tight) var(--sans); font-stretch: 110%; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-2); }
+/* once everything is hung the count gives way to the Start button; the page behind does not scroll until it is tapped */
+.loader__start { min-width: 9em; justify-content: center; }
+.loader__note { font-size: var(--t-small); color: var(--ink-2); }
+.loader.is-waiting .loader__arc { stroke-dashoffset: 0; }
+html.is-gated, html.is-gated body { overflow: hidden; }
 .loader__text span { margin-left: 0.9em; font: 500 var(--t-label)/var(--lh-tight) var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- pointer label ---------- */
@@ -340,8 +351,8 @@ h2 em, .statement em, .colophon__big em { font: italic 500 1.06em/1 var(--serif)
   html { scroll-behavior: auto; }
 }
 
-/* the lit room keeps its wall text down on the dark floor */
-#room-albums .wall h2 { font-size: var(--t-h2); }
+/* The lit room keeps its wall text down on the dark floor, wide enough for the heading to stay on one line. */
+html:not(.is-compact) #room-albums .wall { max-width: min(40rem, 44vw); }
 
 /* now playing */
 .now { display: flex; align-items: center; gap: .6em; max-width: min(46vw, 24rem); padding: .6em 1em; border-radius: var(--r-pill); background: rgb(var(--tone)); color: var(--tone-ink); font: 600 var(--t-label)/var(--lh-tight) var(--sans); font-stretch: 108%; letter-spacing: var(--track-mono); }
@@ -567,7 +578,7 @@ body:has(.index-sheet[open]) { overflow: hidden; }
   .is-compact .orbit-hint { display: none; }
   .is-compact .lead { bottom: 92px; }
   .is-compact .entry { bottom: 12px; padding-top: var(--s-2); }
-  .wall p { font-size: var(--t-small); }
+  .wall p, .is-compact .wall p { font-size: var(--t-small); }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   .obi__title { display: none; }
@@ -708,6 +719,16 @@ body[data-room="helix"] .steps { left: auto; right: var(--pad); transform: none;
 /* ---------- 2026-12 direction pass ---------- */
 /* Album Helix: only the album in front is named, and the room takes its colour. */
 .album-sheet { grid-template-rows: auto 1fr; }
+/* the room's own sentence, under the index rule and above the artist */
+.album-selection, .album-sheet__note { grid-area: 2 / 1; }
+.album-sheet__note { align-self: start; max-width: 26ch; margin-top: var(--s-4); color: #c9b9ad; font: 450 var(--t-wall)/var(--lh-body) var(--sans); text-wrap: pretty; }
+.is-compact .album-sheet__note { font-size: var(--t-body); }
+@media (max-aspect-ratio: 94/100) {
+  /* a phone has no spare height above the artist, so the sentence takes a row of its own */
+  .album-sheet { grid-template-rows: auto auto 1fr; }
+  .album-sheet__note { grid-area: 2 / 1; max-width: none; margin-top: var(--s-2); }
+  .album-selection { grid-area: 3 / 1; }
+}
 .ground::before {
   background:
     radial-gradient(ellipse 46% 70% at 37% 48%, color-mix(in oklab, rgb(var(--tone)) calc(38% * var(--helix-wash, 1)), var(--bg)), color-mix(in oklab, rgb(var(--tone)) calc(17% * var(--helix-wash, 1)), var(--bg)) 58%, transparent),

@@ -643,7 +643,11 @@ export class Gallery {
         const f = this.F(2, u), d = pl.idx - f, F = this.crate(), S = F.s;
         if (d >= 0) {
           const fan = this.tune.songs.fan;
-          o.p.set(F.x + (tall ? 0.2 : 0.22) * d * fan, F.y + 0.16 * d * fan, F.z - 1.15 * d * fan); setEuler(o.q, -0.2, 0.2 - 0.025 * Math.min(d, 4), 0);
+          // The row runs straight back from the sleeve in hand. Each sleeve steps sideways just enough that, seen from the
+          // camera, its right edge stays behind the one in front: the record drawn out to the right covers no other album
+          // (the owner asked for this). 0.115 is that slope for this room's camera; 0.03 is the margin.
+          const side = Math.min(0, (F.x + 0.49 * S) * 0.115) - 0.03;
+          o.p.set(F.x + side * d * fan, F.y + 0.16 * d * fan, F.z - 1.15 * d * fan); setEuler(o.q, -0.2, 0.2 - 0.025 * Math.min(d, 4), 0);
           o.s = S; o.a = 1 - smooth(6.2, 8.6, d); o.dim = Math.min(0.66, d * 0.1); o.blur = Math.min(2, d * 0.28); o.dis = 0;
         } else {
           const e = Math.min(1.4, -d);

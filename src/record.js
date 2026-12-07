@@ -60,6 +60,19 @@ function face(inner, outer, z, flip) {
   return geo;
 }
 
+// Paper for the label: a fine relief, so the lamps pick out a tooth instead of a flat disc of colour.
+let PAPER;
+function paperTexture() {
+  if (PAPER) return PAPER;
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d'), d = x.createImageData(256, 256);
+  let seed = 9173; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < d.data.length; i += 4) { const v = 96 + rnd() * 96; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  x.putImageData(d, 0, 0);
+  PAPER = new THREE.CanvasTexture(c); PAPER.wrapS = PAPER.wrapT = THREE.RepeatWrapping; PAPER.repeat.set(5, 5); PAPER.anisotropy = 4;
+  return PAPER;
+}
+
 export function makeRecord({ labelR = 0.36, hole = 0.018, metal = null, tracks = 0, even = false } = {}) {
   const group = new THREE.Group();
   const spinner = new THREE.Group();
@@ -110,7 +123,7 @@ export function makeRecord({ labelR = 0.36, hole = 0.018, metal = null, tracks =
           totalEmissiveRadiance += streak * uSheen * uGleam * mix(0.16, fine, band);
         }`);
   };
-  const label = new THREE.MeshStandardMaterial({ color: 0xbba7fb, roughness: 0.78, metalness: metal ? 0.25 : 0, transparent: true });
+  const label = new THREE.MeshStandardMaterial({ color: 0xbba7fb, roughness: 0.78, metalness: metal ? 0.25 : 0, transparent: true, bumpMap: paperTexture(), bumpScale: 0.45 });
   const wax = new THREE.Mesh(body(labelR), vinyl);
   const sideA = new THREE.Mesh(face(hole, labelR + 0.004, HALF * 0.93, false), label);
   const sideB = new THREE.Mesh(face(hole, labelR + 0.004, HALF * 0.93, true), label);

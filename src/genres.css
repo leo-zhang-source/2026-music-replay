@@ -26,7 +26,7 @@
   row-gap: clamp(20px, 4.7svh, var(--s-7));
 }
 .genre-heading { grid-area: head; align-self: end; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s-4); }
-.genre-series { color: var(--ink-2); font: 530 var(--t-lead)/var(--lh-snug) var(--sans); letter-spacing: var(--track-h); }
+.genre-series { color: var(--ink-2); font: 530 var(--t-h3)/var(--lh-snug) var(--sans); letter-spacing: var(--track-h); }
 .genre-series em { font: italic 500 1.15em/var(--lh-tight) var(--serif); }
 .genre-rank { color: var(--ink-3); font: 450 var(--t-label)/var(--lh-snug) var(--mono); font-variant-numeric: tabular-nums; }
 .genre-rank span:first-child { color: rgb(var(--genre-ink)); }

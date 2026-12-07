@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HELIX } from './collection.js';
 import { HELIX_ROOM, OPENING_ALBUM } from './collection.js';
+import { GRAIN } from './shaders.js';
 import {
   COVER_ARC,
   tail,
@@ -19,10 +20,13 @@ const plateFrag = `
 varying vec2 uv0;
 uniform sampler2D art;
 uniform float lightness,alpha,angle,bend;
+${GRAIN}
 void main(){
   vec2 st=uv0;
   if(!gl_FrontFacing) st.x=1.0-st.x;
   vec3 albedo=texture2D(art,st).rgb;
+  float tooth=.6*grain(st*300.0)+.4*grain(st*120.0)+.35*grain(st*vec2(240.0,50.0));
+  albedo=albedo*(1.0+.30*tooth)+.030*tooth;   // printed card, as on every other sleeve
   float edge=min(min(st.x,1.0-st.x),min(st.y,1.0-st.y));
   float paper=1.0-smoothstep(0.001,0.0045,edge);
   float reflected=.024*pow(1.0-st.x,4.0)+.008*st.y;

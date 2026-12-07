@@ -373,7 +373,7 @@ function hear(dt) {
   if (lv !== shownLevel) { shownLevel = lv; body.style.setProperty('--lv', lv); }
   if (!nowEl.hidden) nowBars.forEach((el, i) => el.style.setProperty('--b', spec[1 + i * 3].toFixed(2)));
 }
-let nowPlaying = null, guideOn = false, guideTimer = 0, clipDone = false, previewFailed = false, playAttempt = 0;
+let nowPlaying = null, guideOn = true, guideTimer = 0, clipDone = false, previewFailed = false, playAttempt = 0;
 let held = false, tailing = false, swapping = false, loaded = null, queueAt = -1, messageTimer = 0;
 const playButtons = new Set();
 const message = $('#audio-message');
@@ -518,8 +518,9 @@ function nextInRotation() {
   for (let n = 0; n < SONGS.length; n++) { queueAt = (queueAt + 1) % SONGS.length; if (SONGS[queueAt].preview) return SONGS[queueAt]; }
   return null;
 }
+let entered = false;   // no music behind the loading screen: the guide waits for the Start button
 function cue(moved) {
-  if (!guideOn || document.hidden) return;
+  if (!entered || !guideOn || document.hidden) return;
   const own = guideSong();
   if (own?.preview) { if (moved) play(own, false); return; }
   if (sounding()) { fade(LOUD, 0.3); return; }
@@ -533,6 +534,22 @@ function guide() {
   guideTimer = setTimeout(() => cue(true), 360);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && guideOn && !sounding()) cue(false); });
+// The guide starts switched on, but a browser plays no sound until the visitor has clicked, tapped or pressed a key
+// (scrolling does not count). The Start button on the loading screen is that tap (boot()); this is the net under it,
+// for Direct mode, which skips the button, and for a browser that still refuses the first song.
+const WAKE = ['pointerdown', 'pointerup', 'keydown'];
+function startGuide() {
+  if (!entered || !guideOn || held || sounding()) return;
+  listen();
+  const own = guideSong();
+  play(own?.preview ? own : nowPlaying || nextInRotation(), false);
+}
+function wake(e) {
+  if (e.target.closest?.('#guide, #now, [data-act="preview"], .genre-listen')) return;   // these start or stop the music themselves
+  startGuide();
+}
+WAKE.forEach((type) => addEventListener(type, wake, true));
+audio.addEventListener('playing', () => WAKE.forEach((type) => removeEventListener(type, wake, true)), { once: true });
 
 /* ---------- look closer ---------- */
 const detail = $('#detail');
@@ -975,6 +992,16 @@ async function boot() {
     // A slow connection should not hold the doors shut for ever.
     await Promise.race([ready, new Promise((resolve) => setTimeout(resolve, 9000))]);
   }
+  // The doors open on the visitor's own tap, which the owner asked for: it is also what lets the music start.
+  // Direct mode goes straight in, so a note's link lands on its view.
+  if (!(import.meta.env.DEV && new URLSearchParams(location.search).has('direct'))) {
+    const start = $('#start');
+    $('#loader-text').hidden = true; start.hidden = false; $('#start-note').hidden = false;
+    loader.classList.add('is-waiting'); start.focus({ preventScroll: true });
+    await new Promise((resolve) => start.addEventListener('click', resolve, { once: true }));
+  }
+  entered = true; startGuide();
+  document.documentElement.classList.remove('is-gated');
   startSmoothScroll();
   loader.classList.add('is-done'); body.classList.add('is-ready');
   gallery?.start(); queueFrame();

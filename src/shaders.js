@@ -8,6 +8,17 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
+// Fine surface grain, which the owner asked for on every model: smooth noise that fades out before its cells get
+// smaller than a pixel, so it never shimmers on a small or distant surface. Returns -0.5 … 0.5.
+export const GRAIN = /* glsl */ `
+float grainHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float grain(vec2 g) {
+  float fw = max(fwidth(g.x), fwidth(g.y));
+  vec2 i = floor(g), f = fract(g); f = f * f * (3.0 - 2.0 * f);
+  float n = mix(mix(grainHash(i), grainHash(i + vec2(1.0, 0.0)), f.x), mix(grainHash(i + vec2(0.0, 1.0)), grainHash(i + vec2(1.0, 1.0)), f.x), f.y);
+  return (n - 0.5) * (1.0 - smoothstep(0.4, 1.1, fw));
+}`;
+
 export const PLATE_FRAG = /* glsl */ `
 uniform sampler2D map;
 uniform float uAspect, uRound, uOpacity, uDim, uBlur, uDis, uFrame, uHover, uLoaded, uSeed, uGlow;
@@ -19,7 +30,7 @@ float sdBox(vec2 p, vec2 b, float r) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-
+` + GRAIN + /* glsl */ `
 void main() {
   bool back = !gl_FrontFacing;
   vec2 uv = vUv;
@@ -48,6 +59,11 @@ void main() {
     col = mix(col, mat, smoothstep(-aa, aa, edge));
   }
 
+  // printed card: a fine tooth, and fibres that run up the sleeve
+  // (part of it is added, not multiplied, or a black cover would stay perfectly flat)
+  float tooth = 0.6 * grain(q * 300.0) + 0.4 * grain(q * 120.0) + 0.35 * grain(q * vec2(240.0, 50.0));
+  col = col * (1.0 + 0.30 * tooth) + 0.030 * tooth * uLoaded;
+
   // leaving or arriving: the picture softens and fades. (It used to break into dots.)
   if (uDis > 0.001) {
     float gone = smoothstep(0.0, 0.9, uDis);
@@ -74,7 +90,7 @@ uniform vec3 uLabel, uInk, uTint;
 varying vec2 vUv;
 
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-
+` + GRAIN + /* glsl */ `
 void main() {
   vec2 p = (vUv - 0.5) * 2.0;
   if (!gl_FrontFacing) p.x = -p.x;
@@ -115,6 +131,7 @@ void main() {
   vec3 lab = mix(uLabel, uInk, print);
   lab = mix(lab, texture2D(uArtMap, vec2(luv.x, (luv.y - 0.5) * 0.8 + 0.56)).rgb, uArtMix);
   lab *= 0.92 + 0.08 * h1;
+  lab *= 1.0 + 0.22 * grain(luv * 240.0) + 0.12 * grain(luv * 90.0);   // the label is paper
   lab = mix(lab * 0.25, lab, mix(1.0, uLit, uMetal));
   col = mix(col, lab, inLabel);
   // rim
@@ -245,7 +262,9 @@ export const HARD_VERT = /* glsl */ `
 uniform vec3 uColor;
 varying vec3 vN;
 varying vec3 vC;
+varying vec3 vP;
 void main() {
+  vP = position;
   #ifdef USE_INSTANCING
     mat4 mv = modelViewMatrix * instanceMatrix;
   #else
@@ -263,11 +282,15 @@ export const HARD_FRAG = /* glsl */ `
 uniform float uOpacity;
 varying vec3 vN;
 varying vec3 vC;
+varying vec3 vP;
+` + GRAIN + /* glsl */ `
 void main() {
   vec3 normal = normalize(vN);
+  // card: a tooth on the faces, and fine layers along the edges
+  float tooth = 1.0 + 0.26 * grain(vec2(vP.x + vP.z * 0.37, vP.z - vP.x * 0.37) * 260.0) + 0.22 * grain(vec2((vP.x + vP.z) * 40.0, vP.y * 900.0));
   float key = max(0.0, dot(normal, normalize(vec3(-0.43, 0.77, 0.62))));
   float rim = pow(max(0.0, dot(normal, normalize(vec3(0.64, 0.32, 0.69)))), 9.0);
-  gl_FragColor = vec4(vC * (0.145 + 0.90 * key) + vec3(0.15, 0.17, 0.20) * rim, uOpacity);
+  gl_FragColor = vec4(vC * tooth * (0.145 + 0.90 * key) + vec3(0.15, 0.17, 0.20) * rim, uOpacity);
   #include <colorspace_fragment>
 }`;
 

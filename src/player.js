@@ -94,9 +94,9 @@ function kit() {
     chrome: M({ color: 0xe6e6ea, metalness: 1, roughness: 0.14 }),
     alu: M({ color: 0xc4c5ca, metalness: 1, roughness: 0.62, roughnessMap: tiled(T.brushed, 3, 3) }),
     knurled: M({ color: 0xb9babf, metalness: 1, roughness: 0.36, bumpMap: tiled(T.knurl, 28, 3), bumpScale: 1.6 }),
-    black: M({ color: 0x101013, metalness: 0.35, roughness: 0.42 }),
+    black: M({ color: 0x101013, metalness: 0.35, roughness: 0.42, bumpMap: T.grain, bumpScale: 0.3 }),
     moulded: M({ color: 0x0c0c0e, metalness: 0.1, roughness: 0.72, bumpMap: T.grain, bumpScale: 0.5 }),
-    ivory: M({ color: 0xd9d4c6, metalness: 0, roughness: 0.5 }),
+    ivory: M({ color: 0xd9d4c6, metalness: 0, roughness: 0.5, bumpMap: T.grain, bumpScale: 0.3 }),
   };
   return { T, M, mats, solid, flat };
 }
