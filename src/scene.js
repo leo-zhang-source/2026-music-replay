@@ -642,16 +642,14 @@ export class Gallery {
         if (pl.kind !== 'song') return this.amb(pl, o);
         const f = this.F(2, u), d = pl.idx - f, F = this.crate(), S = F.s;
         if (d >= 0) {
-          const fan = this.tune.songs.fan;
           // The row runs straight back from the sleeve in hand. Each sleeve steps sideways just enough that, seen from the
           // camera, its right edge stays behind the one in front: the record drawn out to the right covers no other album
           // (the owner asked for this). 0.115 is that slope for this room's camera; 0.03 is the margin.
-          const side = Math.min(0, (F.x + 0.49 * S) * 0.115) - 0.03;
-          o.p.set(F.x + side * d * fan, F.y + 0.16 * d * fan, F.z - 1.15 * d * fan); setEuler(o.q, -0.2, 0.2 - 0.025 * Math.min(d, 4), 0);
+          this.sleevePose(d, o.p, o.q);
           o.s = S; o.a = 1 - smooth(6.2, 8.6, d); o.dim = Math.min(0.66, d * 0.1); o.blur = Math.min(2, d * 0.28); o.dis = 0;
         } else {
           const e = Math.min(1.4, -d);
-          o.p.set(F.x - 1.4 * e, F.y - 0.7 * e, F.z + 1.9 * e); setEuler(o.q, -0.2 - 0.5 * e, 0.2 + 0.5 * e, 0.1 * e);
+          this.sleevePose(d, o.p, o.q);
           o.s = S; o.a = 1 - smooth(0.55, 1.1, e); o.dim = 0; o.blur = 0; o.dis = smooth(0, 0.9, e);
         }
         o.round = 0.012; o.frame = 0; return;
@@ -695,6 +693,18 @@ export class Gallery {
   discX() { return this.tall ? 0 : 1.15 * this.xk; }
   cloudX() { return this.tall ? 0.2 : 0.3; }
   cloudY() { return this.tall ? -0.04 : -0.28; }
+  // Where a sleeve of Heavy Rotation stands, d places behind the one in hand (below zero: lifted out, toward the visitor).
+  // The record takes its place from the same pose, so the two can never drift onto one plane.
+  sleevePose(d, p, q) {
+    const F = this.crate(), fan = this.tune.songs.fan;
+    if (d >= 0) {
+      const side = Math.min(0, (F.x + 0.49 * F.s) * 0.115) - 0.03;
+      p.set(F.x + side * d * fan, F.y + 0.16 * d * fan, F.z - 1.15 * d * fan); setEuler(q, -0.2, 0.2 - 0.025 * Math.min(d, 4), 0);
+    } else {
+      const e = Math.min(1.4, -d);
+      p.set(F.x - 1.4 * e, F.y - 0.7 * e, F.z + 1.9 * e); setEuler(q, -0.2 - 0.5 * e, 0.2 + 0.5 * e, 0.1 * e);
+    }
+  }
   crate() { return this.tall ? { x: -0.6, y: -0.55, z: 0.4, s: 2.0 } : { x: -2.3 * this.xk, y: -0.55, z: 1.2, s: 2.4 }; }
   pressScale() { return this.tall ? lerp(0.5, 0.66, clamp((this.aspect - 0.46) / 0.7)) : lerp(0.64, 0.86, this.xk); }
 
@@ -704,8 +714,13 @@ export class Gallery {
     switch (room) {
       case 0: o.p.set(this.cloudX(), this.cloudY() + 0.10, 0); setEuler(o.q, -0.26 + this.smy * 0.07, -0.34 + this.smx * 0.12, -0.12); o.s = (tall ? 1.06 : 1.21) * (0.90 + easeOut(this.intro) * 0.10) * Math.min(this.tune.entrance.recordScale, 1.5, (this.orbit.inner - 0.45) * this.tune.entrance.ringSize / 1.21) * this.ringFit; break;
       case 2: {
-        const f = this.F(2, u), F = this.crate(), fr = Math.abs(f - Math.round(f)), out = 1 - smooth(0.02, 0.32, fr);
-        const dx = F.s * 0.62 * out; o.p.set(F.x + Math.cos(0.2) * dx, F.y, F.z - Math.sin(0.2) * dx - 0.07); setEuler(o.q, -0.2, 0.2, 0); o.s = F.s * 0.47; break;
+        // The record belongs to the sleeve nearest the front: it lies a little behind that sleeve's own plane and slides out
+        // along it. Placed from the room instead (as it was), it met the sleeve's plane whenever the page rested between two
+        // songs, and its label showed through the cover.
+        const f = this.F(2, u), F = this.crate(), d = Math.round(f) - f, out = 1 - smooth(0.02, 0.32, Math.abs(d));
+        this.sleevePose(d, _v, o.q);
+        // 0.70 of a sleeve out: the whole label stands clear of the cover's edge, where 0.62 left the edge cutting through it
+        o.p.set(F.s * 0.70 * out, 0, -0.1).applyQuaternion(o.q).add(_v); o.s = F.s * 0.47; break;
       }
       case HELIX_ROOM: {
         const { record, layout, scale } = this.helix;
@@ -929,7 +944,7 @@ export class Gallery {
       // the record leaves a room early and enters late, so it never hangs over the next scene
       R.tgt.a = R.B.a < R.A.a ? lerp(R.A.a, R.B.a, smooth(0, 0.4, bb)) : lerp(R.A.a, R.B.a, smooth(0.6, 1, bb));
     } else { R.tgt.p.copy(R.A.p); R.tgt.q.copy(R.A.q); for (const key of ['s', 'a', 'dim', 'art']) R.tgt[key] = R.A[key]; }
-    const rc = R.cur, rr = damp(6);
+    const rc = R.cur, rr = damp(k === 2 ? 6.5 : 6);   // in Heavy Rotation it keeps step with its sleeve
     if (this.snap || !Number.isFinite(rc.p.x + rc.q.w)) { rc.p.copy(R.tgt.p); rc.q.copy(R.tgt.q); }
     if (k === 8 && this.sw[8] > 0.985) { rc.p.copy(R.tgt.p); rc.q.copy(R.tgt.q); }
     rc.p.lerp(R.tgt.p, rr); rc.q.slerp(R.tgt.q, rr);
