@@ -48,7 +48,9 @@ class ScenePass extends Pass {
     this.quad = new FullScreenQuad(new THREE.ShaderMaterial({
       uniforms: { tDiffuse: { value: null } }, depthTest: false, depthWrite: false,
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tDiffuse, vUv); }',
+      // A highlight past what the half-float buffer holds comes back as infinity or NaN in one channel: a pure red,
+      // green or blue pixel that the glow then spreads into a coloured dash. Such a pixel is put back in range here.
+      fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); c = mix(vec4(0.0), c, vec4(equal(c, c))); gl_FragColor = clamp(c, 0.0, 32.0); }',
     }));
   }
   setSize(width, height) { this.target.setSize(width, height); }
