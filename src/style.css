@@ -897,3 +897,7 @@ html:not(.is-compact) #room-months .wall p { max-width: 27ch; font-size: calc(va
   html:not(.is-compact)[data-months="turntable"] .ticks--months [aria-current="true"] { border-color: transparent; background: none; color: rgb(var(--tone)); font-weight: 600; }
   html:not(.is-compact)[data-months="turntable"] .almanac__also { bottom: var(--s-3); }
 }
+
+/* On a touch screen the controls keep their dark fill but not the blur behind it: a blur over the moving 3D layer is
+   redrawn every frame, work a phone can spare least. */
+@media (pointer: coarse) { .pill { backdrop-filter: none; } }

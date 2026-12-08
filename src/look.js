@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { LEAN } from './record.js';
 
 // The canvas is see-through over the page, so the last pass keeps alpha honest:
 // colour is encoded as straight colour, and light brighter than its own alpha
@@ -106,7 +107,9 @@ export class Look {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(width, height);
     this.lens.uniforms.uAspect.value = width / height;
-    this.small = width < 720;      // phones skip the lens pass and draw straight to the screen
+    // Phones skip the lens pass and draw straight to the screen: a phone on its side is wider than 720, and the lens
+    // pass's buffers (about 100 MB at its size) and three extra full-screen passes a frame helped Safari close the page.
+    this.small = LEAN || width < 720;
   }
 
   render(camera) {

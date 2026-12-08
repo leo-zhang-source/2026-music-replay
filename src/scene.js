@@ -66,17 +66,11 @@ function toneOf(img) {
   } catch { return new THREE.Color(0xe8502e); }
 }
 
-// On a phone each cover and portrait goes to the graphics card at no more than 768 pixels on its long side. The files
-// stay full size (the detail view shows them whole); fifty-odd full-size textures and their decoded copies were more
-// memory than Safari on a phone allows a page, and it closed the tab ("a problem repeatedly occurred").
-const TEXTURE_CAP = LEAN ? 768 : 0;
-function fitTexture(img) {
-  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = TEXTURE_CAP / Math.max(w, h);
-  if (!TEXTURE_CAP || !(k < 1)) return img;
-  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
-  return c;
-}
+// On a phone each cover and portrait is loaded from its 640-pixel copy (public/art/640, made by tools/thumbs.py), not
+// the full-size file: fifty-odd full-size textures were more than Safari on a phone allows a page, and it closed the
+// tab ("a problem repeatedly occurred"). A file, unlike a shrunken canvas, can be let go and decoded again by the
+// browser when memory is short. The detail view still shows the full-size file.
+const phoneCopy = (url) => (LEAN ? url.replace(/(^|\/)art\//, '$1art/640/') : url);
 
 function loadImage(url, timeout = 14000) {
   return new Promise((res, rej) => {
@@ -542,7 +536,7 @@ export class Gallery {
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const run = async ([url, plates], n) => {
       let img, ok = true;
-      try { img = fitTexture(await loadImage(url)); } catch { ok = false; img = standIn(plates[0].title, n * 977 + 13); }
+      try { img = await loadImage(phoneCopy(url)).catch(() => loadImage(url)); } catch { ok = false; img = standIn(plates[0].title, n * 977 + 13); }
       const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
       const tone = toneOf(img);

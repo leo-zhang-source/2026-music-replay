@@ -1,0 +1,12 @@
+{
+  "name": "Leo Zhang’s 2026 Apple Music Replay",
+  "short_name": "Replay 2026",
+  "description": "A year of listening, hung as an exhibition.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0c0c12",
+  "theme_color": "#0c0c12",
+  "icons": [{ "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }]
+}
