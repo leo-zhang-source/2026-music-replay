@@ -7,7 +7,8 @@
     "direct": "vite --open \"/?direct\"",
     "dev:vinyl": "vite vinyl",
     "build": "vite build && vite build vinyl --outDir ../dist/vinyl --emptyOutDir",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "publish": "sh tools/publish.sh"
   },
   "type": "module",
   "devDependencies": {
