@@ -41,6 +41,7 @@ function trackRow(song, bindPreview) {
 }
 
 export function mountGenreRoom(root, select, bindPreview) {
+  root.style.setProperty('--genre-turns', String(studies.length - 1));
   const pages = root.querySelector('#genre-pages');
   const stops = root.querySelector('#genre-stops');
   const cue = root.querySelector('#genre-cue-text');
