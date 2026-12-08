@@ -65,6 +65,23 @@ class ScenePass extends Pass {
   }
 }
 
+// three.js blurs the studio into its reflection map with shaders written for medium precision. A desktop graphics card
+// runs them at full precision anyway; an iPhone's really works in 16 bits there, the blur reads the wrong pixels of
+// the map, and the metal parts (the record player's top plate most of all, along its brushed streaks) showed
+// coloured dashes. The same blur, asked for full precision: identical on a desktop, clean on a phone.
+class FullPrecisionPMREM extends THREE.PMREMGenerator {
+  _allocateTargets() {
+    const target = super._allocateTargets();
+    const m = this._blurMaterial;
+    if (m && !m.userData.highp) {
+      m.vertexShader = m.vertexShader.replace(/precision mediump (float|int);/g, 'precision highp $1;');
+      m.fragmentShader = m.fragmentShader.replace(/precision mediump (float|int);/g, 'precision highp $1;');
+      m.userData.highp = true; m.needsUpdate = true;
+    }
+    return target;
+  }
+}
+
 // A dark studio with a few long soft boxes. Records pick these up as streaks.
 function studio(renderer) {
   const scene = new THREE.Scene();
@@ -79,7 +96,7 @@ function studio(renderer) {
   lamp(0xffffff, 9, 14, 0.5, 0.6, 0, 11, -6);     // long strip overhead, behind
   lamp(0xb9a7ff, 6, 3, 3, 0.4, -10, -2, -4);      // violet kick, low left
   lamp(0xffd2a8, 5, 4, 0.4, 3, 6, -8, 6);         // floor bounce
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  const pmrem = new FullPrecisionPMREM(renderer);
   const map = pmrem.fromScene(scene, 0.035).texture;
   pmrem.dispose(); box.dispose();
   return map;

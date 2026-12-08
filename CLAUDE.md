@@ -32,7 +32,7 @@ Rooms in the index and location bar: Prologue, Artists, Top Songs, Top Albums, M
 
 ## How the scene is put together
 
-- `src/look.js` — lens pass (bloom, vignette, colour fringe) and the studio lights that records reflect. The canvas is transparent over the page; the last pass keeps alpha correct, so don't add passes that write alpha.
+- `src/look.js` — lens pass (bloom, vignette, colour fringe) and the studio lights that records reflect. The canvas is transparent over the page; the last pass keeps alpha correct, so don't add passes that write alpha. The studio's reflection map is blurred by `FullPrecisionPMREM` in the same file: three.js's own blur is written for medium precision, which an iPhone really runs in 16 bits, and the metal (the record player's top plate most of all) came out covered in coloured dashes. Keep it for any new environment map.
 - `src/record.js` — the 3D record (vinyl and the metal award pressings). `src/orbit.js` — the entrance rings; its maths guarantees cards never intersect, so keep card size tied to `ring.size`.
 - Top Albums room is lit by maps baked in Blender: `tools/blender/bake_gallery_bay.py` → `public/light/*.png` (red = lamp, green = bounce off the sleeve, blue = occlusion). Re-bake with `/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/bake_gallery_bay.py -- public/light` (about 2.5 minutes).
 - Anything that adds light (glow floors, reflections, bloom) must also write alpha at least as large as its brightest channel. Browsers discard colour brighter than its own alpha, which shows up as a dark hole in the glow.
