@@ -233,3 +233,10 @@
   .is-pinned .genre-cue { display: none; }
   .is-pinned .genre-stops { column-gap: var(--s-4); }
 }
+
+/* A phone holds each sleeve on the stack as its own layer: there the sleeves behind are not dimmed with a filter and
+   the shadow under them is a soft gradient rather than a blur, so the stack costs a fraction of the memory. */
+@media (pointer: coarse) {
+  .is-pinned .genre-jacket-group, .is-pinned .is-active .genre-jacket-group { will-change: auto; filter: none; }
+  .genre-object::after { filter: none; height: 12%; bottom: 1%; background: radial-gradient(closest-side, #030306b3, #03030600); }
+}

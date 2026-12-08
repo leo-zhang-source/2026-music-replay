@@ -611,7 +611,8 @@ html:not(.is-compact) #plaque-albums, html:not(.is-compact) #plaque-helix { bott
 .still-archive img{width:min(15vw,135px);aspect-ratio:1;object-fit:cover;filter:saturate(.74) brightness(.82);border:1px solid #ffffff50}
 @media(max-width:700px){.listener-credit{margin-bottom:var(--s-2);font-size:.75rem}}
 
-.room-curtain { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: var(--surface-1); opacity: 0; }
+/* hidden between room changes (main.js shows it only while it fades), so a phone keeps no full-screen layer for it */
+.room-curtain { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: var(--surface-1); opacity: 0; visibility: hidden; }
 @keyframes room-recede { to { opacity: 0; } }
 @keyframes room-arrive { from { opacity: 0; } }
 ::view-transition { pointer-events: none; }
@@ -901,3 +902,10 @@ html:not(.is-compact) #room-months .wall p { max-width: 27ch; font-size: calc(va
 /* On a touch screen the controls keep their dark fill but not the blur behind it: a blur over the moving 3D layer is
    redrawn every frame, work a phone can spare least. */
 @media (pointer: coarse) { .pill { backdrop-filter: none; } }
+/* Safari on a phone holds a full-screen picture for every layer that is blended or filtered, at three times the
+   screen's size, and closes the page when they add up. Touch screens go without the film grain over the scene and
+   the background's pulse with the music, both faint at that size. */
+@media (pointer: coarse) {
+  .grain { display: none; }
+  .ground { filter: none; }
+}

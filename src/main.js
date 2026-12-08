@@ -214,6 +214,10 @@ function itemY(k, i) {
 }
 let pendingStep = null, pendingRoom = null, activeJump = null;
 const curtain = $('.room-curtain');
+// A phone fades with the curtain instead of the browser's view transition, which captures the whole page (the 3D layer
+// included) twice over at three times the screen's size, just when a jump starts: Safari on a phone closed the page
+// there. The same test as LEAN in record.js (not imported here, which would pull the 3D code into the first download).
+const phone = Math.min(screen.width, screen.height) < 600;
 function cancelJump() {
   const jump = activeJump;
   activeJump = null;
@@ -271,7 +275,7 @@ async function go(y, animate) {
   activeJump = jump;
   const arrive = () => { if (activeJump === jump) landAt(y); };
   try {
-    if (document.startViewTransition) {
+    if (document.startViewTransition && !phone) {
       // The browser composites both real views, including the WebGL canvas.
       const transition = document.startViewTransition(arrive);
       // A fade the browser gives up on (another jump, the window resized, the tab put away) still lands; it is not an error.
@@ -281,12 +285,12 @@ async function go(y, animate) {
     } else {
       // the same length as the browser's own cross-fade (--d-base in tokens.css): two fifths to cover, three to reveal
       const fade = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--d-base')) || 450;
-      const cover = curtain.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fade * 0.4, easing: 'ease-in', fill: 'forwards' });
+      const cover = curtain.animate([{ opacity: 0, visibility: 'visible' }, { opacity: 1, visibility: 'visible' }], { duration: fade * 0.4, easing: 'ease-in', fill: 'forwards' });
       jump.cancel = () => cover.cancel();
       await cover.finished;
       if (activeJump !== jump) return;
       arrive();
-      const reveal = curtain.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade * 0.6, easing: 'ease-out' });
+      const reveal = curtain.animate([{ opacity: 1, visibility: 'visible' }, { opacity: 0, visibility: 'visible' }], { duration: fade * 0.6, easing: 'ease-out' });
       cover.cancel();
       jump.cancel = () => reveal.cancel();
       await reveal.finished;
