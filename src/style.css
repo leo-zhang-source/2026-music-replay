@@ -756,3 +756,32 @@ html:not(.is-compact)[data-months="turntable"] .ticks--months button {
 }
 html:not(.is-compact)[data-months="turntable"] .ticks--months button::before { content: none; }
 html:not(.is-compact)[data-months="turntable"] .ticks--months [aria-current="true"] { border-color: rgb(var(--tone)); background: rgb(var(--shade) / .45); }
+
+/* A press is felt: the control gives a little under the pointer, and comes back when it is let go. */
+.pill, .btn, .enter-link, .genre-listen { transition: background var(--d-fast), color var(--d-fast), border-color var(--d-fast), transform var(--d-fast) var(--ease); }
+:is(.pill, .btn, .enter-link, .genre-listen):active { transform: scale(.97); }
+
+/* "Click for sound", made plain to see: the note is set larger, in the room's colour, with a speaker, and the guide
+   switch it points at breathes a ring of the same colour until the visitor turns it on or plays a song. */
+.sound-hint { align-items: center; gap: var(--s-2); top: calc(100% + var(--s-3)); right: 0; padding: .45em .9em .45em .75em; border-radius: var(--r-pill); background: rgb(var(--tone) / .16); border: 1px solid rgb(var(--tone) / .45); color: rgb(var(--tone)); font: 600 var(--t-small)/var(--lh-tight) var(--sans); }
+.sound-hint:hover { color: var(--ink); background: rgb(var(--tone) / .28); }
+.sound-hint svg:not(.sound-hint__icon) { display: none; }      /* the chip's own tail points at the switch now */
+.sound-hint::before { content: ""; position: absolute; right: 2.6em; top: -5px; width: 8px; height: 8px; border: 1px solid rgb(var(--tone) / .45); border-width: 1px 0 0 1px; background: color-mix(in srgb, rgb(var(--tone)) 16%, var(--bg)); transform: rotate(45deg); }
+body[data-room="overture"] .controls:has(.sound-hint:not(.is-gone)) #guide { position: relative; border-color: rgb(var(--tone)); }
+body[data-room="overture"] .controls:has(.sound-hint:not(.is-gone)) #guide::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; box-shadow: 0 0 0 0 rgb(var(--tone) / .55); animation: guide-breathe 2.2s var(--ease) infinite; pointer-events: none; }
+@keyframes guide-breathe { 0% { box-shadow: 0 0 0 0 rgb(var(--tone) / .55); } 70%, 100% { box-shadow: 0 0 0 10px rgb(var(--tone) / 0); } }
+@media (prefers-reduced-motion: reduce) {
+  body[data-room="overture"] .controls:has(.sound-hint:not(.is-gone)) #guide::after { animation: none; box-shadow: 0 0 0 3px rgb(var(--tone) / .35); }
+  .sound-hint svg { animation: none; }
+}
+
+/* A phone held upright: a note asking for it to be turned sideways. */
+.turn-hint { width: min(340px, calc(100% - 40px)); margin: auto; padding: var(--s-6) var(--s-5) var(--s-5); border: 1px solid rgb(220 212 240 / .21); border-radius: var(--r-lg); background: linear-gradient(145deg, var(--surface-2), var(--surface-1) 70%); color: var(--ink); text-align: center; box-shadow: 0 24px 90px #0009; }
+.turn-hint::backdrop { background: rgb(var(--deep) / .78); backdrop-filter: blur(12px); }
+.turn-hint[open] { display: grid; justify-items: center; gap: var(--s-3); animation: sheet-arrive var(--d-base) var(--ease); }
+.turn-hint__phone { color: rgb(var(--tone)); margin-bottom: var(--s-2); animation: turn-phone 2.6s var(--ease) infinite; }
+@keyframes turn-phone { 0%, 22% { transform: rotate(0); } 48%, 78% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+.turn-hint h2 { font: 600 var(--t-h3)/var(--lh-snug) var(--sans); letter-spacing: var(--track-h); text-wrap: balance; }
+.turn-hint p { color: var(--ink-2); font: 400 var(--t-small)/var(--lh-body) var(--sans); text-wrap: pretty; }
+.turn-hint .btn { margin-top: var(--s-3); min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .turn-hint__phone { animation: none; transform: rotate(-90deg); } }

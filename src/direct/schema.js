@@ -20,6 +20,8 @@ export const SCHEMA = [
     ['page.textScale', 'text size', 0.8, 1.3, 0.01],
     ['page.scrollEase', 'scroll glide (low = softer)', 0.04, 0.3, 0.005],
     ['page.scrollSpeed', 'scroll distance', 0.5, 1.8, 0.01],
+    ['page.rest', 'settle on an exhibit when scrolling stops'],
+    ['page.restSpeed', 'settle speed', 0.5, 2, 0.01],
   ] },
   { title: 'Record', rows: [
     ['record.gloss', 'shine', 0, 1.5, 0.01],

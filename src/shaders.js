@@ -8,8 +8,8 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-// Fine surface grain, which the owner asked for on every model: smooth noise that fades out before its cells get
-// smaller than a pixel, so it never shimmers on a small or distant surface. Returns -0.5 … 0.5.
+// Fine surface grain on the models' plain surfaces (never over a cover or portrait): smooth noise that fades out
+// before its cells get smaller than a pixel, so it never shimmers on a small or distant surface. Returns -0.5 … 0.5.
 export const GRAIN = /* glsl */ `
 float grainHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float grain(vec2 g) {
@@ -30,7 +30,6 @@ float sdBox(vec2 p, vec2 b, float r) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-` + GRAIN + /* glsl */ `
 void main() {
   bool back = !gl_FrontFacing;
   vec2 uv = vUv;
@@ -59,10 +58,7 @@ void main() {
     col = mix(col, mat, smoothstep(-aa, aa, edge));
   }
 
-  // printed card: a fine tooth, and fibres that run up the sleeve
-  // (part of it is added, not multiplied, or a black cover would stay perfectly flat)
-  float tooth = 0.6 * grain(q * 300.0) + 0.4 * grain(q * 120.0) + 0.35 * grain(q * vec2(240.0, 50.0));
-  col = col * (1.0 + 0.30 * tooth) + 0.030 * tooth * uLoaded;
+  // The picture is shown as it is, with no paper tooth over it: the owner wants covers and portraits sharp.
 
   // leaving or arriving: the picture softens and fades. (It used to break into dots.)
   if (uDis > 0.001) {
@@ -131,7 +127,7 @@ void main() {
   vec3 lab = mix(uLabel, uInk, print);
   lab = mix(lab, texture2D(uArtMap, vec2(luv.x, (luv.y - 0.5) * 0.8 + 0.56)).rgb, uArtMix);
   lab *= 0.92 + 0.08 * h1;
-  lab *= 1.0 + 0.22 * grain(luv * 240.0) + 0.12 * grain(luv * 90.0);   // the label is paper
+  lab *= 1.0 + (1.0 - uArtMix) * (0.22 * grain(luv * 240.0) + 0.12 * grain(luv * 90.0));   // a plain label is paper; a cover on it stays sharp
   lab = mix(lab * 0.25, lab, mix(1.0, uLit, uMetal));
   col = mix(col, lab, inLabel);
   // rim

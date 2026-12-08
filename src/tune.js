@@ -23,6 +23,8 @@ export const DEFAULTS = {
     textScale: 1,
     scrollEase: 0.12,    // how quickly the page catches up with the wheel: lower = longer, softer glide
     scrollSpeed: 1,      // distance per notch of the wheel
+    rest: true,          // a scroll that stops between two exhibits, or in a doorway, is carried on to the nearest one
+    restSpeed: 1,        // how briskly it lands there (higher = quicker)
   },
   record: {
     gloss: 0.62,

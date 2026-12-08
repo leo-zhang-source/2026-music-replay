@@ -61,12 +61,127 @@ function startSmoothScroll() {
     autoRaf: false, smoothWheel: true, syncTouch: false, anchors: false,
     lerp: tune.page.scrollEase, wheelMultiplier: tune.page.scrollSpeed,
     // Panels that scroll on their own, and Direct mode's tools, keep the browser's own scrolling.
-    prevent: (node) => !!node.closest?.('dialog, .detail, [data-lenis-prevent], [class^="direct-"], .tp-dfwv'),
+    prevent: (node) => !!node.closest?.(OWN_SCROLL),
+    // the tail of a flick that already has its landing moves nothing, here or in the browser
+    virtualScroll: ({ event }) => { if (event.type !== 'wheel' || !readWheel(event)) return true; if (event.cancelable) event.preventDefault(); return false; },
   });
 }
+const OWN_SCROLL = 'dialog, .detail, [data-lenis-prevent], [class^="direct-"], .tp-dfwv';
 const scrollNow = () => (lenis ? lenis.scroll : scrollY);
 function jumpTo(y) { if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: 'instant' }); }
-function glideTo(y) { if (lenis) lenis.scrollTo(y, { duration: 0.85, easing: (t) => 1 - Math.pow(1 - t, 4), force: true }); else scrollTo({ top: y, behavior: 'smooth' }); }
+function glideTo(y) { if (lenis) springTo(y, 0); else scrollTo({ top: y, behavior: 'smooth' }); }
+
+/* ---------- coming to rest ---------- */
+// The scene is composed for certain places on the page: each exhibit of a room, and either side of a doorway between
+// two rooms. A visitor who stops scrolling anywhere else is carried on to the nearest of them, so nothing is ever left
+// half-way through its move. The landing is chosen the way a phone's pager chooses it: from where the scroll was
+// heading (Lenis's own target) and the direction of travel, not from where the page happens to be. The move is a
+// critically damped spring that starts at the page's present speed, so the glide becomes the landing with no stop in
+// between, and any wheel, touch or key takes the page back at once.
+let restMap = [];                                  // [from, to] stretches of the page where nothing should stay
+const rest = { armed: false, from: null, at: 0, keys: false, click: 0, past: null, kick: null, ahead: null, on: false, target: 0, y: 0, v: 0, w: 0 };
+const flow = { dir: 0, at: 0, last: 0, log: [], coast: false, event: null, swallow: false };      // the wheel or trackpad, as it is arriving
+let touching = false, keyAt = 0, pageSpeed = 0, lastY = 0;
+function mapRests() {
+  restMap = [];
+  rooms.forEach((r, k) => {
+    const pin = r.h - stageH, n = COUNTS[ROOMS[k]];
+    if (pin < 0) return;
+    // a room of exhibits rests on each of them; the reading rooms (and the genre sleeves, where they are a plain list) scroll freely
+    if (n > 1 && (k !== genreRoom || r.el.classList.contains('is-pinned'))) {
+      for (let i = 0; i < n - 1; i++) restMap.push([Math.round(r.top + pin * i / (n - 1)), Math.round(r.top + pin * (i + 1) / (n - 1))]);
+    }
+    if (k < rooms.length - 1) restMap.push([Math.round(r.top + pin), Math.round(rooms[k + 1].top)]);      // the doorway to the next room
+  });
+  if (rest.on) rearm(null);      // the window changed under a landing: choose again
+}
+function restFor(land, dir, slack) {
+  for (const [a, b] of restMap) {
+    if (land <= a + .5 || land >= b - .5) continue;
+    const give = Math.min(slack, (b - a) * .2);      // a nudge smaller than this goes back where it came from
+    if (dir > 0) return land - a > give ? b : a;
+    if (dir < 0) return b - land > give ? a : b;
+    return land - a < b - land ? a : b;
+  }
+  return null;
+}
+function springTo(y, speed) {
+  const from = scrollNow(), gap = Math.abs(y - from);
+  // short moves land quickly, a whole doorway takes about a second; never so soft that the page runs past
+  const time = (.42 + .7 * Math.min(1, gap / stageH)) / (tune.page.restSpeed || 1);
+  const toward = (y - from) * speed > 0 ? Math.abs(speed) / Math.max(gap, 1) : 0;
+  Object.assign(rest, { on: true, armed: false, target: y, y: from, v: speed, w: clamp(Math.max(6.64 / time, toward), 3, 30) });
+  queueFrame();
+}
+function stepRest(dt) {
+  const w = rest.w, d = rest.y - rest.target, c = rest.v + w * d, e = Math.exp(-w * dt);
+  rest.y = rest.target + (d + c * dt) * e;
+  rest.v = (rest.v - c * w * dt) * e;
+  if (Math.abs(rest.y - rest.target) < .5 && Math.abs(rest.v) < 12) { rest.on = false; jumpTo(rest.target); }
+  else jumpTo(rest.y);
+}
+// the visitor moved the page themselves: let go of any landing, and look again once they stop
+// One click of a mouse wheel (`click`, its direction) is a whole step by itself: it sets off at once, from the speed the
+// page already had, and a second click while the first is still landing asks for the place after that one.
+function stir(keys = false, click = 0, landing = null) {
+  if (!lenis) return;
+  rest.past = click && landing != null && (landing - scrollNow()) * click > 0 ? landing : null;
+  rest.on = false;
+  if (!rest.armed) { rest.armed = true; rest.from = scrollNow(); rest.keys = keys; }
+  rest.click = click; rest.kick = click ? pageSpeed : null; rest.ahead = null;
+  rest.at = click ? 0 : performance.now();
+}
+/* A trackpad does not say when the fingers lift, but what follows has a shape: a dense stream that only ever gets
+   smaller. Once three short stretches in a row have each been smaller than the last, the page is coasting, and how far
+   it still has to run can be worked out from how fast the stream is dying away. The landing is chosen from that, while
+   the page is still moving fast, so the flick runs straight into it instead of slowing down first and setting off
+   again. The rest of that stream is then ignored (it is the same flick), until something larger or the other way
+   arrives. Returns true for an event that should move nothing. */
+function readWheel(e) {
+  if (flow.event === e) return flow.swallow;
+  flow.event = e; flow.swallow = false;
+  const landing = rest.on ? rest.target : null;
+  const now = performance.now(), size = Math.abs(e.deltaY), dir = Math.sign(e.deltaY), since = now - flow.at;
+  // a wheel over a panel that scrolls by itself, or a pinch to zoom, does not move the page
+  const page = dir && !e.ctrlKey && lenis && !lenis.isStopped && !e.target.closest?.(OWN_SCROLL);
+  if (page && flow.coast && dir === flow.dir && since < 90 && size <= flow.last * 1.1 + 1) { flow.at = now; flow.last = size; return (flow.swallow = true); }
+  cancelJump(); pendingStep = null; pendingRoom = null;
+  if (!page) return false;
+  if (dir !== flow.dir || since > 90) flow.log.length = 0;
+  // a trackpad begins gently; a large first movement after a pause is the click of a mouse wheel
+  const click = size >= 60 && since > 80 ? dir : 0;
+  Object.assign(flow, { dir, at: now, last: size, coast: false });
+  stir(false, click, landing);
+  const log = flow.log; log.push(now, size);
+  while (log[0] < now - 150) log.splice(0, 2);
+  const sum = [0, 0, 0], count = [0, 0, 0];
+  for (let i = 0; i < log.length; i += 2) { const w = Math.min(2, Math.floor((now - log[i]) / 50)); sum[w] += log[i + 1]; count[w]++; }
+  if (!click && Math.min(...count) >= 2 && sum[2] > sum[1] * 1.04 && sum[1] > sum[0] * 1.04) {
+    const fade = clamp(100 / Math.log(sum[2] / sum[0]), 120, 450);      // milliseconds for the stream to fall to about a third
+    rest.ahead = dir * (sum[0] / 50) * fade * Math.exp(-25 / fade) * tune.page.scrollSpeed;
+  }
+  return false;
+}
+function letBe() { rest.on = rest.armed = false; }
+function rearm(from) { Object.assign(rest, { on: false, armed: true, from, keys: false, click: 0, past: null, kick: null, at: 0 }); queueFrame(); }
+function comeToRest(now, y) {
+  if (!lenis) return;
+  if (activeJump) { rest.armed = false; return; }      // a walk to another room is already under way
+  if (!rest.on && lenis.isScrolling === 'native' && Math.abs(y - lastY) > .01) stir(now - keyAt < 600);      // touch, keys, the scrollbar
+  if (!rest.armed) return;
+  if (!tune.page.rest || lenis.isStopped) { rest.armed = false; return; }
+  if (touching || dragging) { rest.at = now; return; }
+  if (rest.ahead != null) {      // coasting: where will it run out?
+    const to = restFor(lenis.targetScroll + rest.ahead, Math.sign(rest.ahead), 48);
+    rest.ahead = null;
+    if (to != null) { flow.coast = true; springTo(to, pageSpeed); return; }
+  }
+  if (now - rest.at < 90) return;      // a trackpad sends a steady stream until it has finished; a gap this long means the hand has stopped
+  rest.armed = false;
+  const land = rest.past == null ? lenis.targetScroll : rest.past + rest.click * 60, moved = rest.from == null ? 0 : land - rest.from;
+  const to = restFor(land, Math.abs(moved) < 1 ? 0 : Math.sign(moved), rest.keys ? 6 : 48) ?? rest.past;
+  if (to != null && Math.abs(to - y) >= .5) springTo(to, rest.kick ?? pageSpeed);
+}
 
 /* ---------- scroll geometry ---------- */
 let logoScale = .18;
@@ -81,6 +196,7 @@ function measure() {
   colophonTop = $('.colophon').offsetTop;
   if (gallery) gallery.listEdge = $('.ledger').getBoundingClientRect().right / layoutWidth;   // the stacks of sleeves keep to the right of it
   rooms = sections.map((el, i) => Object.assign(rooms[i] || { el, stage: $('.stage', el) }, { top: el.offsetTop, h: el.offsetHeight }));
+  mapRests();
 }
 function stateAt(y) {
   let k = 0;
@@ -100,6 +216,7 @@ function cancelJump() {
   const jump = activeJump;
   activeJump = null;
   jump?.cancel?.();
+  letBe();
 }
 function landAt(y) {
   jumpTo(y);
@@ -215,7 +332,10 @@ function followLocation(animate = true) {
   }
 }
 addEventListener('popstate', () => followLocation());
-for (const name of ['wheel', 'touchstart']) addEventListener(name, () => { cancelJump(); pendingStep = null; pendingRoom = null; queueFrame(); }, { passive: true });
+addEventListener('wheel', (e) => { readWheel(e); queueFrame(); }, { passive: true });
+addEventListener('touchstart', () => { cancelJump(); pendingStep = null; pendingRoom = null; touching = true; queueFrame(); }, { passive: true });
+for (const name of ['touchend', 'touchcancel']) addEventListener(name, (e) => { touching = e.touches.length > 0; if (rest.armed) rest.at = performance.now(); queueFrame(); }, { passive: true });
+addEventListener('keydown', (e) => { if (/^(Arrow(Up|Down)|Page(Up|Down)| |Home|End)$/.test(e.key)) keyAt = performance.now(); });
 
 /* ---------- build the wayfinding and the lists from the data ---------- */
 const navButtons = ROOM_META.map((en, i) => {
@@ -482,6 +602,24 @@ audio.addEventListener('error', () => { if (audio.error && nowPlaying) previewEr
 nowEl.addEventListener('click', () => play(nowPlaying));
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="preview"]'); if (b && b._song) play(b._song); });
 
+/* ---------- a phone held upright is asked to turn sideways ---------- */
+// The rooms are composed for a wide screen. A phone held upright gets a note asking it to turn; turning it sideways
+// closes the note by itself, and "Continue upright" puts it away for the rest of the visit.
+const turnHint = $('#turn-hint'), upright = matchMedia('(orientation: portrait) and (max-width: 600px) and (pointer: coarse)');
+let keptUpright = false;
+try { keptUpright = sessionStorage.getItem('turn-hint') === 'kept'; } catch {}
+function askToTurn() {
+  const ask = upright.matches && !keptUpright && body.classList.contains('is-ready') && !detailPlate;
+  if (ask && !turnHint.open) { if (indexSheet.open) indexSheet.close(); turnHint.showModal(); lenis?.stop(); }
+  else if (!ask && turnHint.open) turnHint.close();
+}
+turnHint.addEventListener('close', () => {
+  lenis?.start();
+  if (upright.matches) { keptUpright = true; try { sessionStorage.setItem('turn-hint', 'kept'); } catch {} }      // put away by hand, not by turning
+});
+$('#turn-hint-stay').addEventListener('click', () => turnHint.close());
+upright.addEventListener('change', askToTurn);
+
 /* ---------- audio guide: the song of whatever is in front of the visitor ---------- */
 const guideBtn = $('#guide');
 // The guide starts switched off, which the owner asked for. On the entrance a note under the switch points up at it
@@ -636,7 +774,7 @@ let down = null, dragging = false, over = false, moved = false, movedAt = 0, px 
 const freeRoom = () => cur.k === 0 || cur.k === 6 || cur.k === 8;
 canvas.addEventListener('pointerdown', (e) => {
   if (!gallery || e.button || detailPlate || !e.isPrimary) return;
-  down = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, touch: e.pointerType === 'touch' }; dragging = false;
+  down = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, touch: e.pointerType === 'touch', from: scrollNow() }; dragging = false;
 });
 addEventListener('pointermove', (e) => {
   if (!e.isPrimary || (down && e.pointerId !== down.id)) return;
@@ -649,11 +787,12 @@ addEventListener('pointermove', (e) => {
   if (!dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { dragging = true; body.classList.add('is-grabbing'); gallery.setHover(null); setCursor(''); }
   if (!dragging) return;
   if (freeRoom()) { gallery.drag(dx, down.touch ? 0 : dy); hinted[cur.k] = true; }
-  else if (COUNTS[ROOMS[cur.k]]) jumpTo(scrollNow() - dx * 1.8);
+  else if (COUNTS[ROOMS[cur.k]]) { cancelJump(); jumpTo(scrollNow() - dx * 1.8); }
 });
 const release = (e) => {
   if (!down || e.pointerId !== down.id) return;
-  const wasDrag = dragging; down = null; dragging = false; body.classList.remove('is-grabbing');
+  const wasDrag = dragging, from = down.from; down = null; dragging = false; body.classList.remove('is-grabbing');
+  if (wasDrag && lenis && scrollNow() !== from) rearm(from);      // a row dragged part of the way finishes its step
   if (e.type === 'pointerup' && !wasDrag && e.target === canvas && !detailPlate) { const pl = gallery?.pick(e.clientX, e.clientY); if (pl) openDetail(pl); }
 };
 addEventListener('pointerup', release); addEventListener('pointercancel', release);
@@ -907,12 +1046,17 @@ function frame(now) {
   const dt = Math.min(0.06, (now - last) / 1000); last = now;
   // Advance the glide first, so everything drawn this frame agrees on where the page is.
   lenis?.raf(now);
-  const st = stateAt(scrollNow());
+  if (rest.on) stepRest(dt);
+  const y = scrollNow();
+  if (dt > 0) pageSpeed = (y - lastY) / dt;
+  comeToRest(now, y);
+  lastY = y;
+  const st = stateAt(y);
   hear(dt);
   if (!inFooter) gallery?.update(dt, st);
   sync(st, dt);
   if (!inFooter && gallery && !reduced) queueFrame();
-  else if (!audio.paused || lenis?.isScrolling) queueFrame();
+  else if (!audio.paused || lenis?.isScrolling || rest.on || rest.armed) queueFrame();
 }
 function queueFrame() {
   if (!frameId && !document.hidden) frameId = requestAnimationFrame(frame);
@@ -926,7 +1070,7 @@ addEventListener('pointermove', queueFrame, { passive: true });
 addEventListener('click', queueFrame);
 addEventListener('keydown', queueFrame);
 document.addEventListener('visibilitychange', () => { last = performance.now(); queueFrame(); });
-motionPreference.addEventListener('change', (e) => { reduced = e.matches; if (reduced) { lenis?.destroy(); lenis = null; } else startSmoothScroll(); if (gallery) { gallery.reduced = reduced; gallery.snap = true; } queueFrame(); });
+motionPreference.addEventListener('change', (e) => { reduced = e.matches; if (reduced) { letBe(); lenis?.destroy(); lenis = null; } else startSmoothScroll(); if (gallery) { gallery.reduced = reduced; gallery.snap = true; } queueFrame(); });
 
 // one switch for the stacked layout, shared by the 3D scene and the stylesheet
 const setCompact = () => document.documentElement.classList.toggle('is-compact', gallery ? gallery.tall : innerWidth / innerHeight < 1.15 || innerWidth < 860);
@@ -996,6 +1140,7 @@ async function boot() {
   document.documentElement.classList.remove('is-gated');
   startSmoothScroll();
   loader.classList.add('is-done'); body.classList.add('is-ready');
+  askToTurn();
   gallery?.start(); queueFrame();
   if (import.meta.env.DEV) window.__gallery = gallery;
   // Direct mode: a local tool for directing the design. Dev server only, never in the build.

@@ -46,7 +46,6 @@ export function mountGenreRoom(root, select, bindPreview) {
   const stops = root.querySelector('#genre-stops');
   const cue = root.querySelector('#genre-cue-text');
   const template = document.getElementById('genre-leaf');
-  const desktop = matchMedia('(min-width: 820px) and (min-height: 540px)');
   const entries = studies.map((study, i) => {
     const leaf = template.content.firstElementChild.cloneNode(true);
     const rank = String(i + 1).padStart(2, '0');
@@ -84,12 +83,12 @@ export function mountGenreRoom(root, select, bindPreview) {
       else button.removeAttribute('aria-current');
     });
   }
+  // The sleeves are always one stack that the scroll turns over, at every window size (the owner asked for this;
+  // they used to fall back to a plain list on small or short windows).
   function measure(height) {
     const before = pinned;
-    root.classList.toggle('is-pinned', desktop.matches);
-    pinned = desktop.matches && pages.offsetHeight > 0 &&
-      entries.every(({ leaf }) => leaf.querySelector('.genre-sheet').scrollHeight <= pages.clientHeight + 2);
-    root.classList.toggle('is-pinned', pinned);
+    pinned = true;
+    root.classList.add('is-pinned');
     offsets = entries.map(({ leaf }) => leaf.offsetTop);
     if (before !== pinned) { availability(); entries.forEach(({ leaf }) => { leaf._p = null; }); }
   }

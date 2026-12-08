@@ -1,5 +1,5 @@
-/* The five sleeves are pages in the document. A wide viewport pins the spread
-   while wheel, trackpad and keyboard still use the document's native scroll. */
+/* The sleeves are pages in the document, pinned as one stack at every window size (.is-pinned is always on);
+   wheel, trackpad and keyboard still use the document's own scroll to turn them over. */
 .room--genres {
   --active-ink: 234 146 118;
   height: auto;
@@ -200,3 +200,9 @@
 
 /* The sleeves face you squarely: no tilt, at rest or in motion. */
 .genre-jacket-group { transform: none; left: -9%; }
+
+/* On a phone the genre names take the whole footer; the scroll cue would squeeze them onto three lines. */
+@media (max-width: 599px) {
+  .is-pinned .genre-cue { display: none; }
+  .is-pinned .genre-stops { column-gap: var(--s-4); }
+}
