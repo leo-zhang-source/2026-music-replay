@@ -44,11 +44,11 @@ export const SCHEMA = [
     ['helix.pitch', 'space between turns', 0.8, 1.4, 0.005],
     ['helix.lean', 'spiral lean', -3, 4, 0.05],
   ] },
-  { title: 'Heavy Rotation', room: 2, rows: [
+  { title: 'Top Songs', room: 2, rows: [
     ['songs.fan', 'crate spread', 0.5, 1.6, 0.01],
     ['songs.deckLight', 'spotlight', 0, 2, 0.01],
   ] },
-  { title: 'The Long Players', room: 3, rows: [
+  { title: 'Top Albums', room: 3, rows: [
     ['albumWall.step', 'spacing', 0.3, 0.7, 0.005],
     ['albumWall.plate', 'sleeve size', 1.2, 3.2, 0.01],
     ['albumWall.y', 'height', -0.6, 1.2, 0.01],
@@ -69,13 +69,13 @@ export const SCHEMA = [
     ['months.deckSize', 'player size', 0.5, 1.4, 0.01],
     ['months.deckTilt', 'player tilt', 30, 75, 0.5],
   ] },
-  { title: 'Certified', room: 5, rows: [
+  { title: 'Listening Milestones', room: 5, rows: [
     ['milestones.ringSize', 'ring size', 0.6, 1.4, 0.01],
     ['milestones.discSize', 'record size', 0.6, 1.4, 0.01],
     ['milestones.reflection', 'floor darkness', 0.3, 1, 0.01],
     ['milestones.stageGlow', 'stage glow', 0, 2.5, 0.01],
   ] },
-  { title: 'Where the Minutes Went', room: 6, rows: [
+  { title: 'Top Playlists', room: 6, rows: [
     ['ledger.size', 'stack size', 0.5, 1.6, 0.01],
     ['ledger.turn', 'turn speed', 0, 0.3, 0.005],
     ['ledger.glow', 'floor glow', 0, 2, 0.01],

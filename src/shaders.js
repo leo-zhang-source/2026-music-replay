@@ -308,7 +308,7 @@ void main() {
   gl_FragColor = vec4(lit, max(lit.r, max(lit.g, lit.b)));
 }`;
 
-// Certified: a round stage of dark glass. The records stand on its track and
+// Listening Milestones: a round stage of dark glass. The records stand on its track and
 // are mirrored in it; the rim and track glow in the colour of the milestone.
 export const STAGE_FRAG = /* glsl */ `
 uniform vec3 uTone;

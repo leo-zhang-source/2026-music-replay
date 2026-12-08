@@ -113,7 +113,7 @@ export function mountGenreRoom(root, select, bindPreview) {
       entries[i].button.focus({ preventScroll: true });
     }
     availability();
-    cue.textContent = i === entries.length - 1 ? 'Scroll to the exit' : 'Scroll to browse';
+    cue.textContent = i === entries.length - 1 ? 'Scroll on to the exit' : 'Scroll to leaf through';
   }
   // Scroll position in sleeves (0 = first, 1.5 = halfway from the second to the third).
   // Every sleeve follows it continuously: the one in hand lifts away, the next comes forward.

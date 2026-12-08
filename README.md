@@ -2,7 +2,7 @@
 
 **[进入在线展览 · Visit the exhibition](https://leo-zhang-source.github.io/replay-2026-gallery/)**
 
-[01 艺人螺旋厅 · Artist Helix](https://leo-zhang-source.github.io/replay-2026-gallery/#room-artists) · [03 专辑墙 · The Long Players](https://leo-zhang-source.github.io/replay-2026-gallery/#room-albums) · [07 曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/#room-genres) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
+[01 艺人螺旋厅 · Artist Helix](https://leo-zhang-source.github.io/replay-2026-gallery/#room-artists) · [03 专辑墙 · Top Albums](https://leo-zhang-source.github.io/replay-2026-gallery/#room-albums) · [07 曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/#room-genres) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
 
 这个仓库同时维护主展览和黑胶版。主展览的源码在 `src/`，黑胶版在 `vinyl/`。推送到 `main` 后，GitHub 会自动构建并发布两个版本。
 
@@ -18,17 +18,17 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 | --- | --- |
 | Entrance | Every cover orbiting a record; drag to turn |
 | Artist Helix | The twelve most-played artists, their sleeves coiled around the entrance record in ranked order |
-| Heavy Rotation | Top songs as a crate of sleeves, with 30-second previews |
-| The Long Players | Eight albums hung under spotlights, in order of listening time |
+| Top Songs | Top songs as a crate of sleeves, with 30-second previews |
+| Top Albums | Eight albums hung under spotlights, in order of listening time |
 | Month by Month | A record player seen close: each month's top song is the record's label, and the arm plays one track a month |
-| Certified | Ten milestones as ten different pressings on a glass stage |
-| Where the Minutes Went | Listening time by playlist, as ten stacks of sleeves |
+| Listening Milestones | Ten milestones as ten different pressings on a glass stage |
+| Top Playlists | Listening time by playlist, as ten stacks of sleeves |
 | Genre Studies | Eight original sleeve prints, three songs on each |
 | Exit | The whole collection pressed into one record |
 
 Drag the entrance orbit, then scroll through the nine rooms. The room index opens any gallery directly. Select a cover or its title to inspect it. Use Previous and Next or the room markings to choose an exhibit. Switch on the audio guide at the top right (the entrance points to it) and it plays the song of whatever exhibit is in front of you. A paused preview resumes from the same position.
 
-The entrance identifies this as Leo Zhang’s personal 2026 Apple Music Replay. Genre Studies is room 07, between the listening-time ledger and the exit. Scroll into the room or choose it in the index. Scroll through the eight sleeves in order, or use the genre names and Previous/Next controls. Each of the eight genres has an original sleeve print and three songs with previews, chosen by hand. The album wall uses focused spotlights, and Certified stands its pressings on a mirrored stage in a dark room. The closing sleeves rotate on a common plane with a separate record surface and tonearm.
+The entrance identifies this as Leo Zhang’s personal 2026 Apple Music Replay. Genre Studies is room 07, between the listening-time ledger and the exit. Scroll into the room or choose it in the index. Scroll through the eight sleeves in order, or use the genre names and Previous/Next controls. Each of the eight genres has an original sleeve print and three songs with previews, chosen by hand. The album wall uses focused spotlights, and Listening Milestones stands its pressings on a mirrored stage in a dark room. The closing sleeves rotate on a common plane with a separate record surface and tonearm.
 
 ## Run it
 

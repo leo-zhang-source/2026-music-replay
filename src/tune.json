@@ -16,7 +16,9 @@
     "toneGlow": 1,
     "textScale": 1,
     "scrollEase": 0.12,
-    "scrollSpeed": 1
+    "scrollSpeed": 1,
+    "rest": true,
+    "restSpeed": 1
   },
   "record": {
     "gloss": 0.62,
@@ -109,38 +111,16 @@
     "follow": 5
   },
   "rooms": {},
-  "layout": {
-    "#room-songs > div:nth-child(1) > header:nth-child(1) > p:nth-child(2)": {
-      "x": 0.1,
-      "y": -0.79,
-      "s": 1
-    }
-  },
+  "layout": {},
   "text": {
-    "#room-overture > div:nth-child(1) > div:nth-child(1) > h1:nth-child(2)": {
-      "text": "Leo Zhang’s year *in sound*\n"
-    },
-    "#plaque-helix > div:nth-child(1) > span:nth-child(1)": {
-      "text": "Artists:",
-      "size": 1.25
-    },
     "#plaque-helix > div:nth-child(2) > p:nth-child(5)": {
       "size": 1.1
     },
     "#plaque-helix > div:nth-child(2) > small:nth-child(1)": {
       "size": 1.04
     },
-    "#room-songs > div:nth-child(1) > header:nth-child(1) > p:nth-child(2)": {
-      "text": "The sixteen songs I played most in 2026."
-    },
-    "#room-albums > div:nth-child(1) > header:nth-child(1) > p:nth-child(2)": {
-      "text": "The eight albums I spent the most time with in 2026."
-    },
     "#plaque-helix > div:nth-child(2) > p:nth-child(4)": {
       "size": 0.8
-    },
-    "#plaque-helix > p:nth-child(3)": {
-      "size": 0.83
     },
     "#plaque-songs > div:nth-child(2) > p:nth-child(2)": {
       "size": 1.2
@@ -151,8 +131,8 @@
     "#plaque-songs > div:nth-child(2) > p:nth-child(3)": {
       "size": 0.89
     },
-    "#room-ledger > div:nth-child(1) > header:nth-child(1) > p:nth-child(2)": {
-      "text": "The ten playlists I listened to most in 2026"
+    "#plaque-helix > header:nth-child(1) > p:nth-child(2)": {
+      "text": "Familiar voices in distinct worlds. The minds behind the sounds that stayed with me."
     }
   }
 }

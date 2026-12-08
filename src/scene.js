@@ -357,7 +357,7 @@ export class Gallery {
     this.scene.add(this.deck);
   }
 
-  // Certified: a glass stage, and a mirrored twin of every record beneath it.
+  // Listening Milestones: a glass stage, and a mirrored twin of every record beneath it.
   buildStage() {
     const geo = new THREE.PlaneGeometry(40, 40); geo.rotateX(-Math.PI / 2);
     this.stageU = { uTone: { value: new THREE.Color(1, 0.8, 0.5) }, uCenter: { value: new THREE.Vector2() }, uR: { value: 3.3 }, uOpacity: { value: 0 }, uVeil: { value: 0.72 }, uGlow: { value: 1 } };
@@ -394,7 +394,7 @@ export class Gallery {
     }
   }
 
-  // Where the Minutes Went: ten stacks of sleeves, one sleeve for every five hours in a playlist.
+  // Top Playlists: ten stacks of sleeves, one sleeve for every five hours in a playlist.
   buildStacks() {
     const rnd = mulberry(4242), SLEEVE = 0.8, THICK = 0.034, PER = 300;
     const group = (this.pileGroup = new THREE.Group()); group.visible = false; this.scene.add(group);
@@ -693,7 +693,7 @@ export class Gallery {
   discX() { return this.tall ? 0 : 1.15 * this.xk; }
   cloudX() { return this.tall ? 0.2 : 0.3; }
   cloudY() { return this.tall ? -0.04 : -0.28; }
-  // Where a sleeve of Heavy Rotation stands, d places behind the one in hand (below zero: lifted out, toward the visitor).
+  // Where a sleeve of Top Songs stands, d places behind the one in hand (below zero: lifted out, toward the visitor).
   // The record takes its place from the same pose, so the two can never drift onto one plane.
   sleevePose(d, p, q) {
     const F = this.crate(), fan = this.tune.songs.fan;
@@ -944,7 +944,7 @@ export class Gallery {
       // the record leaves a room early and enters late, so it never hangs over the next scene
       R.tgt.a = R.B.a < R.A.a ? lerp(R.A.a, R.B.a, smooth(0, 0.4, bb)) : lerp(R.A.a, R.B.a, smooth(0.6, 1, bb));
     } else { R.tgt.p.copy(R.A.p); R.tgt.q.copy(R.A.q); for (const key of ['s', 'a', 'dim', 'art']) R.tgt[key] = R.A[key]; }
-    const rc = R.cur, rr = damp(k === 2 ? 6.5 : 6);   // in Heavy Rotation it keeps step with its sleeve
+    const rc = R.cur, rr = damp(k === 2 ? 6.5 : 6);   // in Top Songs it keeps step with its sleeve
     if (this.snap || !Number.isFinite(rc.p.x + rc.q.w)) { rc.p.copy(R.tgt.p); rc.q.copy(R.tgt.q); }
     if (k === 8 && this.sw[8] > 0.985) { rc.p.copy(R.tgt.p); rc.q.copy(R.tgt.q); }
     rc.p.lerp(R.tgt.p, rr); rc.q.slerp(R.tgt.q, rr);

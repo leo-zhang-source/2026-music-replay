@@ -28,7 +28,7 @@ function h(tag, props = {}, ...kids) {
   return e;
 }
 
-const ROOM_META = ['Entrance', 'Artist Helix', 'Heavy Rotation', 'The Long Players', 'Month by Month', 'Certified', 'Where the Minutes Went', 'Genre Studies', 'Exit'];
+const ROOM_META = ['Prologue', 'Artists', 'Top Songs', 'Top Albums', 'Month by Month', 'Listening Milestones', 'Top Playlists', 'Genre Studies', 'Epilogue'];
 const DISC_TONE = { m: [236, 178, 86], s: [240, 128, 104], a: [130, 222, 180], top: [206, 218, 255] };
 
 const sections = $$('.room');
@@ -530,7 +530,7 @@ function hush(secs = 0.12) {
   setTimeout(() => { if (attempt === playAttempt) audio.pause(); }, secs * 1000 + 30);
 }
 // A preview never just stops, which the owner asked for. At its end it goes round again; only where the audio
-// guide is on and the exhibit has no song of its own does it hand on to the next song in Heavy Rotation.
+// guide is on and the exhibit has no song of its own does it hand on to the next song in Top Songs.
 // Apple's clip is thirty seconds cut from the middle of the song, so "again" can only mean the start of the clip.
 let roundAt = 0;
 function finishClip() {
@@ -594,7 +594,7 @@ function showMessage(text) {
 }
 function previewError() {
   previewFailed = true; swapping = false;
-  showMessage('Preview unavailable. Try again or open the track in Apple Music.');
+  showMessage('This preview won’t play just now. Try again, or hear it in Apple Music.');
   syncAudio();
 }
 audio.addEventListener('error', () => { if (audio.error && nowPlaying) previewError(); });
@@ -614,7 +614,7 @@ function askToTurn() {
   else if (!ask && turnHint.open) turnHint.close();
 }
 turnHint.addEventListener('close', () => {
-  lenis?.start();
+  lenis?.start(); openSoundAsk();
   if (upright.matches) { keptUpright = true; try { sessionStorage.setItem('turn-hint', 'kept'); } catch {} }      // put away by hand, not by turning
 });
 $('#turn-hint-stay').addEventListener('click', () => turnHint.close());
@@ -626,9 +626,48 @@ const guideBtn = $('#guide');
 // ("Click for sound") until the visitor switches it on or plays a song; clicking the note switches the guide on too.
 const soundHint = $('#sound-hint');
 if (matchMedia('(pointer: coarse)').matches) $('#sound-hint-text').textContent = 'Tap for sound';
-const quietHint = () => soundHint.classList.add('is-gone');
+const quietHint = () => { soundHint.classList.add('is-gone'); endSoundAsk(); };
 soundHint.addEventListener('click', () => { if (!guideOn) guideBtn.click(); quietHint(); });
 audio.addEventListener('playing', quietHint);
+/* When the doors open on the entrance, the page dims for a moment round the guide switch and its note, so the
+   question is plain to see. The switch or the note turns the sound on; a click anywhere else, a scroll or a key puts
+   the dimming away and leaves the exhibition silent (the note stays under the switch until the visitor leaves the
+   entrance). It never comes back in the same visit. */
+const soundGate = $('#sound-gate');
+if (matchMedia('(pointer: coarse)').matches) $('#sound-gate-note').textContent = 'Or tap anywhere to wander in silence';
+let soundAsk = 'not yet';      // 'not yet' → 'asking' → 'done'
+function placeSoundAsk() {
+  const g = guideBtn.getBoundingClientRect(), n = soundHint.getBoundingClientRect();
+  soundGate.style.setProperty('--gx', ((g.left + g.right + n.left + n.right) / 4).toFixed(0) + 'px');
+  soundGate.style.setProperty('--gy', ((g.top + n.bottom) / 2).toFixed(0) + 'px');
+  soundGate.style.setProperty('--nr', (innerWidth - n.right).toFixed(0) + 'px');
+  soundGate.style.setProperty('--nt', (n.bottom + 14).toFixed(0) + 'px');
+}
+function askForSound() {
+  if (soundAsk !== 'not yet' || guideOn || soundHint.classList.contains('is-gone') || turnHint.open || detailPlate) return;
+  const st = stateAt(scrollNow());
+  if (st.k !== 0 || st.b > 0.2) { soundAsk = 'done'; return; }
+  soundAsk = 'asking';
+  soundGate.hidden = false; placeSoundAsk();
+  void soundGate.offsetWidth;      // laid out once while still clear, so the dimming fades in (no waiting on a frame, which a page in the background never gets)
+  body.classList.add('is-asking-sound');
+}
+function endSoundAsk() {
+  if (soundAsk === 'not yet') { soundAsk = 'done'; return; }      // the visitor was already on the move: don't interrupt them
+  if (soundAsk !== 'asking') return;
+  soundAsk = 'done';
+  body.classList.remove('is-asking-sound');
+  setTimeout(() => { soundGate.hidden = true; }, 500);
+}
+// the click that puts the dimming away does nothing else
+soundGate.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); endSoundAsk(); });
+soundGate.addEventListener('click', (e) => e.stopPropagation());
+addEventListener('pointerdown', (e) => { if (soundAsk === 'not yet' && entered && !turnHint.contains(e.target)) soundAsk = 'done'; });
+addEventListener('wheel', endSoundAsk, { passive: true });
+addEventListener('touchmove', endSoundAsk, { passive: true });
+addEventListener('keydown', (e) => { if (!['Tab', 'Shift', 'Enter', ' '].includes(e.key)) endSoundAsk(); });
+addEventListener('resize', () => { if (soundAsk === 'asking') placeSoundAsk(); });
+function openSoundAsk() { if (entered) setTimeout(askForSound, 650); }      // a moment for the entrance to come alive first
 guideBtn.addEventListener('click', () => {
   guideOn = !guideOn; quietHint(); guideBtn.setAttribute('aria-pressed', String(guideOn)); $('#guide-state').textContent = guideOn ? 'on' : 'off';
   clearTimeout(guideTimer);
@@ -644,7 +683,7 @@ function guideSong() {
   if (room === 'helix') return helixSongs[i]; if (room === 'albums') return albumSongs[i];
   return null;
 }
-// Where the exhibit has no song of its own the music carries on, and after it Heavy Rotation plays in order.
+// Where the exhibit has no song of its own the music carries on, and after it Top Songs plays in order.
 function nextInRotation() {
   const at = SONGS.findIndex((song) => song.preview === nowPlaying?.preview);
   if (at >= 0) queueAt = at;
@@ -704,13 +743,13 @@ function describe(pl) {
     out.by = a ? `Resident no. ${a.rank} of ${ARTISTS.length}` : 'Artist of the month';
     if (a) out.facts.push(row('Time', `${fmt(a.minutes)} minutes · ${hours(a.minutes)}`, true));
     if (months.length) out.facts.push(row('Top artist of', listEn(months)));
-    if (songs.length) out.facts.push(row('In heavy rotation', listEn(songs.map((s) => `${s.title} (no. ${s.rank})`))));
+    if (songs.length) out.facts.push(row('Among my top songs', listEn(songs.map((s) => `${s.title} (no. ${s.rank})`))));
     out.actions.push(open(amUrl(name)));
   } else if (pl.kind === 'song' || pl.kind === 'msong') {
     const s = pl.kind === 'song' ? SONGS[pl.idx] : MONTHS[pl.idx].song, ranked = SONGS.find((x) => x.title === s.title);
     const months = MONTHS.filter((m) => m.song.title === s.title).map((m) => m.en);
     out.title = s.title; out.by = s.artist || '';
-    if (ranked) out.facts.push(row('Rotation', `No. ${ranked.rank} of ${SONGS.length} · ${ranked.plays} plays`, true));
+    if (ranked) out.facts.push(row('Top songs', `No. ${ranked.rank} of ${SONGS.length} · ${ranked.plays} plays`, true));
     if (months.length) out.facts.push(row('Top song of', listEn(months)));
     if (s.album) out.facts.push(row('Found on', [s.album.replace(/ - (Single|EP)$/, ''), s.year].filter(Boolean).join(', ')));
     if (s.ms) out.facts.push(row('Length', dur(s.ms), true));
@@ -957,6 +996,7 @@ function sync(st, dt) {
   if (shown !== lastRoom) {
     gallery?.setHover(null); setCursor('');
     lastRoom = shown; body.dataset.room = ROOMS[shown]; roomNo.textContent = pad(shown);
+    if (shown !== 0) endSoundAsk();      // the sound prompt belongs to the Prologue: anywhere else it is put away (or never shown)
     navButtons.forEach((nb, i) => (i === shown ? nb.setAttribute('aria-current', 'true') : nb.removeAttribute('aria-current')));
     body.classList.toggle('is-grab', shown === 0 || shown === 6 || shown === 8);
   }
@@ -1140,7 +1180,7 @@ async function boot() {
   document.documentElement.classList.remove('is-gated');
   startSmoothScroll();
   loader.classList.add('is-done'); body.classList.add('is-ready');
-  askToTurn();
+  askToTurn(); openSoundAsk();
   gallery?.start(); queueFrame();
   if (import.meta.env.DEV) window.__gallery = gallery;
   // Direct mode: a local tool for directing the design. Dev server only, never in the build.

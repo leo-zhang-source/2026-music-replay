@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Leo Zhang’s 2026 Apple Music Replay · A Year in Sound</title>
-  <meta name="description" content="Leo Zhang’s personal 2026 Apple Music Replay. Explore the artists, songs, albums and eight genres that shaped my year in music.">
+  <meta name="description" content="Leo Zhang’s 2026 Apple Music Replay, hung as an exhibition: the artists, songs, albums and genres of one year in sound.">
   <meta name="theme-color" content="#0c0c12">
   <!-- the card a link to the exhibition unfolds into when it is shared; these addresses must be whole ones -->
   <link rel="canonical" href="https://leo-zhang-source.github.io/replay-2026-gallery/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Replay 2026">
   <meta property="og:title" content="Leo Zhang’s 2026 Apple Music Replay · A Year in Sound">
-  <meta property="og:description" content="A year of listening, hung as an exhibition: the artists, songs, albums and eight genres that shaped my 2026.">
+  <meta property="og:description" content="A year of listening, hung as an exhibition: the artists, songs, albums and genres of Leo Zhang’s 2026.">
   <meta property="og:url" content="https://leo-zhang-source.github.io/replay-2026-gallery/">
   <meta property="og:image" content="https://leo-zhang-source.github.io/replay-2026-gallery/share.jpg">
   <meta property="og:image:width" content="1200">
@@ -75,8 +75,9 @@
     <section class="room room--overture" id="room-overture" data-room="overture" style="--len:2.3">
       <div class="stage">
         <div class="lead">
-          <p class="listener-credit">Apple Music Replay 2026</p>
-          <h1 class="statement"><span class="sr">Leo Zhang’s 2026 music recap. </span>Leo Zhang’s year <em>in sound,</em><br>hung as an exhibition.</h1>
+          <p class="listener-credit">00 / Prologue · Leo Zhang</p>
+          <h1 class="statement"><span class="sr">Leo Zhang’s 2026 Apple Music Replay. </span>My 2026 <em>in Music.</em></h1>
+          <p class="lead__line">A year measured not in days, but in sound. Fragments of time, preserved in the music I returned to.</p>
           <a class="enter-link" href="#room-artists">Enter the exhibition</a>
         </div>
         <div class="entry">
@@ -93,17 +94,19 @@
     <!-- 01 Artist Helix -->
     <section class="room room--helix" id="room-artists" data-room="helix" style="--len:6.2" aria-labelledby="helix-heading">
       <div class="stage stage--helix">
-        <header class="helix-head"><h2 id="helix-heading">Artist Helix</h2></header>
+        <div class="helix-head" aria-hidden="true"></div>
         <div class="album-sheet" id="plaque-helix">
-          <div class="album-sheet__index"><span>Artist index</span><span data-f="position"></span></div>
+          <header class="album-sheet__head">
+            <h2 id="helix-heading"><span class="kicker" aria-hidden="true">01 / Artists</span>Artists.</h2>
+            <p class="album-sheet__note">Distinct worlds, familiar voices. The minds behind the sounds that stayed with me.</p>
+          </header>
           <div class="album-selection" aria-live="polite" aria-atomic="true">
-            <small class="album-no" data-f="rank"></small>
+            <small class="album-no"><span data-f="rank"></span><span class="album-no__of" data-f="position"></span></small>
             <h3><button class="album-title" type="button" data-act="detail"><span data-f="line"></span><em data-f="italic"></em></button></h3>
             <p class="album-subtitle" data-f="edition"></p>
             <p class="album-by" data-f="artist"></p>
             <p class="album-duration" data-f="stat"></p>
           </div>
-          <p class="album-sheet__note">The twelve artists I listened to most in 2026.</p>
         </div>
       </div>
     </section>
@@ -112,8 +115,8 @@
     <section class="room" id="room-songs" data-room="songs" style="--len:6.6">
       <div class="stage">
         <header class="wall wall--tr">
-          <h2>Heavy Rotation</h2>
-          <p>The sixteen songs I played most in 2026, in order of plays.</p>
+          <h2><span class="kicker" aria-hidden="true">02 / Songs</span>Top <em>Songs.</em></h2>
+          <p>Some melodies outlast the moments they belong to. These are the ones I kept returning to.</p>
         </header>
         <div class="plaque plaque--br plaque--song" id="plaque-songs" aria-live="polite">
           <p class="plaque__rank" data-f="rank"></p>
@@ -134,8 +137,8 @@
     <section class="room" id="room-albums" data-room="albums" style="--len:4.6">
       <div class="stage stage--floor">
         <header class="wall wall--bl">
-          <h2>The Long Players</h2>
-          <p>The eight albums I spent the most time with in 2026, in order of minutes.</p>
+          <h2><span class="kicker" aria-hidden="true">03 / Albums</span>Top <em>Albums.</em></h2>
+          <p>Entire worlds contained within a sleeve, each worth getting lost in.</p>
         </header>
         <div class="plaque plaque--br plaque--label" id="plaque-albums" aria-live="polite">
           <p class="plaque__rank" data-f="rank"></p>
@@ -152,8 +155,8 @@
     <section class="room" id="room-months" data-room="months" style="--len:6.4">
       <div class="stage">
         <header class="wall wall--tl">
-          <h2>Month <em>by</em> Month</h2>
-          <p>The song I listened to most in each month of 2026.</p>
+          <h2><span class="kicker" aria-hidden="true">04 / Time</span>Month <em>by</em> Month.</h2>
+          <p>The seasons changed, and so did the soundtrack. A year unfolding, one record at a time.</p>
         </header>
         <div class="almanac" id="plaque-months" aria-live="polite">
           <div class="almanac__main">
@@ -176,8 +179,8 @@
     <section class="room" id="room-milestones" data-room="milestones" style="--len:4.4">
       <div class="stage">
         <header class="wall wall--tl">
-          <h2>Certified</h2>
-          <p>The listening milestones I reached in 2026, and the day I reached each one.</p>
+          <h2><span class="kicker" aria-hidden="true">05 / Milestones</span>Listening <em>Milestones.</em></h2>
+          <p>Quiet accumulations of time, made tangible.</p>
         </header>
         <div class="cert" id="plaque-milestones" aria-live="polite">
           <h3><span data-f="n"></span> <span data-f="kind"></span></h3>
@@ -194,8 +197,8 @@
     <section class="room room--flow" id="room-ledger" data-room="ledger">
       <div class="ledger">
         <header class="wall">
-          <h2>Where the Minutes Went</h2>
-          <p>The ten playlists I listened to most in 2026, and the minutes I spent in each.</p>
+          <h2><span class="kicker" aria-hidden="true">06 / Collections</span>Top <em>Playlists.</em></h2>
+          <p>Personal constellations of sound, assembled across moments, moods and memories.</p>
         </header>
         <div class="ledger__grid">
           <section class="ledger__col ledger__col--wide" aria-labelledby="l-playlists">
@@ -213,7 +216,7 @@
       <div class="genre-reel" id="genre-reel">
         <div class="genre-pages" id="genre-pages"></div>
         <div class="genre-foot">
-          <p class="genre-cue"><span aria-hidden="true">↓</span> <span id="genre-cue-text">Scroll to browse</span></p>
+          <p class="genre-cue"><span aria-hidden="true">↓</span> <span id="genre-cue-text">Scroll to leaf through</span></p>
           <nav class="genre-stops" id="genre-stops" aria-label="Jump to a genre"></nav>
         </div>
       </div>
@@ -223,7 +226,7 @@
       <article class="genre-leaf">
         <div class="genre-sheet">
           <div class="genre-heading">
-            <p class="genre-series">Genre <em>studies.</em></p>
+            <p class="genre-series"><span class="kicker" aria-hidden="true">07 / Genres</span>Genre <em>studies.</em></p>
             <p class="genre-rank"><span data-rank></span> <span aria-hidden="true">/</span> <span data-count>08</span></p>
             <h3 data-name></h3>
           </div>
@@ -237,7 +240,7 @@
             </div>
           </figure>
           <div class="genre-tracks">
-            <h4>From my top songs</h4>
+            <h4>Three from my year</h4>
             <ul class="genre-track-list"></ul>
           </div>
         </div>
@@ -248,10 +251,11 @@
     <section class="room room--finale" id="room-finale" data-room="finale" style="--len:2.4">
       <div class="stage">
         <div class="closing">
-          <h2>Thank you <em>for</em> listening.</h2>
+          <h2><span class="kicker" aria-hidden="true">08 / Epilogue</span>Thank You <em>for Listening.</em></h2>
+          <p class="closing__line">The year ends. The record keeps turning.</p>
           <p class="closing__actions">
-            <a class="btn btn--solid" href="#room-overture">Walk it again</a>
-            <a class="link" href="https://music.apple.com/us/replay" target="_blank" rel="noopener">Open Replay in Apple Music<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a>
+            <a class="btn btn--solid" href="#room-overture">Begin again</a>
+            <a class="link" href="https://music.apple.com/us/replay" target="_blank" rel="noopener">Find your own Replay<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a>
           </p>
         </div>
       </div>
@@ -260,7 +264,7 @@
 
   <footer class="colophon">
     <p class="colophon__big" aria-hidden="true">Replay 2026</p>
-    <p class="colophon__line">Leo Zhang’s 2026 Apple Music Replay, recorded on 2 December 2026. Artwork belongs to its artists and labels. An independent exhibition.</p>
+    <p class="colophon__line">Drawn from Leo Zhang’s Apple Music Replay as it stood on 2 December 2026. All artwork belongs to its artists and labels. An independent exhibition, not affiliated with Apple.</p>
   </footer>
 
   <dialog class="index-sheet" id="gallery-index" aria-labelledby="index-title">
@@ -292,13 +296,15 @@
     <p class="loader__text" id="loader-text">Hanging the collection <span id="loader-count">00 / 00</span></p>
   </div>
 
+  <div class="sound-gate" id="sound-gate" hidden><p class="sound-gate__note" id="sound-gate-note">Or click anywhere to wander in silence</p></div>
+
   <dialog class="turn-hint" id="turn-hint" aria-labelledby="turn-hint-title">
     <svg class="turn-hint__phone" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
       <rect x="20" y="8" width="24" height="48" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M29 51h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
     </svg>
     <h2 id="turn-hint-title">Turn your phone sideways</h2>
-    <p>The exhibition is hung for a wide screen. Turned sideways, every room fits in view.</p>
+    <p>The rooms were hung for a wider wall. Turned sideways, each one is seen whole.</p>
     <button class="btn" type="button" id="turn-hint-stay">Continue upright</button>
   </dialog>
 
