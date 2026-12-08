@@ -4,7 +4,6 @@
 // Two things are made here. makeArm() is the tonearm by itself, also used over the closing
 // pressing. makePlayer() is the whole deck for Month by Month.
 import * as THREE from 'three';
-import { LEAN } from './record.js';
 
 const TAU = Math.PI * 2;
 export const PLINTH_TOP = -0.155;
@@ -14,9 +13,15 @@ let TEX = null;
 function textures() {
   if (TEX) return TEX;
   let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // Each is drawn on a canvas, then handed to the graphics card as plain pixels read back from it. Safari copied the
+  // canvases themselves wrongly: the soft pool of light over the top plate arrived full of coloured streaks, on the
+  // plate and the floor round it (the owner saw them on an iPhone; Safari on a Mac shows them too).
   const make = (w, h, draw, rx = 1, ry = 1) => {
-    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true }); draw(x, w, h);
+    const t = new THREE.DataTexture(new Uint8Array(x.getImageData(0, 0, w, h).data.buffer), w, h);
+    t.flipY = true; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; t.needsUpdate = true; return t;
   };
   // brushed metal: long fine streaks, read as roughness and as a slight relief
   const brushed = make(512, 512, (x, w, h) => {
@@ -182,9 +187,7 @@ export function makePlayer({ pivot, reach, park, play }) {
   const X0 = -1.34, X1 = 1.74, Y0 = -1.3, Y1 = 1.7;
   // Dark things on a dark page need light, not a new colour: the top plate takes more of the studio lamps than the rest,
   // a fine bright trim runs round its edge, and light spills on the floor behind and beside the player.
-  // On a phone the streaks are finer than a pixel there, and as a bump map under the clear coat each one caught a
-  // coloured lamp as a bright dash (the owner saw the plate covered in coloured dots); the brushing stays in the roughness.
-  const top = M({ color: 0x2b2c31, metalness: 1, roughness: 0.66, roughnessMap: T.brushed, ...(LEAN ? {} : { bumpMap: T.brushed, bumpScale: 0.12 }), envMapIntensity: 2.6, clearcoat: 0.7, clearcoatRoughness: 0.42 }, THREE.MeshPhysicalMaterial);
+  const top = M({ color: 0x2b2c31, metalness: 1, roughness: 0.66, roughnessMap: T.brushed, bumpMap: T.brushed, bumpScale: 0.12, envMapIntensity: 2.6, clearcoat: 0.7, clearcoatRoughness: 0.42 }, THREE.MeshPhysicalMaterial);
   put(slab(roundedRect(X0, Y0, X1, Y1, 0.16), 0.05, Z, 0.012), top, group);
   put(slab(roundedRect(X0 - 0.007, Y0 - 0.007, X1 + 0.007, Y1 + 0.007, 0.167), 0.012, Z - 0.018, 0.004), M({ color: 0xc9cace, metalness: 1, roughness: 0.3, envMapIntensity: 1.6 }), group);
   // a lamp's pool of light across the top plate, strongest front right where the deck is in view
