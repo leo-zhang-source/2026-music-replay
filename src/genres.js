@@ -1,12 +1,12 @@
 import './genres.css';
-import { GENRES, SONGS, cover } from './data.js';
+import { GENRES, cover } from './data.js';
 
-const inks = [[234, 146, 118], [151, 169, 247], [238, 153, 168], [224, 177, 97], [155, 197, 166]];
-export const studies = GENRES.map((name, index) => ({
+const inks = [[234, 146, 118], [151, 169, 247], [238, 153, 168], [224, 177, 97], [155, 197, 166], [230, 90, 70], [200, 150, 240], [210, 104, 124]];
+export const studies = GENRES.map(({ name, songs }, index) => ({
   name,
   slug: name.toLowerCase(),
   ink: inks[index],
-  songs: SONGS.filter((song) => song.genre === (name === 'Hip-Hop' ? 'Hip-Hop/Rap' : name)),
+  songs,
 }));
 
 function trackRow(song, bindPreview) {
@@ -25,7 +25,7 @@ function trackRow(song, bindPreview) {
   const title = document.createElement('strong');
   title.textContent = song.title;
   const by = document.createElement('small');
-  by.textContent = song.artist + ' · ' + song.plays + ' plays';
+  by.textContent = song.artist;
   info.append(title, by);
   link.append(img, info);
   row.append(link);
@@ -53,6 +53,7 @@ export function mountGenreRoom(root, select, bindPreview) {
     leaf.setAttribute('aria-label', rank + ' ' + study.name);
     leaf.style.setProperty('--genre-ink', study.ink.join(' '));
     leaf.querySelectorAll('[data-rank]').forEach((el) => { el.textContent = rank; });
+    leaf.querySelectorAll('[data-count]').forEach((el) => { el.textContent = String(studies.length).padStart(2, '0'); });
     leaf.querySelectorAll('[data-name]').forEach((el) => { el.textContent = study.name; });
     const image = leaf.querySelector('.genre-print');
     image.src = import.meta.env.BASE_URL + 'genre-art/' + study.slug + '.webp';

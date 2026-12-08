@@ -23,6 +23,15 @@
         ],
         "createdAt": "2026-12-07T16:16:13.698Z",
         "reason": "False positive: these img tags have no src in the markup because src/main.js and the genre script fill them from the Replay data (checked in the browser)."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-08T00:44:19.058Z",
+        "reason": "False positive: index.html carries no sizes of its own; headings and body come from the type scale in src/tokens.css, whose heading steps rise on a 1.5 ratio. Not confirmed by the user."
       }
     ]
   }

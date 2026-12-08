@@ -361,7 +361,7 @@ function hear(dt) {
   if (lv !== shownLevel) { shownLevel = lv; body.style.setProperty('--lv', lv); }
   if (!nowEl.hidden) nowBars.forEach((el, i) => el.style.setProperty('--b', spec[1 + i * 3].toFixed(2)));
 }
-let nowPlaying = null, guideOn = true, guideTimer = 0, clipDone = false, previewFailed = false, playAttempt = 0;
+let nowPlaying = null, guideOn = false, guideTimer = 0, clipDone = false, previewFailed = false, playAttempt = 0;
 let held = false, tailing = false, swapping = false, loaded = null, queueAt = -1, messageTimer = 0;
 const playButtons = new Set();
 const message = $('#audio-message');
@@ -484,8 +484,15 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-ac
 
 /* ---------- audio guide: the song of whatever is in front of the visitor ---------- */
 const guideBtn = $('#guide');
+// The guide starts switched off, which the owner asked for. On the entrance a note under the switch points up at it
+// ("Click for sound") until the visitor switches it on or plays a song; clicking the note switches the guide on too.
+const soundHint = $('#sound-hint');
+if (matchMedia('(pointer: coarse)').matches) $('#sound-hint-text').textContent = 'Tap for sound';
+const quietHint = () => soundHint.classList.add('is-gone');
+soundHint.addEventListener('click', () => { if (!guideOn) guideBtn.click(); quietHint(); });
+audio.addEventListener('playing', quietHint);
 guideBtn.addEventListener('click', () => {
-  guideOn = !guideOn; guideBtn.setAttribute('aria-pressed', String(guideOn)); $('#guide-state').textContent = guideOn ? 'on' : 'off';
+  guideOn = !guideOn; quietHint(); guideBtn.setAttribute('aria-pressed', String(guideOn)); $('#guide-state').textContent = guideOn ? 'on' : 'off';
   clearTimeout(guideTimer);
   if (guideOn) { listen(); held = false; cue(true); } else hush(0.3);
 });
@@ -506,7 +513,7 @@ function nextInRotation() {
   for (let n = 0; n < SONGS.length; n++) { queueAt = (queueAt + 1) % SONGS.length; if (SONGS[queueAt].preview) return SONGS[queueAt]; }
   return null;
 }
-let entered = false;   // no music behind the loading screen: the guide waits for the Start button
+let entered = false;   // no music behind the loading screen
 function cue(moved) {
   if (!entered || !guideOn || document.hidden) return;
   const own = guideSong();
@@ -522,9 +529,8 @@ function guide() {
   guideTimer = setTimeout(() => cue(true), 360);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && guideOn && !sounding()) cue(false); });
-// The guide starts switched on, but a browser plays no sound until the visitor has clicked, tapped or pressed a key
-// (scrolling does not count). The Start button on the loading screen is that tap (boot()); this is the net under it,
-// for Direct mode, which skips the button, and for a browser that still refuses the first song.
+// A browser plays no sound until the visitor has clicked, tapped or pressed a key (scrolling does not count). The guide
+// is switched on by a click, so it can start at once; this is the net under it, for a browser that still refuses the first song.
 const WAKE = ['pointerdown', 'pointerup', 'keydown'];
 function startGuide() {
   if (!entered || !guideOn || held || sounding()) return;
@@ -984,14 +990,6 @@ async function boot() {
       .then(() => gallery.warmUp().catch(() => {}), () => useStillGallery());
     // A slow connection should not hold the doors shut for ever.
     await Promise.race([ready, new Promise((resolve) => setTimeout(resolve, 9000))]);
-  }
-  // The doors open on the visitor's own tap, which the owner asked for: it is also what lets the music start.
-  // Direct mode goes straight in, so a note's link lands on its view.
-  if (!(import.meta.env.DEV && new URLSearchParams(location.search).has('direct'))) {
-    const start = $('#start');
-    $('#loader-text').hidden = true; start.hidden = false; $('#start-note').hidden = false;
-    loader.classList.add('is-waiting'); start.focus({ preventScroll: true });
-    await new Promise((resolve) => start.addEventListener('click', resolve, { once: true }));
   }
   for (const el of behind) el.inert = false;
   entered = true; startGuide();

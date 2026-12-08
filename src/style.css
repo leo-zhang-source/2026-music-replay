@@ -113,6 +113,16 @@ em { font-style: italic; }
 .pill[aria-pressed="true"] b { color: inherit; }
 .pill[aria-pressed="true"] svg path { animation: eq 0.9s ease-in-out infinite alternate; transform-origin: center; }
 @keyframes eq { to { transform: scaleY(0.45); } }
+/* "Click for sound": on the entrance only, hung under the guide switch with its arrow rising to it */
+.sound-hint {
+  position: absolute; top: calc(100% + var(--s-2)); right: var(--s-6); display: flex; align-items: flex-end; gap: var(--s-1);
+  padding: var(--s-1) 0; color: var(--ink-2); font: 450 var(--t-small)/var(--lh-tight) var(--sans); white-space: nowrap;
+  transition: opacity var(--d-fast), visibility 0s;
+}
+.sound-hint svg { margin-bottom: .45em; animation: nudge 1.6s var(--ease) infinite alternate; }
+.sound-hint:hover { color: var(--ink); }
+@keyframes nudge { to { transform: translate(1px, -3px); } }
+body:not([data-room="overture"]) .sound-hint, .sound-hint.is-gone { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--d-fast), visibility 0s var(--d-fast); }
 
 /* ---------- rooms ---------- */
 main { position: relative; z-index: 4; pointer-events: none; transition: opacity var(--d-base); }
@@ -296,10 +306,7 @@ html:not(.is-compact) #room-months .wall p { max-width: 22ch; }
 .loader__ring .loader__arc { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p, 0)); transition: stroke-dashoffset var(--d-base) var(--ease); }
 .loader__ring .loader__label { fill: rgb(var(--tone)); stroke: none; }
 .loader__text { font: 600 var(--t-label)/var(--lh-tight) var(--sans); font-stretch: 110%; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-2); }
-/* once everything is hung the count gives way to the Start button; the page behind does not scroll until it is tapped */
-.loader__start { min-width: 9em; justify-content: center; }
-.loader__note { font-size: var(--t-small); color: var(--ink-2); }
-.loader.is-waiting .loader__arc { stroke-dashoffset: 0; }
+/* the page behind does not scroll until everything is hung */
 html.is-gated, html.is-gated body { overflow: hidden; }
 .loader__text span { margin-left: 0.9em; font: 500 var(--t-label)/var(--lh-tight) var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
 

@@ -1,4 +1,5 @@
-// Five original screen prints, composed on a 512-unit artboard.
+// Eight original screen prints, composed on a 512-unit artboard. Each is rendered once to public/genre-art/<slug>.webp
+// (see tools/render-prints.md); the page loads the file, not this code.
 const S = 512, TAU = Math.PI * 2;
 
 function seeded(seed) {
@@ -194,7 +195,94 @@ function jazz(g) {
   shape(g,'M 323 356 Q 367 310 422 289 Q 387 316 348 359 L 317 386 Q 311 382 323 356 Z','#d47e51');
 }
 
-const makers=[alternative,electronic,pop,hiphop,jazz];
+// A plectrum struck across three strings, the middle one still ringing; its red plate has slipped.
+function rock(g) {
+  const soot='#1d1b1e', cream='#efe4cb', red='#e2392c', steel='#b9b5ad';
+  ground(g,soot);
+  polygon(g,[[-10,-10],[522,-10],[522,34],[-10,86]],'#2a2628');
+  for(let i=0;i<3;i++) { const y=150+i*96; line(g,-10,y+30,522,y-30,i===1?2.2:1.5,steel); }
+  for(let k=0;k<9;k++) {
+    const amp=(k-4)*4.4;
+    g.beginPath();
+    for(let x=-10;x<=522;x+=6) { const t=(x+10)/532, y=276-60*t+amp*Math.sin(t*Math.PI*3); x===-10?g.moveTo(x,y):g.lineTo(x,y); }
+    g.strokeStyle='rgba(205,201,190,.72)'; g.lineWidth=1.05; g.stroke();
+  }
+  const pick='M 0 -150 C 70 -150 125 -110 125 -50 C 125 40 50 120 0 150 C -50 120 -125 40 -125 -50 C -125 -110 -70 -150 0 -150 Z';
+  g.save(); g.translate(262,268); g.rotate(.42);
+  g.save(); g.translate(15,12); shape(g,pick,red); g.restore();
+  shape(g,pick,cream);
+  g.save(); g.clip(new Path2D(pick));
+  for(let row=0;row<60;row++) for(let col=0;col<50;col++) {
+    const x=-130+col*5.4+(row%2)*2.7, y=-155+row*5.4, d=Math.hypot(x+30,y+40)/150, r=Math.max(0,1.9-d*1.55);
+    if(r>.15) oval(g,x,y,r,r,'#cbbd9a');
+  }
+  g.restore();
+  g.save(); g.scale(.88,.88); stroke(g,pick,1.7,'#d8cbab'); g.restore();
+  g.restore();
+  polygon(g,[[352,392],[456,364],[462,386],[358,414]],red);
+  for(let i=0;i<9;i++) line(g,356+i*12,398-i*3.2,352+i*12,418-i*3.2,1.4,'#ffb9a8');
+}
+
+// Four-point sparkles bursting across the sheet, each printed in two candy plates a hair apart.
+function denpa(g) {
+  const star=(r,w)=>{const q=r*w;return `M 0 ${-r} Q ${q} ${-q} ${r} 0 Q ${q} ${q} 0 ${r} Q ${-q} ${q} ${-r} 0 Q ${-q} ${-q} 0 ${-r} Z`;};
+  ground(g,'#cdb9f3');
+  shape(g,'M -20 540 C 120 380 260 300 540 140 L 540 540 Z','#bda4ef');
+  shape(g,'M -20 -20 C 160 60 300 20 540 -20 Z','#d9c8f8');
+  const random=seeded(31), plates=['#ff5fa2','#ffd94a','#5fe0ff'];
+  const stars=[[214,250,150,0],[412,112,52,1],[94,420,44,2],[440,330,30,1],[70,96,28,0],[332,440,36,2],[150,118,20,1],[468,452,18,0],[300,60,14,2],[36,300,16,1]];
+  stars.forEach(([x,y,r,c],i) => {
+    const w=.11+random()*.04, rot=(i%2?.08:-.06);
+    g.save(); g.translate(x,y); g.rotate(rot);
+    g.save(); g.translate(r*.06+3,r*.05+3); shape(g,star(r,w),plates[c]); g.restore();
+    shape(g,star(r,w),'#fff7ea');
+    if(r>100) {
+      g.save(); g.clip(new Path2D(star(r,w)));
+      for(let row=0;row<62;row++) for(let col=0;col<62;col++) {
+        const px=-160+col*5.2+(row%2)*2.6, py=-160+row*5.2, d=Math.hypot(px,py)/r, rr=Math.max(0,1.8-d*2.6);
+        if(rr>.2) oval(g,px,py,rr,rr,'#ff8fc0');
+      }
+      g.restore();
+      g.save(); g.scale(.86,.86); stroke(g,star(r,w),1.4,'#ffc3dd'); g.restore();
+    }
+    g.restore();
+  });
+  for(let i=0;i<34;i++) { const x=random()*S, y=random()*S, r=1.2+random()*2.4; oval(g,x,y,r,r,plates[i%3]); }
+  g.save(); g.translate(214,250); for(let k=0;k<12;k++) { const a=k*TAU/12+.13; line(g,Math.cos(a)*168,Math.sin(a)*168,Math.cos(a)*(186+(k%3)*10),Math.sin(a)*(186+(k%3)*10),1.6,'#8e6fd6'); } g.restore();
+}
+
+// A stage before the overture: velvet parted on a lit floor, one chair and a stand waiting.
+function orchestral(g) {
+  const velvet='#9c1f36', deep='#5e1022', fringe='#e5c27a', floor='#2b2026';
+  ground(g,'#3a0d18');
+  polygon(g,[[0,356],[512,356],[512,512],[0,512]],floor);
+  for(let i=0;i<14;i++) line(g,46+i*33,356,-40+i*45,512,1,'#4a3238');
+  oval(g,256,436,196,54,'#d9c08a'); oval(g,256,436,150,40,'#f3e5c3');
+  g.save(); g.beginPath(); g.ellipse(256,436,196,54,0,0,TAU); g.clip();
+  for(let row=0;row<24;row++) for(let col=0;col<80;col++) { const x=60+col*5+(row%2)*2.5, y=382+row*5, d=Math.hypot((x-256)/196,(y-436)/54), r=Math.max(0,(d-.55)*3.4); if(r>.2) oval(g,x,y,Math.min(r,1.8),Math.min(r,1.8),'#b89a66'); }
+  g.restore();
+  function curtain() {
+    polygon(g,[[0,0],[214,0],[194,150],[122,300],[152,418],[0,470]],velvet);
+    for(let i=0;i<7;i++) { const x=16+i*28; g.beginPath(); g.moveTo(x,0); g.quadraticCurveTo(x-12,180,x*.62+58,300); g.quadraticCurveTo(x*.7+66,380,x*.5+78,418); g.strokeStyle=deep; g.lineWidth=i%2?9:4; g.stroke(); }
+    polygon(g,[[106,284],[200,262],[204,282],[112,304]],fringe);
+    for(let i=0;i<9;i++) line(g,110+i*11,300,106+i*11,318,1.6,fringe);
+    for(let i=0;i<16;i++) { const x=i*9.6, y=470-(x/152)*52; line(g,x,y,x+2,y+15,1.4,fringe); }
+  }
+  g.save(); curtain(); g.restore();
+  g.save(); g.translate(512,0); g.scale(-1,1); curtain(); g.restore();
+  polygon(g,[[0,0],[512,0],[512,44],[0,44]],deep);
+  for(let i=0;i<8;i++) oval(g,32+i*64,44,34,24,'#7e1529');
+  for(let i=0;i<64;i++) line(g,4+i*8,60,4+i*8,72,1.2,fringe);
+  // the chair and the stand, in silhouette on the lit floor
+  const ink='#1a1115';
+  polygon(g,[[228,372],[272,372],[276,420],[224,420]],'#241820');
+  for(let i=0;i<4;i++) line(g,236+i*9.5,376,235+i*9.5,416,1.5,'#3a2730');
+  polygon(g,[[222,420],[278,420],[282,436],[218,436]],ink);
+  for(const [x1,x2] of [[224,218],[276,282]]) line(g,x1,436,x2,478,2.6,ink);
+  line(g,340,478,340,396,2.8,ink); polygon(g,[[318,404],[366,392],[370,366],[322,378]],ink); stroke(g,'M 322 378 L 370 366',2.2,'#4a3238'); line(g,322,478,358,478,2.8,ink);
+}
+
+const makers=[alternative,electronic,pop,hiphop,jazz,rock,denpa,orchestral];
 let grainTile;
 function grain(g,canvas,index) {
   const random=seeded(7069+index*901);
@@ -221,7 +309,7 @@ function grain(g,canvas,index) {
   }
 }
 
-/** 0 Alternative, 1 Electronic, 2 Pop, 3 Hip-Hop, 4 Jazz. */
+/** 0 Alternative, 1 Electronic, 2 Pop, 3 Hip-Hop, 4 Jazz, 5 Rock, 6 Denpa, 7 Orchestral. */
 export function drawGenrePrint(canvas,index=0) {
   const g=canvas?.getContext('2d');
   if(!g || !canvas.width || !canvas.height) return;

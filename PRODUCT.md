@@ -19,12 +19,12 @@ Replay 2026 — A Year in Sound is Leo Zhang's personal 2026 Apple Music Replay,
 
 ## Positioning
 
-It is built from one real Replay, not from sample data: twelve artists, sixteen songs, eight albums, eleven months, ten milestones and five genres. The year is walked through as nine rooms of physical objects (sleeves, records, a record player, pressings), and the music plays as the visitor moves.
+It is built from one real Replay, not from sample data: twelve artists, sixteen songs, eight albums, eleven months, ten milestones and eight genres with three songs each. The year is walked through as nine rooms of physical objects (sleeves, records, a record player, pressings), and the music plays as the visitor moves.
 
 ## Operating Context
 
 - A public site on GitHub Pages. Pushing `main` publishes it; work happens on a branch.
-- The loading screen ends on a Start button. That tap is what lets the browser play sound, and the audio guide starts with it.
+- The loading screen opens by itself. The audio guide starts off; a note on the entrance points to its switch, and the first click on it lets the browser play sound.
 - The visitor scrolls through the rooms in order or opens one from the room index. Selecting a cover opens its details.
 - A second edition, the vinyl edition, lives in `vinyl/` and is built and published with the main one.
 - The owner designs; Claude implements. The owner directs through Direct mode (see `CLAUDE.md`).

@@ -23,12 +23,12 @@ A year of listening, hung as an exhibition. An interactive 3D site built from on
 | Month by Month | A record player seen close: each month's top song is the record's label, and the arm plays one track a month |
 | Certified | Ten milestones as ten different pressings on a glass stage |
 | Where the Minutes Went | Listening time by playlist, as ten stacks of sleeves |
-| Genre Studies | Five original sleeve prints with songs from my most-played genres |
+| Genre Studies | Eight original sleeve prints, three songs on each |
 | Exit | The whole collection pressed into one record |
 
-Drag the entrance orbit, then scroll through the nine rooms. The room index opens any gallery directly. Select a cover or its title to inspect it. Use Previous and Next or the room markings to choose an exhibit. The loading screen ends on a Start button, and the audio guide starts with it: it plays the song of whatever exhibit is in front of you, and its switch is at the top right. A paused preview resumes from the same position.
+Drag the entrance orbit, then scroll through the nine rooms. The room index opens any gallery directly. Select a cover or its title to inspect it. Use Previous and Next or the room markings to choose an exhibit. Switch on the audio guide at the top right (the entrance points to it) and it plays the song of whatever exhibit is in front of you. A paused preview resumes from the same position.
 
-The entrance identifies this as Leo Zhang’s personal 2026 Apple Music Replay. Genre Studies is room 07, between the listening-time ledger and the exit. Scroll into the room or choose it in the index. Scroll through five sleeves in order, or use the ranked choices and Previous/Next controls. Each of the five ranked genres has an original sleeve print and previews from the ranked songs tagged with that genre in the Apple catalogue. The album wall uses focused spotlights, and Certified stands its pressings on a mirrored stage in a dark room. The closing sleeves rotate on a common plane with a separate record surface and tonearm.
+The entrance identifies this as Leo Zhang’s personal 2026 Apple Music Replay. Genre Studies is room 07, between the listening-time ledger and the exit. Scroll into the room or choose it in the index. Scroll through the eight sleeves in order, or use the genre names and Previous/Next controls. Each of the eight genres has an original sleeve print and three songs with previews, chosen by hand. The album wall uses focused spotlights, and Certified stands its pressings on a mirrored stage in a dark room. The closing sleeves rotate on a common plane with a separate record surface and tonearm.
 
 ## Run it
 

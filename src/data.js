@@ -68,6 +68,20 @@ const C = {
   bopcity: 'Music115/v4/b4/16/42/b4164221-b097-a89a-acf8-984ecc5a157c/075679904232.jpg',
   bends: 'Music126/v4/1b/a9/5c/1ba95cac-b245-d386-63fb-6b857aa9dce8/634904078065.png',
   digitaltwin: 'Music221/v4/6a/52/40/6a524023-3a3f-5d51-7886-d5a05bdbaed1/235492.jpg',
+  xevel: 'Music112/v4/46/f0/2e/46f02ef9-4c6a-e38e-7f45-1ebf58f2079b/859758475529_cover.jpg',
+  rave: 'Music211/v4/bf/86/66/bf8666ce-7119-3d49-96cb-d0c714432114/5034644981765.jpg',
+  careless: 'Music115/v4/89/46/95/8946959a-e959-f22d-ced2-745feb799454/mzm.upagbaeg.jpg',
+  alot: 'Music221/v4/c6/28/44/c6284485-1493-014e-7659-6fa2c0ffec38/886447489512.jpg',
+  weeps: 'Music115/v4/fa/5b/89/fa5b898d-bad6-e053-4195-260e5c74f2bb/00602567725466.rgb.jpg',
+  gig: 'Music221/v4/3e/76/b0/3e76b0e3-762b-2286-a019-8afb19cee541/886445635829.jpg',
+  lucia: 'Music211/v4/0c/6b/15/0c6b15f5-38ad-fede-3a74-f88943572d15/4550758879695_cover.png',
+  yamero: 'Music116/v4/89/87/02/8987028b-0532-19d4-8c91-3b8023458a84/859759438523_cover.jpg',
+  inferno: 'Music125/v4/61/ef/a0/61efa0ed-bcc9-d063-3af8-4d0a4f630539/859756832058_cover.jpg',
+  lujon: 'Music115/v4/a0/ae/54/a0ae545c-0064-db41-fb4e-f2cc9fb5bd39/886446409146.jpg',
+  ashitaka: 'Music116/v4/79/3c/70/793c70c7-4bda-21c6-323a-11b76b025c18/23UMGIM37602.rgb.jpg',
+  waltz: 'Music/2a/5a/22/mzi.ztjwabfb.jpg',
+  caldwell: 'Music116/v4/90/b9/78/90b9782a-0693-bc3f-8b03-cb9a13f47e56/196626257369.jpg',
+  feelgood: 'Music125/v4/1c/0f/81/1c0f818a-e458-dd84-6f1b-ccbdf5fe14d6/825646291045.jpg',
 };
 
 export const ARTISTS = [
@@ -168,7 +182,22 @@ export const STATIONS = [
   ['Lujon Station', 60], ['Rave Machine (VIP) Station', 60], ['Oh, You Crazy Moon Station', 56],
 ].map(([name, minutes], i) => ({ rank: i + 1, name, minutes }));
 
-export const GENRES = ['Alternative', 'Electronic', 'Pop', 'Hip-Hop', 'Jazz'];
+// Genre Studies: eight sleeves, three songs each, chosen by the owner (December 2026). A song that is also in Heavy
+// Rotation keeps that entry; the rest are catalogue entries g1…g15 (run tools/loudness.py after adding one).
+const gsong = (key, img) => {
+  const c = catalog[key];
+  return { key, title: c.title, artist: c.artist, img, album: c.album, year: c.year, ms: c.ms, preview: c.preview, url: c.url, genre: c.genre, lufs: c.lufs };
+};
+export const GENRES = [
+  ['Alternative', [S.s10, S.s12, S.s14]],
+  ['Electronic', [gsong('g1', C.xevel), gsong('g2', C.arcaea), gsong('g3', C.rave)]],
+  ['Pop', [S.s8, gsong('g15', C.feelgood), gsong('g4', C.careless)]],
+  ['Hip-Hop', [S.s6, S.s7, gsong('g5', C.alot)]],
+  ['Jazz', [S.s3, S.s4, gsong('g14', C.caldwell)]],
+  ['Rock', [gsong('g6', C.weeps), gsong('g7', C.gig), S.s16]],
+  ['Denpa', [gsong('g8', C.lucia), gsong('g9', C.yamero), gsong('g10', C.inferno)]],
+  ['Orchestral', [gsong('g11', C.lujon), gsong('g12', C.ashitaka), gsong('g13', C.waltz)]],
+].map(([name, songs]) => ({ name, songs }));
 
 export const LAST_YEAR = {
   artist: { then: ['FKJ', 1686], now: ['Radiohead', 3725], unit: 'minutes' },
