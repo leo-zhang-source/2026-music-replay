@@ -133,6 +133,9 @@
     },
     "#plaque-helix > header:nth-child(1) > p:nth-child(2)": {
       "text": "Familiar voices in distinct worlds. The minds behind the sounds that stayed with me."
+    },
+    "#room-finale > div:nth-child(1) > div:nth-child(1) > p:nth-child(2)": {
+      "text": "See you in 2027..."
     }
   }
 }
