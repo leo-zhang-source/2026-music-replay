@@ -4,20 +4,20 @@
 
 I played Nujabes’ *Aruarian Dance* 201 times in 2026. It opens the January selection on the same virtual turntable that carries the exhibition through November. Across nine rooms, my Apple Music Replay takes the shape of a record collection you can turn, browse and hear.
 
-**[Enter the exhibition · 进入展览](https://leo-zhang-source.github.io/2026-music-replay/)**　·　[Explore the vinyl edition · 黑胶版](https://leo-zhang-source.github.io/2026-music-replay/vinyl/)
+**[Enter the exhibition · 进入展览](https://leozhang8654.github.io/2026-music-replay/)**　·　[Explore the vinyl edition · 黑胶版](https://leozhang8654.github.io/2026-music-replay/vinyl/)
 
-[![Exhibition entrance with album sleeves orbiting a vinyl record](docs/gallery.jpg)](https://leo-zhang-source.github.io/2026-music-replay/)
+[![Exhibition entrance with album sleeves orbiting a vinyl record](docs/gallery.jpg)](https://leozhang8654.github.io/2026-music-replay/)
 
 ## Inside the exhibition
 
 | Gallery | Visitor experience |
 | --- | --- |
-| [Artists](https://leo-zhang-source.github.io/2026-music-replay/#room-artists) | Follow a spiral of artist sleeves, ordered by listening time. |
-| [Songs](https://leo-zhang-source.github.io/2026-music-replay/#room-songs) | Flip through the singles crate. Select a sleeve to see its play count and hear a preview where available. |
-| [Albums](https://leo-zhang-source.github.io/2026-music-replay/#room-albums) | Browse eight albums under individual spotlights, from *Blank Project* to *Frutiger Aero Remixes*. |
+| [Artists](https://leozhang8654.github.io/2026-music-replay/#room-artists) | Follow a spiral of artist sleeves, ordered by listening time. |
+| [Songs](https://leozhang8654.github.io/2026-music-replay/#room-songs) | Flip through the singles crate. Select a sleeve to see its play count and hear a preview where available. |
+| [Albums](https://leozhang8654.github.io/2026-music-replay/#room-albums) | Browse eight albums under individual spotlights, from *Blank Project* to *Frutiger Aero Remixes*. |
 | Month by Month | Turn the record to move from January to November. Each label reveals that month’s most-played song. |
 | Listening Milestones & Top Playlists | See listening milestones cast as vinyl pressings and playlist hours measured in stacks of sleeves. |
-| [Genre Studies](https://leo-zhang-source.github.io/2026-music-replay/#room-genres) | Explore eight original sleeve designs, each paired with three handpicked tracks. |
+| [Genre Studies](https://leozhang8654.github.io/2026-music-replay/#room-genres) | Explore eight original sleeve designs, each paired with three handpicked tracks. |
 
 Switch on the **Audio guide** to hear the exhibit in focus, or use the **Room index** to jump straight to a collection. A lighter gallery keeps the rankings and exhibit details available on devices without WebGL.
 
