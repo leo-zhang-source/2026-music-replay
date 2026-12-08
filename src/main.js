@@ -7,7 +7,7 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { tune } from './tune.js';
 import { applyLayout, layoutState } from './layout.js';
-import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, fmt, dur, hours, amUrl, cover, square, guideTrack } from './data.js';
+import { ARTISTS, SONGS, ALBUMS, MONTHS, MILESTONES, KIND, PLAYLISTS, fmt, dur, hours, amUrl, thumb, guideTrack } from './data.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -187,10 +187,12 @@ function comeToRest(now, y) {
 let logoScale = .18;
 let rooms = [], stageH = innerHeight, layoutWidth = innerWidth, layoutHeight = innerHeight;
 let presentedY = 0, colophonTop = Infinity;
+const svhProbe = document.body.appendChild(Object.assign(document.createElement('div'), { ariaHidden: 'true' }));
+svhProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
 function measure() {
   layoutWidth = innerWidth;
   layoutHeight = innerHeight;
-  stageH = $('.stage').offsetHeight || innerHeight;
+  stageH = svhProbe.offsetHeight || innerHeight;    // the stages are drawn at dvh; the scroll is measured at svh, which a phone's toolbar does not change
   logoScale = Math.min(1, (layoutWidth < 650 ? 23 : 30) / parseFloat(getComputedStyle($('.marquee__word')).fontSize));
   genreView?.measure(stageH);
   colophonTop = $('.colophon').offsetTop;
@@ -435,8 +437,8 @@ function showFocus(room, i) {
     const m = MONTHS[i], q = (k) => P.querySelector(`[data-f="${k}"]`);
     setFields(P, { month: m.en, song: m.song.title, songby: m.song.artist || '', artist: m.artist ? m.artist[0] : '', album: m.album ? m.album[0] : '' });
     q('artistrow').hidden = !m.artist; q('albumrow').hidden = !m.album;
-    if (m.artist) q('artistimg').src = square(m.artist[1], 120);
-    if (m.album) q('albumimg').src = cover(m.album[2], 120);
+    if (m.artist) q('artistimg').src = thumb(m.artist[1]);
+    if (m.album) q('albumimg').src = thumb(m.album[2]);
     bindPlay(P.querySelector('[data-act="preview"]'), m.song);
     monthSteps.forEach((b) => (b.disabled = i + Number(b.dataset.monthStep) < 0 || i + Number(b.dataset.monthStep) >= MONTHS.length));
   } else if (room === 'milestones') {
@@ -1113,7 +1115,7 @@ document.addEventListener('visibilitychange', () => { last = performance.now(); 
 motionPreference.addEventListener('change', (e) => { reduced = e.matches; if (reduced) { letBe(); lenis?.destroy(); lenis = null; } else startSmoothScroll(); if (gallery) { gallery.reduced = reduced; gallery.snap = true; } queueFrame(); });
 
 // one switch for the stacked layout, shared by the 3D scene and the stylesheet
-const setCompact = () => document.documentElement.classList.toggle('is-compact', gallery ? gallery.tall : innerWidth / innerHeight < 1.15 || innerWidth < 860);
+const setCompact = () => document.documentElement.classList.toggle('is-compact', gallery ? gallery.tall : innerWidth / innerHeight < 1.15 || (innerWidth < 860 && innerWidth / innerHeight < 1.6));
 function onResize() {
   if (!rooms.length) { measure(); return; }
   // Browser scroll anchoring can move a whole room when its viewport-sized

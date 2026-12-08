@@ -5,7 +5,7 @@ import { PLATE_VERT, PLATE_FRAG, DISC_VERT, DISC_FRAG, WALL_VERT, WALL_FRAG, FLO
 import { SONGS, ALBUMS, MONTHS, MILESTONES, PLAYLISTS, KIND, OWNER, fmt } from './data.js';
 import { tune } from './tune.js';
 import { Look } from './look.js';
-import { makeRecord, labelTexture } from './record.js';
+import { makeRecord, labelTexture, LEAN } from './record.js';
 import { buildRings, orbitPose } from './orbit.js';
 import { makePlayer, makeArm, PLINTH_TOP } from './player.js';
 
@@ -64,6 +64,18 @@ function toneOf(img) {
     col.setHSL(hsl.h, clamp(hsl.s * 1.25, 0.42, 0.82), clamp(hsl.l, 0.46, 0.6), THREE.SRGBColorSpace);
     return col;
   } catch { return new THREE.Color(0xe8502e); }
+}
+
+// On a phone each cover and portrait goes to the graphics card at no more than 768 pixels on its long side. The files
+// stay full size (the detail view shows them whole); fifty-odd full-size textures and their decoded copies were more
+// memory than Safari on a phone allows a page, and it closed the tab ("a problem repeatedly occurred").
+const TEXTURE_CAP = LEAN ? 768 : 0;
+function fitTexture(img) {
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = TEXTURE_CAP / Math.max(w, h);
+  if (!TEXTURE_CAP || !(k < 1)) return img;
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+  return c;
 }
 
 function loadImage(url, timeout = 14000) {
@@ -530,7 +542,7 @@ export class Gallery {
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const run = async ([url, plates], n) => {
       let img, ok = true;
-      try { img = await loadImage(url); } catch { ok = false; img = standIn(plates[0].title, n * 977 + 13); }
+      try { img = fitTexture(await loadImage(url)); } catch { ok = false; img = standIn(plates[0].title, n * 977 + 13); }
       const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
       const tone = toneOf(img);
@@ -579,7 +591,9 @@ export class Gallery {
     this.look.resize(w, h, this.renderer.getPixelRatio());
     this.camera.aspect = this.aspect; this.camera.updateProjectionMatrix();
     this.xk = clamp(this.aspect / 1.6, 0.4, 1);         // how much horizontal room the layouts get
-    this.tall = this.aspect < 1.15 || w < 860;
+    // Stacked for upright and near-square windows, and for narrow ones unless they are well on their side: a phone
+    // turned sideways (852 by 393) has the wide layout's shape, and the stack squeezed into its height ran together.
+    this.tall = this.aspect < 1.15 || (w < 860 && this.aspect < 1.6);
     this.fit = Math.max(1, 1.02 / Math.max(this.aspect, 0.4)) ** 0.55;
     this.orbitLanes = [this.orbitBasis(0), this.orbitBasis(1)];
     // The rings shrink to fit narrow screens; everything scales together so nothing can touch.

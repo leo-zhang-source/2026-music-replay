@@ -131,7 +131,9 @@ main { position: relative; z-index: 4; pointer-events: none; transition: opacity
 main a, main button { pointer-events: auto; }
 .room { position: relative; height: calc(var(--len, 3) * 100vh); height: calc(var(--len, 3) * 100svh); }
 .stage {
-  position: fixed; inset: 0 0 auto; height: 100vh; height: 100svh; overflow: hidden;
+  /* as tall as the window is now (dvh): at svh it stopped short of the bottom once a phone's toolbar slid away, and
+     left a dark band under the room. The scroll is still measured in svh (stageH in main.js), so that slide moves nothing. */
+  position: fixed; inset: 0 0 auto; height: 100vh; height: 100svh; height: 100dvh; overflow: hidden;
   opacity: var(--o, 1); transform: translate3d(0, var(--y, 0px), 0);
 }
 .stage::before {
@@ -714,6 +716,12 @@ body[data-room="helix"] .steps { left: auto; right: var(--pad); transform: none;
 /* Listening Milestones: no wall behind the records now, just a dark room tinted by the milestone. */
 .ground::after { background: radial-gradient(ellipse 62% 58% at 58% 46%, color-mix(in oklab, rgb(var(--tone)) 13%, #121117), #0c0c12 72%); }
 
+/* Top Playlists is the one room whose words scroll: a shade under the top line keeps the list from running through
+   the Room index and the guide switch. It is fixed to the window and fades with the room. */
+.room--flow::after { content: ""; position: fixed; z-index: 1; left: 0; right: 0; top: 0; height: calc(max(20px, env(safe-area-inset-top)) + 64px); pointer-events: none;
+  background: linear-gradient(to bottom, rgb(var(--shade) / .94) 55%, rgb(var(--shade) / 0)); }
+@media (max-height: 630px) { .room--flow::after { height: 62px; } }
+
 /* Top Playlists: the lists share one column so the stacks of sleeves have the right half. */
 /* the list's column; the title may run past it, never onto a third line */
 .ledger { width: min(33rem, 38%); }
@@ -837,4 +845,55 @@ html:not(.is-compact) #room-months .wall p { max-width: 27ch; font-size: calc(va
   .is-compact .wall h2 { margin-bottom: .3em; }
   .is-compact .wall p { line-height: 1.42; text-shadow: 0 0 3px rgb(var(--deep) / .9), 0 1px 14px rgb(var(--deep)); }
   .is-compact .stage::before { background: linear-gradient(to top, rgb(var(--shade) / 0.9), rgb(var(--shade) / 0) 44%), linear-gradient(to bottom, rgb(var(--shade) / 0.9), rgb(var(--shade) / .55) 22%, rgb(var(--shade) / 0) 40%); }
+}
+
+/* ---------- a phone on its side ----------
+   A phone turned sideways (852 × 393, or 852 × 329 while Safari shows its toolbar) has the wide layout's shape, so it
+   gets that layout (see `tall` in scene.js) with the room's words set tighter: smaller heading steps, the label, title,
+   sentence, exhibit and index packed into the right-hand column without running into one another. */
+@media (max-height: 480px) and (orientation: landscape) {
+  html:not(.is-compact) { --t-h1: 1.75rem; --t-h2: 1.4rem; --t-h3: 1.2rem; --t-display: 2.6rem; --t-wall: var(--t-small); --t-lead: 1.05rem; }
+  .location, .steps, .controls { min-height: 36px; }
+  .location button, .steps button { min-height: 36px; }
+  .pill { min-height: 34px; padding: .45em .9em; }
+  html:not(.is-compact) .wall--tr { top: 46px; width: min(46rem, 46vw); }
+  html:not(.is-compact) .wall--tl { top: 46px; }
+  html:not(.is-compact) #room-albums .wall { max-width: 40vw; }      /* clear of the exhibit's label beside it */
+  .kicker { margin-bottom: .45rem; }
+  .wall h2, .closing h2 { margin-bottom: .25em; }
+  .wall p { line-height: 1.42; }
+
+  /* the exhibit's label: a smaller rank, its stat and its play button on one line */
+  html:not(.is-compact) .plaque--br { width: min(46rem, 46vw); bottom: calc(var(--pad) + 30px); gap: var(--s-3); }
+  html:not(.is-compact) .plaque--br ~ .ticks { width: calc(min(46rem, 46vw) + 12px); }
+  .plaque h3 { font-size: var(--t-h3); }
+  .plaque__sub { margin-top: .2em; font-size: var(--t-small); }
+  .plaque__body { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-4); }
+  .plaque__body > h3, .plaque__body > .plaque__sub { flex: 1 0 100%; }
+  .plaque__stat { margin-top: var(--s-2); }
+  .plaque__actions { margin-top: var(--s-2); }
+  .plaque .btn { min-height: 34px; padding: .55em 1em; }
+  .ticks { bottom: 4px; }
+  .ticks button { height: 34px; padding-bottom: 6px; }
+  .ticks [aria-current="true"] i { height: 18px; }
+  .ticks--bars button { height: 36px; }
+  .ticks--bars i, .ticks--bars [aria-current="true"] i { height: calc(3px + var(--v) * 26px); }
+
+  /* Artists: Prev / Next go back to the top line (the folded wordmark keeps only its left end), so the column of
+     words can run the full height beside the coil, a little wider so the sentence takes two lines */
+  html:not(.is-compact) body[data-room="helix"] .steps { top: 6px; bottom: auto; left: calc(50% + var(--obi) / 2); right: auto; transform: translateX(-50%); }
+  /* the column starts where the coil ends: its centre and radius as dimensions() in album-path.js lays them out */
+  html:not(.is-compact) .album-sheet { --rail: clamp(23px, 2.9vw, 47px); top: 58px; bottom: 14px; width: auto; grid-template-rows: auto minmax(var(--s-2), 1fr) auto;
+    left: calc(var(--rail) + (100vw - var(--rail)) * .363 + min((100vw - var(--rail)) * .253, 51dvh) + 14px); }
+  html:not(.is-compact) .album-sheet__head h2 { margin-bottom: .2em; }
+  html:not(.is-compact) .album-sheet__note { max-width: none; line-height: 1.42; }
+  html:not(.is-compact) .album-no { margin-bottom: .4em; }
+  html:not(.is-compact) .album-by { margin-top: .4em; font-size: .9rem; line-height: 1.3; }
+  html:not(.is-compact) .album-duration { margin-top: .4em; }
+
+  /* Month by Month: the dial is small here, so its month names are set a step smaller and closer, clear of each other */
+  html:not(.is-compact)[data-months="turntable"] .ticks--months button { padding: .1em .7em; font-size: var(--t-micro); }
+  /* the names are a line apart here, too close for the ring round the current one: it is picked out in the room's colour */
+  html:not(.is-compact)[data-months="turntable"] .ticks--months [aria-current="true"] { border-color: transparent; background: none; color: rgb(var(--tone)); font-weight: 600; }
+  html:not(.is-compact)[data-months="turntable"] .almanac__also { bottom: var(--s-3); }
 }

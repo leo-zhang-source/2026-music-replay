@@ -1,5 +1,5 @@
 import './genres.css';
-import { GENRES, cover } from './data.js';
+import { GENRES, thumb } from './data.js';
 
 const inks = [[234, 146, 118], [151, 169, 247], [238, 153, 168], [224, 177, 97], [155, 197, 166], [230, 90, 70], [200, 150, 240], [210, 104, 124]];
 export const studies = GENRES.map(({ name, songs }, index) => ({
@@ -18,7 +18,7 @@ function trackRow(song, bindPreview) {
   link.rel = 'noopener';
   link.setAttribute('aria-label', song.title + ' by ' + song.artist + ' in Apple Music');
   const img = new Image(36, 36);
-  img.src = cover(song.img);
+  img.src = thumb(song.img);
   img.alt = '';
   img.loading = 'lazy';
   const info = document.createElement('span');

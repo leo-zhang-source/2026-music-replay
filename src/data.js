@@ -10,6 +10,8 @@ const asset = (file) => import.meta.env.BASE_URL + file;
 export const cover = (path) => asset(artwork[path]);
 export const square = cover;
 export const portrait = (path) => asset(portraits[path] || artwork[path]);
+// A 160-pixel copy for thumbnails (tools/thumbs.py): a phone decodes a picture at full size however small it is drawn.
+export const thumb = (path) => asset(String(artwork[path]).replace(/^art\//, 'art/thumb/'));
 
 export const OWNER = 'Leo Zhang';
 export const YEAR = 2026;

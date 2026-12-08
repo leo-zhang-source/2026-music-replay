@@ -161,7 +161,10 @@ export function makeRecord({ labelR = 0.36, hole = 0.018, metal = null, tracks =
 
 // Printed labels are drawn light paper with dark ink so the label colour can
 // tint the paper underneath.
-export function labelTexture(draw, { ink = '#0b0a09', paper = '#ffffff', size = 1024 } = {}) {
+// A phone (its short side under 600 points) gets lighter textures: Safari on a phone closes a page that holds as much
+// picture memory as a desktop can, and its screen never shows a label or a cover larger than these.
+export const LEAN = typeof screen !== 'undefined' && Math.min(screen.width, screen.height) < 600;
+export function labelTexture(draw, { ink = '#0b0a09', paper = '#ffffff', size = LEAN ? 512 : 1024 } = {}) {
   const c = document.createElement('canvas'); c.width = c.height = size;
   const x = c.getContext('2d');
   x.fillStyle = paper; x.fillRect(0, 0, size, size);

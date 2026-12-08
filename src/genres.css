@@ -124,6 +124,7 @@
   position: sticky;
   top: 0;
   height: 100svh;
+  height: 100dvh;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   overflow: clip;
@@ -159,7 +160,8 @@
   }
   @keyframes change-label { from { opacity: .15; transform: translateY(calc(var(--turn-direction, 1) * 8px)); } to { opacity: 1; transform: none; } }
 }
-@media (max-width: 819px) {
+/* stacked (name, sleeve, songs) only on a narrow window that is also upright; a narrow landscape one keeps two columns */
+@media (max-width: 819px) and (max-aspect-ratio: 5/4) {
   .genre-leaf { overflow: clip; }
   .genre-leaf + .genre-leaf { border-top: 1px solid var(--line); }
   .genre-sheet { grid-template: "head" auto "object" auto "tracks" auto / minmax(0, 1fr); align-content: center; row-gap: var(--s-4); padding-block: max(96px, calc(env(safe-area-inset-top) + var(--s-9))) max(35px, env(safe-area-inset-bottom)); }
@@ -203,6 +205,31 @@
 
 /* On a phone the genre names take the whole footer; the scroll cue would squeeze them onto three lines. */
 @media (max-width: 599px) {
+  .is-pinned .genre-cue { display: none; }
+  .is-pinned .genre-stops { column-gap: var(--s-4); }
+}
+
+/* A phone on its side: the label, the genre's name, its three songs and the row of genres share 330 to 390 pixels of
+   height, so the room's label runs on one line with its count, the name is a step smaller and the songs sit closer. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .is-pinned .genre-reel { padding-top: 50px; padding-bottom: 4px; }
+  .is-pinned .genre-sheet { row-gap: var(--s-2); }
+  .genre-heading { column-gap: var(--s-3); }
+  .genre-series { font-size: var(--t-body); }
+  .genre-series .kicker { display: inline; margin: 0 .8em 0 0; }
+  .genre-heading h3 { margin-top: .05em; font-size: clamp(1.8rem, 10.5svh, 3rem); }
+  .genre-tracks h4 { margin-bottom: var(--s-1); font-size: var(--t-micro); }
+  .genre-track-list li { min-height: 40px; padding: var(--s-1) 0; }
+  .genre-song { gap: var(--s-2); }
+  .genre-song img { width: 30px; height: 30px; }
+  .genre-song strong { font-size: var(--t-small); }
+  .genre-song small { margin-top: .1rem; font-size: var(--t-label); }
+  .genre-listen { width: 32px; height: 32px; }
+  .is-pinned .genre-foot { padding-top: var(--s-1); }
+  .genre-stops button { min-height: 32px; }
+}
+/* the narrowest phones on their side: the genre names take the whole footer, as they do upright */
+@media (max-height: 480px) and (orientation: landscape) and (max-width: 759px) {
   .is-pinned .genre-cue { display: none; }
   .is-pinned .genre-stops { column-gap: var(--s-4); }
 }
