@@ -1,56 +1,45 @@
-# Replay 2026 — A Year in Sound
+# 2026 Music Replay
 
-**[进入在线展览 · Visit the exhibition](https://leo-zhang-source.github.io/replay-2026-gallery/)**
+**An interactive record exhibition by Leo Zhang**
 
-[01 艺人螺旋厅 · Artist Helix](https://leo-zhang-source.github.io/replay-2026-gallery/#room-artists) · [03 专辑墙 · Top Albums](https://leo-zhang-source.github.io/replay-2026-gallery/#room-albums) · [07 曲风展厅 · Genre Studies](https://leo-zhang-source.github.io/replay-2026-gallery/#room-genres) · [黑胶封套版 · Vinyl edition](https://leo-zhang-source.github.io/replay-2026-gallery/vinyl/)
+I played Nujabes’ *Aruarian Dance* 201 times in 2026. It opens the January selection on the same virtual turntable that carries the exhibition through November. Across nine rooms, my Apple Music Replay takes the shape of a record collection you can turn, browse and hear.
 
-这个仓库同时维护主展览和黑胶版。主展览的源码在 `src/`，黑胶版在 `vinyl/`。推送到 `main` 后，GitHub 会自动构建并发布两个版本。
+**[Enter the exhibition · 进入展览](https://leo-zhang-source.github.io/2026-music-replay/)**　·　[Explore the vinyl edition · 黑胶版](https://leo-zhang-source.github.io/2026-music-replay/vinyl/)
 
-A year of listening, hung as an exhibition. An interactive 3D site built from one Apple Music Replay: twelve artists, sixteen songs, eight albums, eleven months and ten milestones.
+[![Exhibition entrance with album sleeves orbiting a vinyl record](docs/gallery.jpg)](https://leo-zhang-source.github.io/2026-music-replay/)
 
-![Replay 2026 exhibition entrance](docs/gallery.jpg)
+## Inside the exhibition
 
-[专辑墙实景 · LeaF](docs/album-wall.jpg) · [里程碑实景 · 10,000 分钟](docs/certified.jpg)
-
-## Rooms
-
-| Room | What it shows |
+| Gallery | Visitor experience |
 | --- | --- |
-| Entrance | Every cover orbiting a record; drag to turn |
-| Artist Helix | The twelve most-played artists, their sleeves coiled around the entrance record in ranked order |
-| Top Songs | Top songs as a crate of sleeves, with 30-second previews |
-| Top Albums | Eight albums hung under spotlights, in order of listening time |
-| Month by Month | A record player seen close: each month's top song is the record's label, and the arm plays one track a month |
-| Listening Milestones | Ten milestones as ten different pressings on a glass stage |
-| Top Playlists | Listening time by playlist, as ten stacks of sleeves |
-| Genre Studies | Eight original sleeve prints, three songs on each |
-| Exit | The whole collection pressed into one record |
+| [Artists](https://leo-zhang-source.github.io/2026-music-replay/#room-artists) | Follow a spiral of artist sleeves, ordered by listening time. |
+| [Songs](https://leo-zhang-source.github.io/2026-music-replay/#room-songs) | Flip through the singles crate. Select a sleeve to see its play count and hear a preview where available. |
+| [Albums](https://leo-zhang-source.github.io/2026-music-replay/#room-albums) | Browse eight albums under individual spotlights, from *Blank Project* to *Frutiger Aero Remixes*. |
+| Month by Month | Turn the record to move from January to November. Each label reveals that month’s most-played song. |
+| Listening Milestones & Top Playlists | See listening milestones cast as vinyl pressings and playlist hours measured in stacks of sleeves. |
+| [Genre Studies](https://leo-zhang-source.github.io/2026-music-replay/#room-genres) | Explore eight original sleeve designs, each paired with three handpicked tracks. |
 
-Drag the entrance orbit, then scroll through the nine rooms. The room index opens any gallery directly. Select a cover or its title to inspect it. Use Previous and Next or the room markings to choose an exhibit. Switch on the audio guide at the top right (the entrance points to it) and it plays the song of whatever exhibit is in front of you. A paused preview resumes from the same position.
+Switch on the **Audio guide** to hear the exhibit in focus, or use the **Room index** to jump straight to a collection. A lighter gallery keeps the rankings and exhibit details available on devices without WebGL.
 
-The entrance identifies this as Leo Zhang’s personal 2026 Apple Music Replay. Genre Studies is room 07, between the listening-time ledger and the exit. Scroll into the room or choose it in the index. Scroll through the eight sleeves in order, or use the genre names and Previous/Next controls. Each of the eight genres has an original sleeve print and three songs with previews, chosen by hand. The album wall uses focused spotlights, and Listening Milestones stands its pressings on a mirrored stage in a dark room. The closing sleeves rotate on a common plane with a separate record surface and tonearm.
+[View the album wall](docs/album-wall.jpg) · [View a milestone pressing](docs/certified.jpg)
 
-## Run it
+## Run locally
 
-```bash
+Built with Three.js, Lenis and Vite. From the repository root, run:
+
+```sh
 npm install
 npm run dev
 ```
 
-Use `npm run dev:vinyl` to open the vinyl edition locally. Build both editions into `dist/` with one command.
+| Command | Result |
+| --- | --- |
+| `npm run dev:vinyl` | Open a development server for the vinyl edition. |
+| `npm run build` | Build the main exhibition and vinyl edition into `dist/`. |
+| `npm run preview` | Preview the production build locally. |
 
-```bash
-npm run build
-```
+The main exhibition lives in [src/](src/), with [Replay data](src/data.js) and a [track catalogue](src/catalog.json). The [vinyl edition](vinyl/) has its own entry point.
 
-## Where things live
+## Credits
 
-- `src/data.js` — the Replay data (artists, songs, albums, months, milestones)
-- `src/catalog.json` — track details and preview links from the iTunes catalogue
-- `src/scene.js` — the 3D scene and how each room is hung
-- `src/main.js` — scrolling, labels, audio
-- `src/shaders.js`, `src/style.css` — materials and styling
-
-## Notes
-
-Catalogue artwork and the original Mona Sans, Bodoni Moda and Geist Mono typefaces are served with the site. Only audio previews stream from Apple. Visitors without WebGL can browse a lighter gallery with the same rankings and detail panels. Artwork belongs to its artists and labels. Font licences are in public/type. This independent exhibition is not affiliated with Apple.
+An independent exhibition by Leo Zhang, based on his personal Apple Music Replay. Artwork belongs to the respective artists and labels. Audio previews stream from Apple. The exhibition has no affiliation with Apple. [Font licences](public/type/)
