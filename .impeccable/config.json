@@ -1,0 +1,29 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "mona sans",
+        "createdAt": "2026-12-07T16:16:13.658Z",
+        "reason": "Owner's design: the site's text face, licensed and served from public/type. Not confirmed in chat."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-07T16:16:13.678Z",
+        "reason": "Owner's design: the site's label face, licensed and served from public/type. Not confirmed in chat."
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-07T16:16:13.698Z",
+        "reason": "False positive: these img tags have no src in the markup because src/main.js and the genre script fill them from the Replay data (checked in the browser)."
+      }
+    ]
+  }
+}
