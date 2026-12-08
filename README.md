@@ -6,7 +6,7 @@ I played Nujabes’ *Aruarian Dance* 201 times in 2026. It opens January on the 
 
 **[Enter the exhibition · 进入展览](https://leozhang8654.github.io/2026-music-replay/)**　·　[Explore the vinyl edition · 黑胶版](https://leozhang8654.github.io/2026-music-replay/vinyl/)
 
-[![Exhibition entrance with album sleeves orbiting a vinyl record](docs/gallery.jpg)](https://leozhang8654.github.io/2026-music-replay/)
+[![Exhibition entrance with album sleeves orbiting a vinyl record](docs/prologue.jpg)](https://leozhang8654.github.io/2026-music-replay/)
 
 ## The rooms
 
@@ -22,7 +22,9 @@ I played Nujabes’ *Aruarian Dance* 201 times in 2026. It opens January on the 
 | 07 | [Genre Studies](https://leozhang8654.github.io/2026-music-replay/#room-genres) | Eight original sleeve designs, each with three chosen songs; scrolling turns the stack. |
 | 08 | [Epilogue](https://leozhang8654.github.io/2026-music-replay/#room-finale) | *The year ends. The record keeps turning.* |
 
-[The album wall](docs/album-wall.jpg) · [A milestone pressing](docs/certified.jpg) · [The vinyl edition](docs/residents.jpg)
+[![The record player in Month by Month, with January's song on the label](docs/month-by-month.jpg)](https://leozhang8654.github.io/2026-music-replay/#room-months)
+
+[Top Albums](docs/top-albums.jpg) · [Listening Milestones](docs/milestones.jpg) · [The vinyl edition](docs/vinyl-edition.jpg)
 
 ## Visiting
 

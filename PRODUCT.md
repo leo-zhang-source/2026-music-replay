@@ -47,7 +47,7 @@ It is built from one real Replay, not from sample data: twelve artists, sixteen 
 
 - `src/data.js`: the Replay data (artists, songs, albums, months, milestones).
 - `src/catalog.json`: track details, preview addresses and measured loudness.
-- `docs/gallery.jpg`, `docs/album-wall.jpg`, `docs/certified.jpg`, `public/share.jpg`: pictures of the finished rooms.
+- `docs/prologue.jpg`, `docs/top-albums.jpg`, `docs/month-by-month.jpg`, `docs/milestones.jpg`, `docs/vinyl-edition.jpg`, `public/share.jpg`: pictures of the finished rooms.
 - Not on hand, and not to be invented: minutes per month, full-length audio, any figure Replay did not report.
 
 ## Product Principles
